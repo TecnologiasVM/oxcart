@@ -54,12 +54,30 @@ OUTCOMES = stores.REPO / "eval" / "outcomes"
 
 # claude-haiku-5-5, prompts up to 100,000 tokens, USD per million tokens (Anthropic's price list, 2026-11-20)
 USD_PER_MTOK_IN, USD_PER_MTOK_OUT = 0.10, 0.50
+ANSWER_MODEL = "claude-haiku-5-5"
+# USD per million tokens, by model. A call that names no model is the answer model's (the backend names a call's
+# model only when it is a first writer's: backend/app/answer_graph._call). A call of a model that is not here
+# cannot be priced, and ``cost`` says so instead of guessing.
+#   gpt-6.1-terra: OpenAI's pricing page, read 2026-12-04, standard processing, prompts up to 272,000 tokens.
+#   Reasoning tokens are output tokens. Its prompt cache has two more prices (a read, and a write for 30
+#   minutes); the backend's call turns that cache off, so both counts are expected to be 0.
+PRICES = {
+    ANSWER_MODEL: {"input": USD_PER_MTOK_IN, "output": USD_PER_MTOK_OUT},
+    "gpt-6.1-terra": {"input": 1.00, "output": 5.00, "cached_input": 0.05, "cache_write": 1.25},
+}
 # Literature drafts with no page that answers them: counted as misses in the second denominator (8 in the development set).
 DRAFTS_LEFT_OUT = max(0, len(ask_arm.load("drafts_literature.jsonl")) - len(ask_arm.load("questions_literature.jsonl")))
 
 
 def cost(calls: list) -> float:
-    return sum(c["input_tokens"] * USD_PER_MTOK_IN + c["output_tokens"] * USD_PER_MTOK_OUT for c in calls) / 1e6
+    """USD of these calls, each at its own model's price (PRICES). Raises KeyError for a model with no price."""
+    total = 0.0
+    for c in calls:
+        price = PRICES[c.get("model") or ANSWER_MODEL]
+        cached, written = c.get("cached_tokens", 0), c.get("cache_write_tokens", 0)
+        total += ((c["input_tokens"] - cached - written) * price["input"] + cached * price.get("cached_input", price["input"])
+                  + written * price.get("cache_write", price["input"]) + c["output_tokens"] * price["output"])
+    return total / 1e6
 
 
 def chat(question: str, thread: list | None = None, timeout: float = 120.0, attempts: int = 6) -> dict:
@@ -206,18 +224,50 @@ def language_counts(rows: list) -> dict:
     return out
 
 
-def call_summary(rows: list, purpose: str) -> dict:
+def call_summary(rows: list, purpose: str, first_writer: bool = False) -> dict:
     """One kind of model call over the questions asked once: how many, their seconds (median, 95th percentile),
-    mean tokens and mean cost."""
-    calls = [c for r in rows if r["part"] != "threads" for c in r.get("calls", []) if c["purpose"] == purpose]
+    mean tokens and mean cost. ``first_writer``: the calls of a first writer of another provider (they name
+    their model), with their reasoning tokens, which are inside the output tokens; without it, the answer
+    model's calls."""
+    calls = [c for r in rows if r["part"] != "threads" for c in r.get("calls", [])
+             if c["purpose"] == purpose and bool(c.get("model")) == first_writer]
     if not calls:
         return {}
     s = measures.latency_summary([c["seconds"] for c in calls])
-    return {"n": len(calls), "ok": sum(c["state"] == "ok" for c in calls), "median_seconds": round(s["p50"], 3),
-            "p95_seconds": round(s["p95"], 3), "input_tokens_mean": round(statistics.mean(c["input_tokens"] for c in calls)),
-            "output_tokens_mean": round(statistics.mean(c["output_tokens"] for c in calls)),
-            "usd_mean": round(statistics.mean(cost([c]) for c in calls), 6),
-            "usd_median": round(statistics.median(cost([c]) for c in calls), 6)}
+    out = {"n": len(calls), "ok": sum(c["state"] == "ok" for c in calls), "median_seconds": round(s["p50"], 3),
+           "p95_seconds": round(s["p95"], 3), "input_tokens_mean": round(statistics.mean(c["input_tokens"] for c in calls)),
+           "output_tokens_mean": round(statistics.mean(c["output_tokens"] for c in calls)),
+           "usd_mean": round(statistics.mean(cost([c]) for c in calls), 6),
+           "usd_median": round(statistics.median(cost([c]) for c in calls), 6)}
+    if first_writer:
+        out.update({"model": calls[0]["model"],
+                    "reasoning_tokens_mean": round(statistics.mean(c.get("reasoning_tokens", 0) for c in calls)),
+                    "output_tokens_max": max(c["output_tokens"] for c in calls),
+                    "cached_tokens": sum(c.get("cached_tokens", 0) for c in calls),
+                    "cache_write_tokens": sum(c.get("cache_write_tokens", 0) for c in calls)})
+    return out
+
+
+def writer_counts(rows: list) -> dict:
+    """With a first writer of another provider: over every question of the run, the follow-ups too, how many
+    written answers each model wrote, why the second one wrote (the answer's own two words), and how each
+    call of the first writer that failed ended. Empty when no answer says who wrote it."""
+    out = {"first": 0, "second": 0, "second_why": {}, "first_calls": 0, "first_calls_failed": {}, "model": None}
+    for r in rows:
+        writer = (r.get("answer") or {}).get("writer")
+        if writer:
+            if writer.get("second"):
+                out["second"] += 1
+                out["second_why"][writer.get("why")] = out["second_why"].get(writer.get("why"), 0) + 1
+            else:
+                out["first"] += 1
+        for c in r.get("calls", []):
+            if c["purpose"] == "write" and c.get("model"):
+                out["model"] = out["model"] or c["model"]
+                out["first_calls"] += 1
+                if c["state"] != "ok":
+                    out["first_calls_failed"][c["state"]] = out["first_calls_failed"].get(c["state"], 0) + 1
+    return out if out["first"] or out["second"] or out["first_calls"] else {}
 
 
 def citation_counts(rows: list) -> dict:
@@ -445,18 +495,25 @@ def table(args) -> None:
         tokens_out = [sum(c["output_tokens"] for c in r["calls"]) for r in mine if r.get("calls")]
         print(f"{name}: n={len(costs)}; input tokens mean {statistics.mean(tokens_in):.0f}, max {max(tokens_in)}; "
               f"output tokens mean {statistics.mean(tokens_out):.0f}, max {max(tokens_out)}; "
-              f"cost mean {statistics.mean(costs):.5f} USD, max {max(costs):.5f} USD; total {sum(costs):.3f} USD")
+              f"cost median {statistics.median(costs):.5f} USD, mean {statistics.mean(costs):.5f} USD, "
+              f"max {max(costs):.5f} USD; total {sum(costs):.3f} USD")
     for name, key in (("evidence", "first_seconds"), ("answer", "seconds")):
         waits = [r[key] for r in single if key in r]
         if waits:
             s = measures.latency_summary(waits)
             print(f"wait for the {name}: median {s['p50']:.2f} s, 95th percentile {s['p95']:.2f} s (n={s['n']})")
-    for purpose in ("rewrite", "write", "verify"):
-        c = call_summary(rows, purpose)
+    for purpose, first_writer in (("rewrite", False), ("write", True), ("write", False), ("verify", False)):
+        c = call_summary(rows, purpose, first_writer)
         if c:
+            more = (f" [{c['model']}: reasoning {c['reasoning_tokens_mean']} of the output (mean), longest output "
+                    f"{c['output_tokens_max']}; cache read {c['cached_tokens']}, written {c['cache_write_tokens']}]") if first_writer else ""
             print(f"the {purpose} call of a first question: n={c['n']} (ok {c['ok']}); median {c['median_seconds']:.2f} s, 95th percentile "
                   f"{c['p95_seconds']:.2f} s; tokens in {c['input_tokens_mean']}, out {c['output_tokens_mean']} (mean); "
-                  f"{c['usd_mean']:.6f} USD (mean), {c['usd_median']:.6f} USD (median)")
+                  f"{c['usd_mean']:.6f} USD (mean), {c['usd_median']:.6f} USD (median){more}")
+    wrote = writer_counts(rows)
+    if wrote:
+        print(f"\n## Who wrote (every row)\n\nthe first writer ({wrote['model']}): {wrote['first']} answers; the second: {wrote['second']}"
+              f" {wrote['second_why'] or ''}; calls of the first writer: {wrote['first_calls']}, failed: {wrote['first_calls_failed'] or 'none'}")
 
     if args.publish:
         OUTCOMES.mkdir(parents=True, exist_ok=True)
@@ -474,7 +531,10 @@ def table(args) -> None:
                            **({"covers": r["answer"]["covers"]} if r.get("answer", {}).get("covers") else {}),
                            # whether the answer carried a ticket for the web step (only that it did: never the ticket)
                            "web_ticket": bool((r.get("answer") or {}).get("web")),
-                           "calls": [{k: c[k] for k in ("purpose", "state", "input_tokens", "output_tokens")} for c in r.get("calls", [])],
+                           "calls": [{k: c[k] for k in ("purpose", "state", "input_tokens", "output_tokens", "model", "reasoning_tokens",
+                                                        "cached_tokens", "cache_write_tokens") if k in c} for c in r.get("calls", [])],
+                           # with a first writer of another provider: which model wrote, and why when it was the second
+                           **({"writer": r["answer"]["writer"]} if r.get("answer", {}).get("writer") else {}),
                            **({"supported": [s["supported"] for s in g["sentences"]], "correct": g["correct"],
                                "language": g["language"]} if g else {}),
                            **({"asked": asked[r["id"]]} if r["id"] in asked else {}),
@@ -487,8 +547,12 @@ def table(args) -> None:
         # this route and the waits, which the rows do not hold (the page "How it works" reads them)
         retrieval = retrieval_counts(single, ask_arm.load("questions_literature.jsonl"), ask_arm.load("questions_catalogue.jsonl"),
                                      DRAFTS_LEFT_OUT)
-        path.write_text(json.dumps({"label": args.label, "model": "claude-haiku-5-5", "judge": args.judge,
+        wrote = writer_counts(rows)
+        path.write_text(json.dumps({"label": args.label, "model": ANSWER_MODEL, "judge": args.judge,
                                     "usd_per_mtok": {"input": USD_PER_MTOK_IN, "output": USD_PER_MTOK_OUT},
+                                    # a first writer of another provider: its id, and the prices its calls were counted at
+                                    **({"first_writer": wrote["model"], "first_writer_usd_per_mtok": PRICES[wrote["model"]]}
+                                       if wrote.get("model") else {}),
                                     "summary": {"retrieval": retrieval, "waits": wait_summary(rows),
                                                 "languages": language_counts(single),
                                                 # the answer's format, and the check's citations: counts, and of each
@@ -498,8 +562,11 @@ def table(args) -> None:
                                                 "stated": stated_counts(rows),
                                                 "shown": {"sentences": sum(len((r.get("answer") or {}).get("sentences") or []) for r in rows),
                                                           "words_median": _median_words(single)},
-                                                "calls": {purpose: summary for purpose in ("rewrite", "write", "verify")
-                                                          if (summary := call_summary(rows, purpose))}},
+                                                # who wrote, with a first writer of another provider: counts
+                                                **({"writers": wrote} if wrote else {}),
+                                                "calls": {**{purpose: summary for purpose in ("rewrite", "write", "verify")
+                                                             if (summary := call_summary(rows, purpose))},
+                                                          **({"write_first": first} if (first := call_summary(rows, "write", True)) else {})}},
                                     "rows": public}, indent=1), encoding="utf-8")
         print(f"\n-> {path.relative_to(stores.REPO)}")
 

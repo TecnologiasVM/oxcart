@@ -306,3 +306,48 @@ def test_each_kind_of_model_call_is_summed_up_apart():
     assert (rewrite["n"], rewrite["ok"], rewrite["median_seconds"], rewrite["input_tokens_mean"]) == (2, 1, 3.0, 500)
     assert rewrite["usd_mean"] == round((1000 * 0.10 + 100 * 0.50) / 1e6 / 2, 6)
     assert chat_arm.call_summary(rows, "write")["n"] == 2 and chat_arm.call_summary(rows, "web") == {}
+
+
+# ---------------------------------------------------------------- a first writer of another provider
+FIRST = "gpt-6.1-terra"
+
+
+def test_a_call_is_priced_at_its_own_models_price_and_reasoning_is_output():
+    first = {"purpose": "write", "state": "ok", "model": FIRST, "input_tokens": 1_000_000, "output_tokens": 1_000_000,
+             "reasoning_tokens": 400_000, "seconds": 9.0}
+    usual = {"purpose": "verify", "state": "ok", "input_tokens": 1_000_000, "output_tokens": 1_000_000, "seconds": 3.0}
+    assert chat_arm.cost([first]) == pytest.approx(1.00 + 5.00)             # the reasoning is inside the output: not added
+    assert chat_arm.cost([first, usual]) == pytest.approx(6.00 + chat_arm.USD_PER_MTOK_IN + chat_arm.USD_PER_MTOK_OUT)
+    # the provider's prompt cache, were it ever on: a read and a write have their own prices
+    cached = {**first, "output_tokens": 0, "cached_tokens": 400_000, "cache_write_tokens": 200_000}
+    assert chat_arm.cost([cached]) == pytest.approx(0.4 * 1.00 + 0.4 * 0.05 + 0.2 * 1.25)
+    with pytest.raises(KeyError):                                           # a model with no listed price is not guessed
+        chat_arm.cost([{**first, "model": "a-model-nobody-priced"}])
+
+
+def test_who_wrote_is_counted_and_the_first_writers_calls_are_summed_apart():
+    def row(n, calls, writer=None, part="catalogue"):
+        return {"id": f"q-{n}", "part": part, "lang": "en", "calls": calls,
+                "answer": {"state": "ok", **({"writer": writer} if writer else {})}}
+
+    def call(purpose, state="ok", model=None, tokens=(1000, 100), reasoning=0, seconds=2.0):
+        return {"purpose": purpose, "state": state, "input_tokens": tokens[0], "output_tokens": tokens[1], "seconds": seconds,
+                **({"model": model, "reasoning_tokens": reasoning} if model else {})}
+
+    rows = [
+        row(1, [call("rewrite"), call("write", model=FIRST, tokens=(5000, 1200), reasoning=300, seconds=8.0), call("verify")],
+            {"model": FIRST}),
+        row(2, [call("rewrite"), call("write", "timeout", FIRST, (0, 0), seconds=30.0), call("write", tokens=(5000, 900)), call("verify")],
+            {"model": "claude-haiku-5-5", "second": True, "why": "not_available"}),
+        row(3, [call("rewrite"), call("write", tokens=(5000, 800)), call("verify")],
+            {"model": "claude-haiku-5-5", "second": True, "why": "daily_count"}, part="threads"),
+    ]
+    assert chat_arm.writer_counts(rows) == {"first": 1, "second": 2, "second_why": {"not_available": 1, "daily_count": 1},
+                                           "first_calls": 2, "first_calls_failed": {"timeout": 1}, "model": FIRST}
+    first = chat_arm.call_summary(rows, "write", first_writer=True)
+    assert (first["n"], first["ok"], first["model"]) == (2, 1, FIRST)
+    assert (first["input_tokens_mean"], first["output_tokens_mean"], first["reasoning_tokens_mean"], first["output_tokens_max"]) == (2500, 600, 150, 1200)
+    assert first["usd_mean"] == pytest.approx((5000 * 1.00 + 1200 * 5.00) / 1e6 / 2)
+    usual = chat_arm.call_summary(rows, "write")                             # the answer model's own writing calls
+    assert usual["n"] == 1 and "model" not in usual
+    assert chat_arm.writer_counts([row(4, [call("rewrite"), call("write"), call("verify")])]) == {}    # no first writer: nothing said

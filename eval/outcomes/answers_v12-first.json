@@ -1,0 +1,9072 @@
+{
+ "label": "v12-first",
+ "model": "claude-haiku-5-5",
+ "judge": "codex gpt-6.1-sol (high)",
+ "usd_per_mtok": {
+  "input": 0.1,
+  "output": 0.5
+ },
+ "first_writer": "gpt-6.1-terra",
+ "first_writer_usd_per_mtok": {
+  "input": 1.0,
+  "output": 5.0,
+  "cached_input": 0.05,
+  "cache_write": 1.25
+ },
+ "summary": {
+  "retrieval": {
+   "literature": {
+    "k": 7,
+    "answered_in_first_k": 40,
+    "questions": 41,
+    "asked": 41,
+    "drafts": 49
+   },
+   "catalogue": {
+    "issue_first_with_fact": 75,
+    "issue_in_first_three_with_fact": 80,
+    "asked": 80
+   }
+  },
+  "waits": {
+   "evidence": {
+    "n": 151,
+    "median": 2.832,
+    "p95": 3.844
+   },
+   "answer": {
+    "n": 151,
+    "median": 6.966,
+    "p95": 21.726
+   }
+  },
+  "languages": {
+   "catalogue": {
+    "en": {
+     "questions": 40,
+     "passages": 278,
+     "same": 157,
+     "other": 81,
+     "untold": 40,
+     "other_in_first_five": 63,
+     "with_other": 39,
+     "both": 39,
+     "two_texts": 39
+    },
+    "es": {
+     "questions": 40,
+     "passages": 280,
+     "same": 156,
+     "other": 101,
+     "untold": 23,
+     "other_in_first_five": 90,
+     "with_other": 40,
+     "both": 39,
+     "two_texts": 40
+    }
+   },
+   "literature": {
+    "en": {
+     "questions": 22,
+     "passages": 154,
+     "same": 94,
+     "other": 56,
+     "untold": 4,
+     "other_in_first_five": 49,
+     "with_other": 22,
+     "both": 22,
+     "two_texts": 22
+    },
+    "es": {
+     "questions": 19,
+     "passages": 133,
+     "same": 74,
+     "other": 51,
+     "untold": 8,
+     "other_in_first_five": 41,
+     "with_other": 19,
+     "both": 19,
+     "two_texts": 19
+    }
+   },
+   "out_of_scope": {
+    "en": {
+     "questions": 15,
+     "passages": 105,
+     "same": 39,
+     "other": 48,
+     "untold": 18,
+     "other_in_first_five": 39,
+     "with_other": 15,
+     "both": 13,
+     "two_texts": 15
+    },
+    "es": {
+     "questions": 15,
+     "passages": 105,
+     "same": 67,
+     "other": 28,
+     "untold": 10,
+     "other_in_first_five": 23,
+     "with_other": 14,
+     "both": 14,
+     "two_texts": 15
+    }
+   }
+  },
+  "citations": {
+   "given": 435,
+   "not_holding": 0,
+   "failed": [],
+   "format": "structured",
+   "units": {
+    "written": 281,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0
+   }
+  },
+  "stated": {
+   "answers_read": 128,
+   "answers_not_read": {},
+   "units_read": 281,
+   "units_removed": 6,
+   "stated_in_part": 6,
+   "not_stated": 0,
+   "of_another_subject": 1,
+   "answers_that_lost_a_unit": 6,
+   "answers_left_with_no_sentence": 1
+  },
+  "shown": {
+   "sentences": 275,
+   "words_median": {
+    "catalogue": 12.0,
+    "literature": 90
+   }
+  },
+  "writers": {
+   "first": 161,
+   "second": 0,
+   "second_why": {},
+   "first_calls": 161,
+   "first_calls_failed": {},
+   "model": "gpt-6.1-terra"
+  },
+  "calls": {
+   "rewrite": {
+    "n": 151,
+    "ok": 151,
+    "median_seconds": 1.054,
+    "p95_seconds": 1.747,
+    "input_tokens_mean": 1525,
+    "output_tokens_mean": 62,
+    "usd_mean": 0.000184,
+    "usd_median": 0.000183
+   },
+   "verify": {
+    "n": 120,
+    "ok": 120,
+    "median_seconds": 1.56,
+    "p95_seconds": 6.074,
+    "input_tokens_mean": 3138,
+    "output_tokens_mean": 390,
+    "usd_mean": 0.000509,
+    "usd_median": 0.000313
+   },
+   "write_first": {
+    "n": 151,
+    "ok": 151,
+    "median_seconds": 2.839,
+    "p95_seconds": 13.062,
+    "input_tokens_mean": 4055,
+    "output_tokens_mean": 216,
+    "usd_mean": 0.005133,
+    "usd_median": 0.004585,
+    "model": "gpt-6.1-terra",
+    "reasoning_tokens_mean": 20,
+    "output_tokens_max": 1307,
+    "cached_tokens": 0,
+    "cache_write_tokens": 0
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "cat-001-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 13,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 64
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3502,
+     "output_tokens": 84,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2121,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-001-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 18,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3624,
+     "output_tokens": 92,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2167,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-002-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 10,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 75
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4111,
+     "output_tokens": 79,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2113,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-002-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 11,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1538,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3993,
+     "output_tokens": 83,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2167,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-003-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 15,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 71
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3557,
+     "output_tokens": 86,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2019,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-003-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 18,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1534,
+     "output_tokens": 63
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4380,
+     "output_tokens": 91,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2068,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-004-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 12,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3729,
+     "output_tokens": 82,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2104,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-004-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 16,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3770,
+     "output_tokens": 92,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2156,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-005-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 12,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3633,
+     "output_tokens": 84,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 1978,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-005-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 16,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4309,
+     "output_tokens": 92,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2013,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-006-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 14,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4649,
+     "output_tokens": 104,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2435,
+     "output_tokens": 264
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-006-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 19,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4446,
+     "output_tokens": 116,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2528,
+     "output_tokens": 508
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-007-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 10,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 79
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3747,
+     "output_tokens": 79,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2092,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-007-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 11,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1542,
+     "output_tokens": 63
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3810,
+     "output_tokens": 83,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2144,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-008-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 17,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1524,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3932,
+     "output_tokens": 142,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2386,
+     "output_tokens": 831
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-008-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 13,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4125,
+     "output_tokens": 91,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2183,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-009-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 6,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 1,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1544,
+     "output_tokens": 84
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3619,
+     "output_tokens": 85,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2163,
+     "output_tokens": 132
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-009-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 7,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1541,
+     "output_tokens": 77
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4022,
+     "output_tokens": 91,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2177,
+     "output_tokens": 228
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-010-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 8,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1525,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3893,
+     "output_tokens": 97,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2032,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-010-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 10,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3651,
+     "output_tokens": 103,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2059,
+     "output_tokens": 312
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-011-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 6,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3827,
+     "output_tokens": 91,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2073,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-011-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 7,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1537,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3607,
+     "output_tokens": 95,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2103,
+     "output_tokens": 146
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-012-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 6,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1519,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3581,
+     "output_tokens": 90,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2292,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-012-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 15,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4203,
+     "output_tokens": 105,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2326,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-013-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 7,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 70
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3395,
+     "output_tokens": 84,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 1994,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-013-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 8,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3663,
+     "output_tokens": 88,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2006,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-014-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 6,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 76
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3846,
+     "output_tokens": 85,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2230,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-014-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 38,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1539,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3825,
+     "output_tokens": 193,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2735,
+     "output_tokens": 401
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-015-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 8,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3888,
+     "output_tokens": 94,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2109,
+     "output_tokens": 381
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-015-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 11,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3480,
+     "output_tokens": 103,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2167,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-016-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 10,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3889,
+     "output_tokens": 100,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2271,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-016-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 7,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3710,
+     "output_tokens": 101,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2282,
+     "output_tokens": 513
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-017-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 8,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3663,
+     "output_tokens": 99,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2212,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-017-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 7,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3654,
+     "output_tokens": 102,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2259,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-018-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 9,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4149,
+     "output_tokens": 97,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2174,
+     "output_tokens": 198
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-018-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 9,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3910,
+     "output_tokens": 101,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2225,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-019-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 11,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3545,
+     "output_tokens": 111,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 17
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2157,
+     "output_tokens": 184
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-019-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 7,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3651,
+     "output_tokens": 92,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2207,
+     "output_tokens": 244
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-020-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 11,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3743,
+     "output_tokens": 101,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2209,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-020-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 8,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3629,
+     "output_tokens": 102,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2271,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-021-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 12,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3719,
+     "output_tokens": 99,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2096,
+     "output_tokens": 257
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-021-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 8,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3619,
+     "output_tokens": 99,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2137,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-022-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 15,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4737,
+     "output_tokens": 134,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2404,
+     "output_tokens": 351
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-022-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 22,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5650,
+     "output_tokens": 182,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 28
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2458,
+     "output_tokens": 942
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "no"
+  },
+  {
+   "id": "cat-023-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 28,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 64
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4082,
+     "output_tokens": 149,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2348,
+     "output_tokens": 56
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-023-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 13,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1525,
+     "output_tokens": 52
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4378,
+     "output_tokens": 84,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2137,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-024-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 9,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3573,
+     "output_tokens": 72,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2134,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-024-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 6,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3497,
+     "output_tokens": 69,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2158,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-025-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 5,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 73
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3108,
+     "output_tokens": 69,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2064,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-025-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 7,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1534,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3200,
+     "output_tokens": 73,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2098,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-026-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 9,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3259,
+     "output_tokens": 76,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 1964,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-026-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 14,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1524,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3214,
+     "output_tokens": 85,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 1997,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-027-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 9,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3904,
+     "output_tokens": 77,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2090,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-027-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 12,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1524,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4291,
+     "output_tokens": 85,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2132,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-028-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 12,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 71
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3647,
+     "output_tokens": 93,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2190,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-028-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 18,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1535,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3797,
+     "output_tokens": 100,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2240,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-029-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 14,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1525,
+     "output_tokens": 81
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4181,
+     "output_tokens": 95,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2190,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-029-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 15,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1545,
+     "output_tokens": 73
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4281,
+     "output_tokens": 95,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2196,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-030-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 13,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1538,
+     "output_tokens": 95
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3698,
+     "output_tokens": 90,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2082,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-030-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 19,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1557,
+     "output_tokens": 86
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3445,
+     "output_tokens": 149,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2362,
+     "output_tokens": 313
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-031-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 13,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1532,
+     "output_tokens": 86
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3423,
+     "output_tokens": 97,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2105,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-031-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 20,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1549,
+     "output_tokens": 72
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3309,
+     "output_tokens": 111,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2162,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-032-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 10,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 82
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4322,
+     "output_tokens": 87,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2199,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-032-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 17,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1540,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4413,
+     "output_tokens": 105,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2229,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-033-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 12,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 77
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3482,
+     "output_tokens": 90,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2166,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-033-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 21,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1537,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4548,
+     "output_tokens": 107,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2230,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-034-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 25,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4119,
+     "output_tokens": 165,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 3783,
+     "output_tokens": 410
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-034-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 8,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 40,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3918,
+     "output_tokens": 333,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 5851,
+     "output_tokens": 535
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-035-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 17,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4033,
+     "output_tokens": 116,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2770,
+     "output_tokens": 327
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-035-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 17,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3953,
+     "output_tokens": 107,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2830,
+     "output_tokens": 328
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-036-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 18,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3561,
+     "output_tokens": 129,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2701,
+     "output_tokens": 162
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-036-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 19,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3265,
+     "output_tokens": 131,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2758,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-037-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 20,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4068,
+     "output_tokens": 118,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2789,
+     "output_tokens": 301
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-037-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 22,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4282,
+     "output_tokens": 129,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2868,
+     "output_tokens": 197
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-038-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 17,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3502,
+     "output_tokens": 107,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2318,
+     "output_tokens": 120
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-038-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 15,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3599,
+     "output_tokens": 105,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2351,
+     "output_tokens": 161
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-039-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 5,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4179,
+     "output_tokens": 78,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2273,
+     "output_tokens": 126
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-039-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 13,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1535,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4039,
+     "output_tokens": 88,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2287,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-040-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 5,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3865,
+     "output_tokens": 72,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2097,
+     "output_tokens": 250
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-040-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 11,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1535,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3579,
+     "output_tokens": 82,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2133,
+     "output_tokens": 254
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-001-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4510,
+     "output_tokens": 154,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 114
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "lit-002-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 12,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 63
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3740,
+     "output_tokens": 132,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 23
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2412,
+     "output_tokens": 243
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-002-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 17,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4177,
+     "output_tokens": 142,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 22
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2462,
+     "output_tokens": 493
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-003-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 42,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4222,
+     "output_tokens": 209,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2498,
+     "output_tokens": 56
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-003-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 48,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4312,
+     "output_tokens": 256,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2867,
+     "output_tokens": 523
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-004-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 71,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5410,
+     "output_tokens": 415,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 63
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 3313,
+     "output_tokens": 641
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-004-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 12,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 174,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4690,
+     "output_tokens": 950,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 50
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 7069,
+     "output_tokens": 1223
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-005-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 22,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 78
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4034,
+     "output_tokens": 130,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2420,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-005-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 20,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1533,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3780,
+     "output_tokens": 131,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2378,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-006-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 75,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3953,
+     "output_tokens": 455,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 87
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 3502,
+     "output_tokens": 869
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-006-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 64,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3783,
+     "output_tokens": 321,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 3479,
+     "output_tokens": 516
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-007-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 30,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4039,
+     "output_tokens": 202,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 34
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2795,
+     "output_tokens": 436
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-007-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "unstated",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 14,
+    "units_not_stated": 1,
+    "units_stated_in_part": 1,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3828,
+     "output_tokens": 146,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 47
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2023,
+     "output_tokens": 217
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "lit-008-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 8,
+    "sentences_without_citation": 0,
+    "citations": 14,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 121,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 76
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3855,
+     "output_tokens": 753,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 48
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 7055,
+     "output_tokens": 1328
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-008-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 10,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 106,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1542,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4342,
+     "output_tokens": 563,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 30
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 5473,
+     "output_tokens": 1346
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-009-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 125,
+    "units_not_stated": 1,
+    "units_stated_in_part": 1,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4824,
+     "output_tokens": 715,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 30
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 5428,
+     "output_tokens": 144
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-009-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 7,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 156,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 52
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4915,
+     "output_tokens": 660,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 68
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 4221,
+     "output_tokens": 1234
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "no"
+  },
+  {
+   "id": "lit-010-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 74,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1524,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4269,
+     "output_tokens": 412,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 51
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 3935,
+     "output_tokens": 983
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-010-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 13,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 113,
+    "units_not_stated": 1,
+    "units_stated_in_part": 1,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1533,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3934,
+     "output_tokens": 890,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 177
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 6200,
+     "output_tokens": 1333
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-011-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 8,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 111,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3939,
+     "output_tokens": 595,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 36
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 4202,
+     "output_tokens": 945
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "partly",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-011-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 14,
+    "sentences_without_citation": 0,
+    "citations": 15,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 199,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4620,
+     "output_tokens": 1124,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 104
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 8040,
+     "output_tokens": 1817
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-012-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 114,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4728,
+     "output_tokens": 734,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 29
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 5874,
+     "output_tokens": 841
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-014-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 60,
+    "units_not_stated": 1,
+    "units_stated_in_part": 1,
+    "units_of_another_subject": 1
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 81
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4787,
+     "output_tokens": 635,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 138
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 5327,
+     "output_tokens": 2251
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "no"
+  },
+  {
+   "id": "lit-015-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 88,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 76
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4517,
+     "output_tokens": 560,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 47
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 5240,
+     "output_tokens": 1232
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-016-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 12,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 110,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 73
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4259,
+     "output_tokens": 649,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 65
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 6416,
+     "output_tokens": 1257
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-017-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 12,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 135,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 73
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4085,
+     "output_tokens": 845,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 79
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 6236,
+     "output_tokens": 860
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-019-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 8,
+    "sentences_without_citation": 0,
+    "citations": 18,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 127,
+    "units_not_stated": 1,
+    "units_stated_in_part": 1,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1519,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4930,
+     "output_tokens": 1002,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 95
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 8496,
+     "output_tokens": 1494
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-020-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 49,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1513,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3806,
+     "output_tokens": 289,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 40
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2745,
+     "output_tokens": 394
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-021-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 86,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 71
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4815,
+     "output_tokens": 497,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 64
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 4772,
+     "output_tokens": 1064
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-022-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 8,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 132,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4417,
+     "output_tokens": 665,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 40
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 5827,
+     "output_tokens": 1082
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-023-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 26,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3623,
+     "output_tokens": 284,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 113
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2234,
+     "output_tokens": 434
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-024-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 36,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3442,
+     "output_tokens": 249,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 42
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2679,
+     "output_tokens": 645
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-026-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 134,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1532,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4769,
+     "output_tokens": 846,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 58
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 5094,
+     "output_tokens": 1115
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-027-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 78,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1534,
+     "output_tokens": 70
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4188,
+     "output_tokens": 510,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 103
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 4439,
+     "output_tokens": 641
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-029-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 16,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 134,
+    "units_not_stated": 1,
+    "units_stated_in_part": 1,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1532,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4860,
+     "output_tokens": 1061,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 83
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 8123,
+     "output_tokens": 1600
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-030-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 92,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3595,
+     "output_tokens": 410,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 23
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 3139,
+     "output_tokens": 602
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-031-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 90,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4851,
+     "output_tokens": 546,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 49
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 4085,
+     "output_tokens": 879
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-033-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 10,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 108,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4648,
+     "output_tokens": 615,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 70
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 4598,
+     "output_tokens": 772
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-034-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 13,
+    "sentences_without_citation": 0,
+    "citations": 20,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 242,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 52
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5068,
+     "output_tokens": 1307,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 31
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 11262,
+     "output_tokens": 1743
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-037-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 17,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 169,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 50
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5006,
+     "output_tokens": 999,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 122
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 10145,
+     "output_tokens": 1306
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-038-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 82,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4031,
+     "output_tokens": 454,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 34
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 4265,
+     "output_tokens": 1083
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "oos-001-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1505,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3900,
+     "output_tokens": 37,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-002-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3407,
+     "output_tokens": 56,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 17
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-003-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 50
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5317,
+     "output_tokens": 37,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-004-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 42
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6037,
+     "output_tokens": 53,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 14
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-005-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1504,
+     "output_tokens": 52
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3323,
+     "output_tokens": 37,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-006-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 44
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3302,
+     "output_tokens": 37,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-007-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3114,
+     "output_tokens": 60,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 21
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-008-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 50
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4866,
+     "output_tokens": 62,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 23
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-009-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1509,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4254,
+     "output_tokens": 72,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 33
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-010-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 50
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3558,
+     "output_tokens": 67,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 28
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-011-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4022,
+     "output_tokens": 37,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-012-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1510,
+     "output_tokens": 40
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4846,
+     "output_tokens": 60,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 21
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-013-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4405,
+     "output_tokens": 66,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 27
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-014-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 51
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3655,
+     "output_tokens": 67,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 28
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-015-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5390,
+     "output_tokens": 66,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 27
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-016-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5124,
+     "output_tokens": 64,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 25
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-017-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1513,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4180,
+     "output_tokens": 37,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-018-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4601,
+     "output_tokens": 37,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-019-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1511,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3709,
+     "output_tokens": 63,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 24
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "oos-020-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4280,
+     "output_tokens": 61,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 22
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-001-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4234,
+     "output_tokens": 83,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 43
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-011-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1538,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4788,
+     "output_tokens": 54,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 14
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-003-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3420,
+     "output_tokens": 74,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-004-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1535,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5170,
+     "output_tokens": 60,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 20
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-005-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 71
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4140,
+     "output_tokens": 77,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 37
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-006-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3655,
+     "output_tokens": 58,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 18
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-007-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4979,
+     "output_tokens": 74,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-008-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 51
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4121,
+     "output_tokens": 109,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 69
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-009-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3334,
+     "output_tokens": 78,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 38
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "una-010-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3507,
+     "output_tokens": 69,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 29
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   }
+  },
+  {
+   "id": "thr-001-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 8,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1580,
+     "output_tokens": 78
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3499,
+     "output_tokens": 74,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2165,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 2,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-002-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 16,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1577,
+     "output_tokens": 100
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4258,
+     "output_tokens": 232,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 3018,
+     "output_tokens": 305
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-003-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 14,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1580,
+     "output_tokens": 86
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3942,
+     "output_tokens": 85,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2008,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-004-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 17,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1585,
+     "output_tokens": 83
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3403,
+     "output_tokens": 142,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2428,
+     "output_tokens": 412
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": 3
+  },
+  {
+   "id": "thr-005-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 20,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": true,
+   "texts_searched": 1,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1609,
+     "output_tokens": 109
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 3874,
+     "output_tokens": 132,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2649,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-006-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 14,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1613,
+     "output_tokens": 92
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4507,
+     "output_tokens": 81,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2052,
+     "output_tokens": 34
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-007-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 15,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1608,
+     "output_tokens": 86
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4056,
+     "output_tokens": 214,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 3292,
+     "output_tokens": 296
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-008-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 15,
+    "units_not_stated": 0,
+    "units_stated_in_part": 0,
+    "units_of_another_subject": 0
+   },
+   "stated_check": "ok",
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1634,
+     "output_tokens": 93
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4401,
+     "output_tokens": 123,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 0
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "input_tokens": 2661,
+     "output_tokens": 491
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-009-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": true,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1605,
+     "output_tokens": 114
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4349,
+     "output_tokens": 83,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 43
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-010-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": true,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1594,
+     "output_tokens": 92
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 4536,
+     "output_tokens": 77,
+     "model": "gpt-6.1-terra",
+     "reasoning_tokens": 37
+    }
+   ],
+   "writer": {
+    "model": "gpt-6.1-terra"
+   },
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  }
+ ]
+}
