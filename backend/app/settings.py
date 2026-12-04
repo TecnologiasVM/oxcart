@@ -272,6 +272,33 @@ REWRITE_TIMEOUT_SECONDS: int = _int("REWRITE_TIMEOUT_SECONDS", 5)
 # Model calls a day for the whole service (kept in this process's memory). Every call counts,
 # the rewrite of a follow-up too. Past it the route answers with the evidence only.
 ANSWER_LIMIT_PER_DAY: int = _int("ANSWER_LIMIT_PER_DAY", 200)
+# A model of another provider that writes first (app/answer_model.py: ``OpenAIWriter``, ``WritersInOrder``).
+# Only the call that writes a structured answer moves: the query rewriting, the second check and the web part
+# stay with ANSWER_MODEL. The reply has the same shape, from the same instructions and the same sources, and
+# both checks read it as they read any writer's.
+#   OPENAI_ANSWER_API_KEY   the key of the account that pays for it. Unset: nothing below is used. (When set,
+#                           the question's embedding is asked with it first too: app/ask_service.py.)
+#   PREMIUM_MODEL           the model's id at OpenAI. Unset: ANSWER_MODEL writes. No id is written in this code.
+# With both set (and the structured format) that model writes first. When it cannot (the list is in
+# answer_model.py), ANSWER_MODEL writes the same answer from the same sources; when that fails too the page
+# shows the evidence alone, as it always did. With the flat format ANSWER_MODEL writes, as before.
+OPENAI_ANSWER_API_KEY: str = os.getenv("OPENAI_ANSWER_API_KEY", "").strip()
+PREMIUM_MODEL: str = os.getenv("PREMIUM_MODEL", "").strip()
+PREMIUM: bool = bool(OPENAI_ANSWER_API_KEY and PREMIUM_MODEL and STRUCTURED)
+# Answers a day that model may write, for the whole service, counted in this process's memory. Every call
+# made counts, also one that failed. Past it ANSWER_MODEL writes, and the answer says so.
+PREMIUM_LIMIT_PER_DAY: int = _int("PREMIUM_LIMIT_PER_DAY", 50)
+# Its reasoning effort, and the room its reasoning gets beside the reply's ANSWER_MAX_TOKENS: OpenAI counts
+# reasoning tokens inside the output limit, as Anthropic counts thinking.
+PREMIUM_EFFORT: str = _str("PREMIUM_EFFORT", "low").lower()
+PREMIUM_REASONING_ROOM_TOKENS: int = _int("PREMIUM_REASONING_ROOM_TOKENS", 2000)
+# One call, not streamed and never tried again. When it fails, ANSWER_MODEL is given what is left of
+# PREMIUM_TIMEOUT_SECONDS + ANSWER_SECOND_TIMEOUT_SECONDS, and never more than its own ANSWER_TIMEOUT_SECONDS:
+# a refusal that comes at once leaves it its whole time, a first call that used all of its own leaves it
+# ANSWER_SECOND_TIMEOUT_SECONDS. So the two writing calls and the second check fit the route's wait
+# (routers/chat.answer_wait_seconds).
+PREMIUM_TIMEOUT_SECONDS: int = _int("PREMIUM_TIMEOUT_SECONDS", 30)
+ANSWER_SECOND_TIMEOUT_SECONDS: int = _int("ANSWER_SECOND_TIMEOUT_SECONDS", 25)
 # A follow-up comes with the earlier turns of its conversation, kept by the browser.
 CHAT_MAX_BODY_BYTES: int = _int("CHAT_MAX_BODY_BYTES", 8192)
 CHAT_THREAD_TURNS: int = 3
@@ -281,8 +308,8 @@ CHAT_THREAD_ANSWER_CHARS: int = 1200
 # ---------------------------------------------------------------------------
 # The web step (POST /api/chat/web), only with ASK_WEB on (app/web_step.py)
 # ---------------------------------------------------------------------------
-# A web search for a question our sources do not cover, or cover in part, written up by a second call
-# of the same model from the pages the search returned. Without TAVILY_API_KEY no ticket is ever made,
+# A web search for a question our sources do not cover, or cover in part, written up by a call of
+# ANSWER_MODEL from the pages the search returned. Without TAVILY_API_KEY no ticket is ever made,
 # so the page never asks for it.
 TAVILY_API_KEY: str = os.getenv("TAVILY_API_KEY", "").strip()
 TAVILY_SEARCH_URL: str = "https://api.tavily.com/search"

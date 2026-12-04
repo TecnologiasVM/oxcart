@@ -47,7 +47,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
-from app import figures, settings
+from app import figures, openai_api, settings
 from app.graph_link import GraphLink, Refused, Unavailable  # noqa: F401  (Unavailable is this module's error too)
 from app.passage_text import tidy
 
@@ -107,6 +107,14 @@ class Embedder(WarmedInBackground):
 
     One HTTP client for the process, so a question can reuse a connection that is already
     open instead of opening its own. An idle connection is kept for a minute.
+
+    **Two keys.** A request is made at most twice, as before. With OPENAI_ANSWER_API_KEY set (settings.py: the
+    account that also pays for a first writer), the first try is made with it and the second with
+    OPENAI_API_KEY; with one of the two set, both tries are made with that one. When neither gives a vector
+    the caller searches by keyword, as before. When OpenAI answers the first key with "no credit" or "key
+    refused" (``openai_api.failure``: its code is read, not only its status), that key is not tried again for
+    an hour, in this process's memory, and questions go straight to the other one. The model is the same for
+    both, so the vectors are the same.
     """
 
     URL = "https://api.openai.com/v1/embeddings"
@@ -123,6 +131,7 @@ class Embedder(WarmedInBackground):
         self._size = cache_size
         self._lock = threading.Lock()
         self._client = None
+        self.pause = openai_api.Pause()          # of the first key (the class's note)
 
     def _http(self):
         with self._lock:
@@ -149,13 +158,38 @@ class Embedder(WarmedInBackground):
     def _slot(self, question: str) -> bytes:
         return hashlib.blake2b(question.encode("utf-8"), key=self._digest_key, digest_size=16).digest()
 
+    def _keys(self) -> list:
+        """The key of each of the two tries, in order (the class's note). Empty: no key that can be tried."""
+        first = settings.OPENAI_ANSWER_API_KEY if not self.pause.active else ""
+        second = config.OPENAI_API_KEY or ""
+        return [first or second, second or first] if first or second else []
+
+    def _note(self, key: str, exc: Exception) -> None:
+        """A try that failed. When it was the first key's and OpenAI says the account has no credit or the key is
+        refused, that key is stopped for an hour. Only the refusal's code and type are read, never its message."""
+        if not settings.OPENAI_ANSWER_API_KEY or key != settings.OPENAI_ANSWER_API_KEY:
+            return
+        response = getattr(exc, "response", None)
+        if response is None:
+            return
+        try:
+            body = response.json()
+        except Exception:
+            body = None
+        state = openai_api.failure(int(getattr(response, "status_code", 0) or 0), body)
+        if state in openai_api.STOPPING:
+            self.pause.stop(state)
+            log.warning("embedding: the first key is not tried for an hour: %s", state)
+
     def warm(self) -> bool:
         """Open the connection with one tiny embedding. Meant for a thread."""
-        key = config.OPENAI_API_KEY
-        if not key:
+        keys = self._keys()
+        if not keys:
             self.state = "not configured"
             return False
-        for attempt in (1, 2):
+        for attempt, key in enumerate(keys, 1):
+            if self._stopped(key):
+                continue
             try:
                 self._request(key, self.WARM_UP_TEXT)
                 self.state = "connected"
@@ -163,8 +197,13 @@ class Embedder(WarmedInBackground):
                 return True
             except Exception as exc:
                 log.warning("embedding warm-up failed (attempt %d): %s", attempt, type(exc).__name__)
+                self._note(key, exc)
         self.state = "unavailable"
         return False
+
+    def _stopped(self, key: str) -> bool:
+        """Is this the first key, stopped by the try before? (Both tries are its own when it is the only key.)"""
+        return bool(settings.OPENAI_ANSWER_API_KEY) and key == settings.OPENAI_ANSWER_API_KEY and self.pause.active
 
     def close(self) -> None:
         with self._lock:
@@ -181,8 +220,8 @@ class Embedder(WarmedInBackground):
     def all(self, texts: list) -> list:
         """The vectors of several texts, in their order, from ONE request for those not in the cache (the
         question and its other-language text travel together). A text whose vector cannot be made gets None."""
-        key = config.OPENAI_API_KEY
-        if not key:
+        keys = self._keys()
+        if not keys:
             return [None] * len(texts)
         slots = [self._slot(text) for text in texts]
         found: dict = {}
@@ -193,7 +232,9 @@ class Embedder(WarmedInBackground):
                     found[slot] = self._cache[slot]
         missing = [(slot, text) for slot, text in dict(zip(slots, texts)).items() if slot not in found]
         if missing:
-            for _attempt in (1, 2):
+            for key in keys:
+                if self._stopped(key):
+                    continue
                 try:
                     vectors = self._request_all(key, [text for _, text in missing])
                     with self._lock:
@@ -205,6 +246,7 @@ class Embedder(WarmedInBackground):
                     break
                 except Exception as exc:
                     log.warning("embedding failed: %s", type(exc).__name__)
+                    self._note(key, exc)
             else:
                 self.state = "unavailable"
         return [found.get(slot) for slot in slots]
@@ -621,7 +663,7 @@ def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional
     if vector:
         embedding_mode = "ok"
     else:
-        embedding_mode = "failed" if config.OPENAI_API_KEY else "not configured"
+        embedding_mode = "failed" if (config.OPENAI_API_KEY or settings.OPENAI_ANSWER_API_KEY) else "not configured"
     if also and bool(vectors[1]) != bool(vector):
         # one text with a vector and one without would mix a vector list and a keyword list: the question alone
         also, texts, vectors = None, texts[:1], vectors[:1]

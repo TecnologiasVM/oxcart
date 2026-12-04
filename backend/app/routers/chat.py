@@ -139,15 +139,22 @@ def _the_answer(out: "queue.Queue", seen: dict, deadline: float) -> dict:
 def answer_wait_seconds() -> float:
     """How long the answer is waited for once the evidence was sent: the model calls left (``write`` and, for
     a structured answer with its second check on, ``verify``; the rewriting call was made before the evidence,
-    inside ASK_TIMEOUT_SECONDS), as many times as the SDK makes them, and a margin. Past it the answer says
-    "failed"."""
+    inside ASK_TIMEOUT_SECONDS), as many times as the SDK makes them, and a margin. With a first writer of
+    another provider, ``write`` is its call and then the usual model's, which is given what is left of the two
+    (settings.py). Past it the answer says "failed"."""
     calls = settings.ANSWER_TIMEOUT_SECONDS
+    if settings.PREMIUM:        # two writers in order: the first one's call, and what the second is then left with
+        calls = settings.PREMIUM_TIMEOUT_SECONDS + settings.ANSWER_SECOND_TIMEOUT_SECONDS
     if settings.STRUCTURED and settings.ANSWER_VERIFY:
         calls += settings.ANSWER_VERIFY_TIMEOUT_SECONDS
     return calls * (answer_model.MAX_RETRIES + 1) + ANSWER_WAIT_MARGIN_SECONDS
 
 
 ANSWER_WAIT_MARGIN_SECONDS = 5.0
+# What a response and the log line say of a model call. The last four are there only for a call of the first
+# writer (answer_graph._call).
+CALL_FIELDS = ("purpose", "state", "input_tokens", "output_tokens", "seconds", "model", "reasoning_tokens",
+               "cached_tokens", "cache_write_tokens")
 LEFT_CHECK_SECONDS = 0.02
 
 
@@ -172,9 +179,11 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
         raise ApiError(429, reason, MESSAGES[reason], wait)
 
     state = request.app.state
+    first = getattr(state, "answer_first", None)        # a first writer of another provider: only when it is set
+    writer = answer_model.WritersInOrder(first, state.answer_model, state.premium_allowance.take) if first is not None else None
     deps = answer_graph.Deps(retrieve=lambda q, also=None: ask_service.gather(q, state.ask, also),
                              model=state.answer_model, take=state.answer_allowance.take,
-                             evidence_sent=threading.Event())
+                             evidence_sent=threading.Event(), writer=writer)
     asked = {"question": question,
              "thread": [{"question": " ".join(t.question.split()), "answer": t.answer} for t in payload.thread]}
     out: "queue.Queue" = queue.Queue()
@@ -201,7 +210,7 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
                 return                      # the visitor left with the evidence: the answer is not written
             deps.evidence_sent.set()
             answer = await run_in_threadpool(_the_answer, out, seen, time.monotonic() + answer_wait_seconds())
-            calls = [{k: c[k] for k in ("purpose", "state", "input_tokens", "output_tokens", "seconds")} for c in seen["calls"]]
+            calls = [{k: c[k] for k in CALL_FIELDS if k in c} for c in seen["calls"]]
             web = getattr(state, "web", None)               # set only with ASK_WEB on
             # no ticket when a store did not answer: that our sources do not cover the question is not known then
             answered_by_both = "unavailable" not in (evidence["mode"]["catalogue"], evidence["mode"]["literature"])

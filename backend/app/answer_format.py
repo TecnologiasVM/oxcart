@@ -1,7 +1,7 @@
 """The structured answer: one format for any writer, and the check of its quotes.
 
-A writer (``Writer`` below; today one class, ``answer_model.ClaudeModel``) is given a question and the shown
-sources and replies with ONE JSON object of the shape ``ANSWER_SCHEMA``:
+A writer (``Writer`` below; ``answer_model`` has two, one for each of two providers) is given a question and
+the shown sources and replies with ONE JSON object of the shape ``ANSWER_SCHEMA``:
 
     status        ANSWERED | NOT_COVERED | OUT_OF_SCOPE
     language      es | en
@@ -21,10 +21,11 @@ A source's id says what it is: ``C`` a catalogue card, ``L`` a passage of the li
 its place in the evidence as the page shows it (``C1`` the first card, ``L3`` the third passage). ``W`` is
 reserved for a web page; no source has it yet.
 
-**Why quotes.** The API's own citations cannot be combined with a reply held to a shape (the request is
-refused), and another provider has no such citations at all. So the writer types, with every sentence, list
-item and table row, the words of the source it rests on, and this module looks for them. That needs no
-feature of any provider: one check serves every writer.
+**Why quotes.** Anthropic's API has citations of its own, and refuses them together with a reply held to a
+shape; they are also one provider's feature, and the writers here are of two providers. So the writer types,
+with every sentence, list item and table row, the words of the source it rests on, and this module looks for
+them. That needs no feature of any provider: one check serves every writer, and a writer is given nothing
+but text.
 
 **The check** (``check``). A sentence, item or row is shown only if it has a cite and EVERY one of its
 quotes holds. A quote holds when:
@@ -96,7 +97,10 @@ FAILED_LISTED = 30          # failing cites named in the counts, at most
 class Writer(Protocol):
     """What a writer of structured answers is: any provider's. A question and the shown sources in; the
     reply as data and the token counts out (``answer_model.Reply``: ``state``, ``data``, ``input_tokens``,
-    ``output_tokens``, ``seconds``). It never raises: every way of not getting a reply is a state."""
+    ``output_tokens``, ``seconds``). It never raises: every way of not getting a reply is a state.
+
+    A reply may also say who wrote it (``writer``) and carry the calls that failed before it (``earlier``):
+    ``answer_model.WritersInOrder``, which asks a first writer and then a second."""
 
     @property
     def configured(self) -> bool: ...
@@ -145,6 +149,33 @@ ANSWER_SCHEMA = {
         "bibliography": _TEXTS,
     },
 }
+
+
+
+def fits(data: Any, schema: Optional[dict] = None) -> bool:
+    """Does ``data`` have the shape of ``schema`` (ANSWER_SCHEMA when none is given)? Only what the schemas of
+    this module use is read: objects that are closed and name all their fields, arrays, strings with or
+    without a list of values, booleans, integers, and ``anyOf``. A provider that holds a reply to a shape
+    makes this true by itself; it is asked here so that a writer whose reply is not of the shape is known
+    before the reply is used."""
+    schema = ANSWER_SCHEMA if schema is None else schema
+    if "anyOf" in schema:
+        return any(fits(data, option) for option in schema["anyOf"])
+    kind = schema.get("type")
+    if kind == "object":
+        properties = schema.get("properties") or {}
+        return (isinstance(data, dict) and set(data) == set(properties)
+                and all(fits(data[name], properties[name]) for name in properties))
+    if kind == "array":
+        return isinstance(data, list) and all(fits(item, schema.get("items") or {}) for item in data)
+    if kind == "string":
+        return isinstance(data, str) and ("enum" not in schema or data in schema["enum"])
+    if kind == "boolean":
+        return isinstance(data, bool)
+    if kind == "integer":
+        return isinstance(data, int) and not isinstance(data, bool)
+    return False
+
 
 INSTRUCTIONS = f"""\
 You answer questions about Costa Rican stamps for collectors. Your only sources are the ones in the message, \
