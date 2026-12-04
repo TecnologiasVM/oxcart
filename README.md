@@ -48,43 +48,47 @@ are, from the figures host.
 ## Results, in short
 
 151 questions in Spanish and English: 80 on the catalogue, 41 on the literature, 30 out of scope. One run of
-this version's code as it is served, on a development machine, against the hosted stores, on 4 December 2026,
-except the first row, which is the catalogue lookup alone; the method, every table and every limit are in
-[EVALUATION.md](EVALUATION.md), with the rule the run had to pass, the run of the day before without the
-second check, and version 1.1's numbers beside them
-([a structured answer, checked by quotes](EVALUATION.md#a-structured-answer-checked-by-quotes);
-[the second check](EVALUATION.md#the-second-check-does-a-quote-state-its-sentence)).
+this code with two writers in order, an OpenAI model (`gpt-6.1-terra`) first and Claude Haiku 5.5 behind it,
+on a development machine, against the hosted stores, on 4 December 2026, except the first row, which is the
+catalogue lookup alone; the method, every table and every limit are in [EVALUATION.md](EVALUATION.md), with
+the rule the run had to pass and, beside it, the run of version 1.2.0, where Claude Haiku 5.5 wrote
+([two writers](EVALUATION.md#two-writers-an-openai-model-first);
+[a structured answer, checked by quotes](EVALUATION.md#a-structured-answer-checked-by-quotes);
+[the second check](EVALUATION.md#the-second-check-does-a-quote-state-its-sentence)). The first writer wrote
+every answer of the run.
 
 | Measure | Result |
 |---|---|
 | Issue found: top-1 / top-3 accuracy | 29 of 32 (91%) / 32 of 32 held-out catalogue questions, through the lookup as served. The 32 were kept aside while the lookup was built, then reused, with the other 48, when the short vector it serves was chosen |
 | Page found | A question counts when a page graded 2 (its passages hold the answer, or a clear, direct part of it) is among the passages shown, seven at most: 40 of 41 literature questions (98%). Of the 49 drafts, counting the 8 left out of the set because the pooled search results held no page that answers them: 40. The search is version 1.1's |
 | Passages in both languages | 119 of the 121 catalogue and literature questions get passages in Spanish and in English among those shown, against 38 before the literature was searched in both |
-| Catalogue answers: answer accuracy and faithfulness, graded by a model | 78 of 80 state the value the catalogue holds; in 65 of 80 every sentence is stated by its sources, the cards and pages it cites (a card is one issue's record in the Mena catalogue graph). Without the second check, the day before: 76 and 54. Version 1.1's shorter answers: 76 and 64 |
-| Literature answers: agreement with a reference answer, graded by a model | Against a reference answer (an answer a model wrote from the pages it graded for that question), the judge's first pass: 11 of 41 agree with it on what the question asks, 26 in part (part of it, or only related facts). A second pass, told that detail the question did not ask for does not count: 18 of 41 give the thing asked. Without the second check, the day before: 15 and 23. Version 1.1: 10 and 20. In 24 of 41 every sentence is stated by its sources (10 without the second check; 24 in version 1.1) |
-| Quotes that did not hold; sentences removed by each check | Every question of the run, out of scope and follow-ups too, list items and table rows counted as sentences. 6 of 712 quotes did not hold (four shorter than a quote may be, two not found in their source); their 6 sentences were removed, and 1 that repeated an earlier one, of 580 written. The second check read the 573 left and removed 106 (18.5 in 100): 82 that their quotes state only in part and 24 they do not state; 9 of the 106 were about another thing than their quotes. 56 of 131 answers lost a sentence to it; none was left with no sentence, and its call failed in none |
-| Shown sentences stated by their sources, graded by a model | Of the 437 shown sentences of the catalogue, literature and out-of-scope answers, the judge marked 404 as stated by the sources they cite (92 in 100), 33 as stated in part and none as not stated. Without the second check: 430 of 525 (82 in 100), 92 in part, 3 not. Version 1.1: 283 of 320 (88 in 100), 37 in part |
-| Out of scope: no written answer | 27 of 30 (90%) got no written answer; the writer is told to answer nothing outside the scope. The other 3 got an answer marked as part: `oos-009-en` (outside the scope), and `una-001-en` and `una-008-es` (about Costa Rican stamps, with no answer in the sources) |
-| Cost per question (answer model only; embeddings and web search apart) | median 0.00162 USD, p95 0.00345 USD (mean 0.00188, max 0.00528): three model calls, the query rewriting (0.00018 USD), the answer (median 0.00092 USD), which reads up to seven passages, and the second check (median 0.00065 USD, mean 0.00082). Without the second check: median 0.00111, mean 0.00122 |
-| Latency | On the development machine: evidence on the page, median 2.83 s, p95 3.38 s; checked answer, median 7.59 s, p95 18.85 s (without the second check: 5.29 s and 9.91 s). The call that writes takes 2.41 s at the median and 7.07 s at the 95th percentile; the second check 3.14 s and 10.82 s; the query rewriting 1.19 s (median) before the search. Through the public service, version 1.0 showed the evidence after 1.04 s (median); this version has not been measured there |
+| Catalogue answers: answer accuracy and faithfulness, graded by a model | 80 of 80 state the value the catalogue holds; in 79 of 80 every sentence is stated by its sources, the cards and pages it cites (a card is one issue's record in the Mena catalogue graph). Version 1.2.0, Claude Haiku 5.5 writing: 78 and 65 |
+| Literature answers: agreement with a reference answer, graded by a model | Against a reference answer (an answer a model wrote from the pages it graded for that question), the judge's first pass: 16 of 41 agree with it on what the question asks, 23 in part (part of it, or only related facts), 2 got no written answer. A second pass, told that detail the question did not ask for does not count: 21 of 41 give the thing asked. In 36 of 41 every sentence is stated by its sources. Version 1.2.0: 11 in full, 18 give the thing asked, 24 with every sentence stated |
+| Quotes that did not hold; sentences removed by each check | Every question of the run, out of scope and follow-ups too, list items and table rows counted as sentences. None of the 435 quotes failed, and the first check removed none of the 281 sentences written. The second check read the 281 and removed 6 (2.1 in 100), each stated only in part by its quotes: one in each of six literature answers, one of which was left with no sentence and shows the evidence alone. Its call failed in none. Version 1.2.0: 6 of 712 quotes did not hold, and the second check removed 106 of 573 |
+| Shown sentences stated by their sources, graded by a model | Of the 266 shown sentences of the catalogue and literature answers, the judge marked 262 as stated by the sources they cite (98.5 in 100), 4 as stated in part and none as not stated. Version 1.2.0: 404 of 437 (92 in 100), 33 in part. The answers are shorter: 12 words at the median for a catalogue answer and 90 for a literature answer, where version 1.2.0 showed 48 and 127.5 |
+| Out of scope: no written answer | 30 of 30 got no written answer; the writer is told to answer nothing outside the scope. Version 1.2.0: 27 of 30 |
+| Cost per question (model calls only; embeddings and web search apart) | median 0.00497 USD, p95 0.00983 USD (mean 0.00572, max 0.01378): three model calls, the query rewriting (0.00018 USD), the answer by `gpt-6.1-terra` (median 0.00459 USD, mean 0.00513), which reads up to seven passages, and the second check (median 0.00031 USD, mean 0.00051). Version 1.2.0, Claude Haiku 5.5 writing: median 0.00162, mean 0.00188 |
+| Latency | On the development machine: evidence on the page, median 2.83 s, p95 3.84 s; checked answer, median 6.97 s, p95 21.73 s (version 1.2.0: 7.59 s and 18.85 s). The call that writes takes 2.84 s at the median and 13.06 s at the 95th percentile; the second check 1.56 s and 6.07 s; the query rewriting 1.05 s (median) before the search. Through the public service, version 1.0 showed the evidence after 1.04 s (median); this version has not been measured there |
 
-**Limits.** This version was measured in two runs of the same questions, one a day: the answer with the check
-of the quotes alone (3 December 2026), and the answer as it is served, with the second check (4 December; the
-table). One run cannot tell a difference of one or two questions from the spread between runs: on 24 November
-2026, three runs of the code before version 1.1 gave 10, 10 and 10 literature answers in full and 77, 76 and
-78 catalogue answers correct, and version 1.1's one run 10 and 76. **The second check costs answers in full,
-time and money.** Without it 15 literature answers agreed in full with their reference and 23 gave the thing
-asked; with it, 11 and 18. It removes sentences, some of them sentences a judge would mark as stated, and a
-removed sentence is not written again. The checked answer is on the page after 7.59 s at the median where it
-was 5.29 s, and after 18.85 s at the 95th percentile where it was 9.91 s; a question costs 0.00188 USD on
-average where it cost 0.00122. **What it gives:** of the shown sentences, the judge marked 92 in 100 as stated
-by the sources they cite, where it marked 82 in 100 without it and 88 in 100 in version 1.1's run; and every
-sentence is stated by its sources in 65 of 80 catalogue answers and 24 of 41 literature answers, where the
-first run had 54 and 10 and version 1.1 had 64 and 24. The second check is a model's judgment, by the model
-that wrote the answer, and its instructions and effort were chosen on these same questions, against the
-judge's marks of the first run's answers: the 92 in 100 is not a first look at it, and 33 shown sentences were
-still marked as stated only in part. The two runs differ by the second check and by a new writing of every
-answer; they do not separate the two. No answer was marked as written in another language
+**Limits.** The table is one run, and one run cannot tell a difference of one or two questions from the
+spread between runs: on 24 November 2026, three runs of the code before version 1.1 gave 10, 10 and 10
+literature answers in full and 77, 76 and 78 catalogue answers correct. **What the first writer gives:**
+beside version 1.2.0's run, where Claude Haiku 5.5 wrote, 16 literature answers in full against 11, 21 that
+give the thing asked against 18, 80 catalogue answers correct against 78, and 98.5 in 100 of the shown
+sentences marked as stated by their sources against 92. **What it costs:** a question costs 0.00572 USD on
+average where it cost 0.00188, three times as much, and the answer is on the page after 21.73 s at the 95th
+percentile where it was 18.85 s. **What to hold against it:** the answers are much shorter (12 words at the
+median for a catalogue answer where there were 48, 90 for a literature answer where there were 127.5, fewer
+than the instructions ask for), and a short answer has fewer sentences that can be faulted; whether a reader
+is better served by it was not asked of a person. The judge is a model of the same provider as the first
+writer, which may favour it; no second judge read the run. The first writer wrote every answer, so the run
+says nothing of the answers a visitor gets when it cannot write: those are Claude Haiku 5.5's, measured in
+version 1.2.0's run (11 in full, 78 correct, 92 in 100). Its reasoning effort, `low`, was chosen on six
+questions asked once each. The second check costs answers in full, time and money, as measured in version
+1.2: without it, with Claude Haiku 5.5 writing, 15 literature answers agreed in full and the answer came
+after 5.29 s at the median. It is a model's judgment, by Claude Haiku 5.5, and its instructions and effort
+were chosen on these same questions, against the judge's marks of that model's answers; with this writer it
+removed 6 sentences of 281, and the run does not say how many it should have. No answer was marked as written in another language
 than its question (3 in version 1.1's run). The page found is counted among
 seven passages where version 1.0 counted it among five. On 50 questions never used while the system was changed (the sealed set, made on 21 November 2026),
 asked on 22 November 2026 once with the code of 21 November (commit `d27e269`) and once with the code of 22
@@ -111,11 +115,14 @@ call to Claude Haiku 5.5 makes a follow-up stand alone and gives the question in
 question's vector (OpenAI `text-embedding-3-large`) finds the issue in the catalogue, while the literature is
 searched once with each text (multi-query retrieval): the question's own five passages are always kept, up to
 two of the other language's search are added, and the list is put in the order of reciprocal rank fusion
-(RRF). Claude Haiku 5.5 writes the answer in the language of the question, as one reply of a fixed shape: a
-summary first, then sections with lists and tables where the sources have that much. With every sentence,
-list item and table row it types the words of the card or passage it rests on, and a sentence is shown only
-if those words are found there. A passage is shown in its own language; nothing is translated. The steps are
-a LangGraph graph in a FastAPI backend in Python; the page is Next.js and React in TypeScript.
+(RRF). A model writes the answer in the language of the question, as one reply of a fixed shape: a
+summary first, then sections with lists and tables where the sources have that much. Two writers stand in
+order: an OpenAI model writes first, and when it cannot (no key, no credit, a limit, an error, a late or
+unfit reply, or its answers for the day written), Claude Haiku 5.5 writes the same answer from the same
+sources. With every sentence, list item and table row the writer types the words of the card or passage it
+rests on, and a sentence is shown only if those words are found there and, read once more by Claude Haiku
+5.5, state it. A passage is shown in its own language; nothing is translated. The steps are a LangGraph
+graph in a FastAPI backend in Python; the page is Next.js and React in TypeScript.
 
 ```mermaid
 flowchart TD
@@ -126,10 +133,10 @@ flowchart TD
     C["Catalogue<br/>a graph, 819 issues, by the question's vector<br/><i>Neo4j</i>"] --> E
     L["Literature<br/>41,126 passages, one search per language (multi-query retrieval):<br/>the question's five kept, up to two of the other language added,<br/>ordered by reciprocal rank fusion (RRF)<br/><i>Weaviate</i>"] --> E
     E(["Evidence<br/>up to 3 cards and 7 passages, shown first"]) --> W
-    W["3 · Written with quotes<br/>a summary and sections, told to use only the evidence;<br/>each sentence with the words of its source<br/><i>Claude Haiku 5.5, a fixed reply shape</i>"] --> K
+    W["3 · Written with quotes<br/>a summary and sections, told to use only the evidence;<br/>each sentence with the words of its source<br/><i>an OpenAI model first, Claude Haiku 5.5 behind it; one reply shape</i>"] --> K
     K["4 · Checked twice<br/>a quote must be in its source,<br/>and must state its sentence<br/><i>no model, then Claude Haiku 5.5</i>"] --> A
     A(["Answer<br/>only sentences their quotes state"]) -.-> X
-    X["5 · Searched on the web<br/>only when the sources cover part of a question, or none of it<br/><i>Tavily, then the same writer</i>"] -.-> B
+    X["5 · Searched on the web<br/>only when the sources cover part of a question, or none of it<br/><i>Tavily, then Claude Haiku 5.5</i>"] -.-> B
     B(["From the web<br/>a block of its own, not from the catalogue or the literature"])
     style X stroke-dasharray: 5 5
 ```
@@ -141,7 +148,7 @@ used alone. The server keeps no question's text and no conversation between two 
 in the browser. It holds in memory the vectors of the last 256 texts it searched (a question and its translation
 are two), with no text, and keeps no answer. A language model writes the
 answer and is told to use the evidence and nothing else. Two checks follow: a program finds each quote in the
-card or passage it names, and then the model reads every sentence beside its quotes and the lines around them,
+card or passage it names, and then Claude Haiku 5.5 reads every sentence beside its quotes and the lines around them,
 and a sentence they do not state in full is removed. The second is a model's judgment, not a proof; when its
 call fails or is late the answer is shown with the first check alone, and the page says so. The writer reads more of a passage than the page
 shows: up to 3,500 characters of the first three passages and 1,200 of the others, where the page shows 700 of
@@ -225,8 +232,9 @@ no answer.
   is found in its source and drops the rest, and `verify` gives what is left to the model once more, each
   sentence beside its quotes, and drops those the quotes do not state in full.
   - *Why quotes typed by the model:* Anthropic's API refuses its citations feature together with a reply held
-    to a shape, and another provider has no such feature. One format whose quotes a program checks can be asked
-    of any writer; the writer stands behind a small interface (`backend/app/answer_format.py`). The answer
+    to a shape, and that feature is one provider's. One format whose quotes a program checks can be asked
+    of any writer, and here it is asked of two, of two providers; each stands behind a small interface
+    (`backend/app/answer_format.py`). The answer
     served until version 1.1, a few sentences with the API's citations, is the other value of one setting
     (`ANSWER_FORMAT=flat`), with no build.
   - *What the check holds and does not:* a quote must be in the source it names, compared without case,
@@ -238,15 +246,33 @@ no answer.
     ([backend/README.md](backend/README.md#the-written-answer-post-apichat)).
   - *Why a second check, by a model:* a quote can be in its source and not say what its sentence says. The
     sentence may say more than the quote, join two quotes into a claim neither makes, or say what the sources
-    do not say beside a quote about something else. No program finds that, so one more call to the same model
-    is given every kept sentence with its quotes, each quote with about 400 characters of its source before
+    do not say beside a quote about something else. No program finds that, so one more call, always to Claude
+    Haiku 5.5, is given every kept sentence with its quotes, each quote with about 400 characters of its source before
     and after it, and returns for each, in a fixed shape with no free text, whether that text states it (yes,
     partly, no) and whether it is about the same thing. Only "yes" and the same thing stay. A statement about
     what the sources do not say goes in the list of what was not found, which carries no quote. If the call
     fails or is late, the answer is shown with the first check alone and "How it was made" says so; one
-    setting, `ANSWER_VERIFY=off`, turns the call off with no build. It is a model's judgment, by the model
-    that wrote the answer: it also removes sentences a judge marks as stated, and keeps some a judge marks
-    as stated in part ([EVALUATION.md](EVALUATION.md#the-second-check-does-a-quote-state-its-sentence)).
+    setting, `ANSWER_VERIFY=off`, turns the call off with no build. It is a model's judgment, not a proof:
+    by another provider's model than the writer when the OpenAI model wrote the answer, and by the model that
+    wrote it when Claude Haiku 5.5 did. It also removes sentences a judge marks as stated, and keeps some a
+    judge marks as stated in part ([EVALUATION.md](EVALUATION.md#the-second-check-does-a-quote-state-its-sentence)).
+  - *Why two writers in order:* in one run of the test questions the first writer's answers agreed more often
+    with their references and lost almost no sentence to the checks, at three times the cost of a question
+    ([EVALUATION.md](EVALUATION.md#two-writers-an-openai-model-first)). Only the writing call was given to
+    it; query rewriting, the second check and the web part stay on Claude Haiku 5.5. The first writer has its own key, its own count of
+    answers a day (`PREMIUM_LIMIT_PER_DAY`, 50) and one try: on any failure Claude Haiku 5.5 writes that
+    answer, and after "no credit" or a refused key the first is not called for an hour. If both fail the page
+    shows the evidence alone. "How it was made" names the model that wrote each answer and, when it was the
+    second, says why. With `PREMIUM_MODEL` or its key unset, Claude Haiku 5.5 writes, as in version 1.2.0.
+  - *Which provider receives what:* query rewriting sends the question and, for a follow-up, the turns it
+    follows to Anthropic. The search sends the question and its translation to OpenAI, for their vectors. The
+    writing call sends the question and the cards and passages shown (of a passage, what the writer reads:
+    up to 3,500 characters of the first three and 1,200 of the others) to OpenAI when the first writer
+    writes, and to Anthropic when Claude Haiku 5.5 does; when the first fails after it was asked, both
+    received them. The second check sends the question, the kept sentences and their quotes, each with about
+    400 characters of its source around it, to Anthropic. The web part, when it is on, sends the question to
+    Tavily and then the question and the pages found to Anthropic. The call to OpenAI that writes asks that
+    the reply not be stored (`store: false`).
   - *Why a graph:* each step is given only the part of the state it declares. The earlier turns of a conversation
     come from the browser, so they are a visitor's text, and `contextualize` is the only step that receives them;
     the step that writes the answer gets the question that stands alone and the evidence. Each step's result is
@@ -342,8 +368,8 @@ Not built. No order and no date.
 | Graph | Neo4j, queried with Cypher | `neo4j_utils/`, `pipeline/first_issue_graph/`, `oxcart/` |
 | Search | Weaviate 1.32.4 locally (docker-compose), 1.40.5 hosted. The question page: vector search (`near_vector`) with OpenAI `text-embedding-3-large` vectors (3,072 dimensions) made by the backend, the literature once with the question and once with its text in the other language; the backend keeps the question's five passages, adds up to two of the other list and orders them by reciprocal rank fusion; keyword search (BM25) when no embedding can be made. The explorer: keyword search (BM25) by default, with a `hybrid` pass when an OpenAI key is set | `backend/app/ask_service.py`, `oxcart/retrieve.py`, `docker-compose.yml` |
 | API | FastAPI, Pydantic v2 | `backend/requirements.txt` |
-| Written answer | Claude Haiku 5.5 through Anthropic's API, its reply held to a JSON schema; the quotes checked by a program, then each sentence read beside its quotes by the model; the steps as a LangGraph graph | `backend/app/answer_format.py`, `backend/app/answer_model.py`, `backend/app/answer_graph.py` |
-| Web part (off by default; on at the hosted demo) | Tavily's search API: one basic search of five results; the part written by the same model, with citations | `backend/app/web_step.py` |
+| Written answer | Two writers in order, each reply held to the same JSON schema: an OpenAI model through OpenAI's Responses API (`PREMIUM_MODEL`, with its own key), then Claude Haiku 5.5 through Anthropic's API, which writes alone when the first is not set; the quotes checked by a program, then each sentence read beside its quotes by Claude Haiku 5.5; the steps as a LangGraph graph | `backend/app/answer_format.py`, `backend/app/answer_model.py`, `backend/app/openai_api.py`, `backend/app/answer_graph.py` |
+| Web part (off by default; on at the hosted demo) | Tavily's search API: one basic search of five results; the part written by Claude Haiku 5.5, with citations | `backend/app/web_step.py` |
 | UI | Next.js, React, TypeScript, Cytoscape | `frontend/package.json` |
 | Tests | Playwright for the page (the backend mocked) and for the explorer (against the stores); pytest for the question path, the eval, the catalogue lookup and the linker | `frontend/tests-e2e/`, `frontend/tests/`, `backend/tests/`, `eval/tests/`, `oxcart/tests/`, `pipeline/first_issue_graph/tests/`, `tests/` |
 | Parsing | Dolphin | `third_party/dolphin/` |

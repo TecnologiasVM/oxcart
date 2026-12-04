@@ -11,7 +11,10 @@ search, and holds the two runs of the whole set with the web setting on.
 searched in Spanish and in English, with the same questions asked before and after.
 [A structured answer, checked by quotes](#a-structured-answer-checked-by-quotes) is about version 1.2: the
 answer written to a fixed shape, each sentence with the words of its source, measured in one run on 3 December
-2026; "How it works" reads its figures from that run. The file
+2026 and, with a second check, in one more the next day.
+[Two writers](#two-writers-an-openai-model-first) is about the call that writes given to a model of another
+provider, with the first model behind it, measured in one run on 4 December 2026; "How it works" reads its
+figures from that run. The file
 ends with other limits, the numbers that have no published record, notes on the data, and the commands that run
 it.
 
@@ -1328,6 +1331,158 @@ in 100 of the sentences stated. 33 shown sentences were still marked as stated o
 loses when a sentence is removed was not asked of a person, and neither was whether a shorter answer with
 fewer faulted sentences serves better than a longer one. The same check by another model, or by a second call
 of this one, was not tried. The web part is not read by this check.
+
+## Two writers: an OpenAI model first
+
+After version 1.2.0 the call that writes the answer can be given to a model of another provider, with Claude
+Haiku 5.5 behind it: `gpt-6.1-terra`, through OpenAI's Responses API, held to the same JSON schema and given
+the same instructions and sources. Nothing else moved: the search, query rewriting, both checks and the web
+part are version 1.2.0's, and the second check was not fitted again. This part reports the one run that was
+made of it, against a rule fixed before it, beside version 1.2.0's run as served
+([above](#the-second-check-does-a-quote-state-its-sentence)).
+
+### Read this first
+
+- **One run.** The 151 questions and the ten follow-ups, once, on 4 December 2026 (16:46 to 17:14 UTC), on a
+  development machine against the hosted stores, the web setting and the short vector on, and
+  `ASK_SHOWN_CHARS=3500` so that the judge read what the writer read, as in the runs before. It was not
+  repeated, and no setting was changed after it. Its file is `eval/outcomes/answers_v12-first.json`: counts
+  and marks, no answer, no quote and no passage.
+- **The judge is the same** (`gpt-6.1-sol`, high effort, through the Codex CLI), with the same two prompts and
+  the same reference answers. No person has checked a mark. **The judge and the first writer are now models
+  of one provider.** A judge may mark writing of its own family more kindly than another's; that was not
+  tested, and no second judge read this run.
+- **The comparison beside it is one run of version 1.2.0** (`answers_v12-stated.json`, the same day, Claude
+  Haiku 5.5 writing). The two runs differ by the writer and by nothing else in the code path of an answer;
+  each is one run, and one run cannot tell a difference of one or two questions from the spread between runs.
+- **No answer fell to the second writer in the run.** The first writer wrote all 161. What happens when it
+  cannot write is covered by tests with a made-up provider, not by this run.
+- **These are the development questions.** The sealed set was not run, and through the public service this
+  was not measured.
+
+### Six questions before the run
+
+To choose the first writer's reasoning effort and the room for its reasoning, six questions were asked once
+each before the run: five longer questions kept outside this repository and one catalogue question of the
+test set. Four at effort `low` and two at `medium`, with a timeout of 60 s and 8,000 tokens of room for the
+look only, so that a slow or long reply would be seen whole. No judge read them; the table holds counts.
+
+| Question | Effort | Writing call | Tokens in / out (of them reasoning) | Units written / removed by the checks | Words shown | Cost of the question |
+|---|---|---|---|---|---|---|
+| long 1 | `low` | 10.4 s | 4,368 / 662 (40) | 6 / 0 | 151 | 0.0090 USD |
+| long 3 | `low` | 7.7 s | 4,293 / 364 (122) | 2 / 0 | 44 | 0.0067 USD |
+| long 5 | `low` | 8.4 s | 3,997 / 476 (99) | 4 / 1 | 53 | 0.0073 USD |
+| catalogue | `low` | 2.5 s | 3,502 / 84 (0) | 1 / 0 | 13 | 0.0043 USD |
+| long 2 | `medium` | 31.7 s | 5,096 / 1,697 (635) | 10 / 0 | 198 | 0.0153 USD |
+| long 4 | `medium` | 27.6 s | 4,446 / 1,429 (832) | 4 / 0 | 82 | 0.0129 USD |
+
+The way of choosing was written down before they were asked: `low`, the effort Claude Haiku 5.5 writes at and
+the cheaper, unless a reply at `low` was cut or late, or `medium` lost clearly fewer units to the checks while
+staying inside the 30 seconds the first writer is allowed. At `medium` one of the two writing calls took 31.7
+s, past that limit, and the other 27.6 s; at `low` none took more than 10.4 s, and one unit of twelve was
+removed. So **`low`**. The room for the reasoning is 2,000 tokens beside the reply's 3,000: at `low` the most
+reasoning seen was 122 tokens. Two or three questions for each effort, and different questions, are a weak
+ground for the choice: they say what `medium` costs in time, not whether its answers are better. The six
+questions cost 0.06 USD.
+
+### The rule, fixed before the run
+
+Serve the OpenAI model first only if all three hold:
+
+| | The rule | The run | Version 1.2.0 |
+|---|---|---|---|
+| Shown sentences the judge marks as stated by their sources | at least 88 in 100 | 262 of 266 (98.5 in 100) | 404 of 437 (92 in 100) |
+| Catalogue answers correct | at least 74 of 80 | 80 | 78 |
+| Literature answers in full | at least 11 of 41 | 16 | 11 |
+
+All three hold.
+
+### The run beside version 1.2.0
+
+| | `gpt-6.1-terra` writes (this run) | Claude Haiku 5.5 writes (version 1.2.0) |
+|---|---|---|
+| Catalogue (80): states the catalogue's value | 80 | 78 |
+| Catalogue: gives what the question asks (second pass) | 79 | 77 |
+| Catalogue: every sentence stated by its sources | 79 | 65 |
+| Literature (41): agrees in full / in part / not, with the reference | 16 / 23 / 0, and 2 with no written answer | 11 / 26 / 1, and 3 |
+| Literature: gives what the question asks (second pass) | 21 | 18 |
+| Literature: every sentence stated by its sources | 36 | 24 |
+| Shown sentences the judge marked supported / partly / not | 262 / 4 / 0 of 266 | 404 / 33 / 0 of 437 |
+| Quotes that did not hold (every row) | 0 of 435 | 6 of 712 |
+| Units removed by the check of the quotes (every row) | 0 of 281 | 7 of 580 |
+| Units removed by the second check (every row) | 6 of 281 (2.1 in 100) | 106 of 573 (18.5 in 100) |
+| Words of a shown answer, median: catalogue / literature | 12 / 90 | 48 / 127.5 |
+| Shown sentences an answer: catalogue / literature | 1.1 / 4.5 | 2.4 / 6 |
+| Out of scope (30): no written answer | 30 | 27 |
+| Follow-ups (10): the first question's issue first / in the first three | 9 / 10 | 9 / 10 |
+| Answers the second writer wrote (every row) | 0 of 161 | does not apply |
+| Cost of a question, USD: median / mean / maximum | 0.00497 / 0.00572 / 0.01378 | 0.00162 / 0.00188 / 0.00528 |
+| Wait for the evidence: median / 95th percentile | 2.83 s / 3.84 s | 2.83 s / 3.38 s |
+| Wait for the answer: median / 95th percentile | 6.97 s / 21.73 s | 7.59 s / 18.85 s |
+| The writing call: median / 95th percentile | 2.84 s / 13.06 s | 2.41 s / 7.07 s |
+| The writing call's tokens, mean: in / out | 4,055 / 216, of them 20 of reasoning | 7,383 / 592, thinking counted in |
+
+By language, this run: catalogue correct 40 of 40 in English and 40 of 40 in Spanish; literature in full 6 of
+22 in English and 10 of 19 in Spanish; every sentence stated, 40 and 39 of 40 catalogue answers, 19 of 22 and
+17 of 19 literature answers.
+
+**What the run shows.**
+
+- **More answers agree with their reference, in both parts.** Every catalogue answer states the catalogue's
+  value (80; 78 before) and 16 literature answers agree in full with their reference (11 before). Question by
+  question in the literature: 10 were in full in both runs, 6 went from in part to in full and 1 from in full
+  to in part; 2 that had ended "not covered" now have an answer, in part; 1 lost its only sentences to the
+  second check and has none. On the second pass 21 give what the question asks (18 before); in the catalogue
+  79, and one answer the first pass marked as correct was marked there as not giving it (`cat-022-es`).
+- **Almost nothing was removed.** Every one of the 435 quotes was found in its source, none by the tolerance
+  (6 of 712 did not hold before). The second check read 281 units in 128 answers and removed 6, each stated
+  only in part by its quotes and one of them about another thing: one unit in each of six literature answers
+  (`lit-007-es`, `lit-009-en`, `lit-010-es`, `lit-014-en`, `lit-019-en`, `lit-029-es`). `lit-007-es` was left
+  with no sentence, so that question shows the evidence alone. Of the 266 shown sentences the judge read, it
+  marked 262 as stated by their sources and 4 as stated in part (`cat-008-es` holds the one catalogue
+  sentence).
+- **The answers are much shorter.** A catalogue answer shows 12 words at the median (5 to 40) and 1.1
+  sentences, where it showed 48 words and 2.4; a literature answer 90 words (12 to 242) and 4.5 sentences,
+  where it showed 127.5 and 6. 34 of the 39 written literature answers are under the 150 words the
+  instructions ask for when the sources hold that much (23 of 38 before). The run wrote 281 units where
+  version 1.2.0 wrote 580. A short answer has fewer sentences that can be faulted, so "every sentence stated"
+  and the share of shown sentences marked as stated favour it; the marks against the reference and "gives
+  what the question asks" do not, and they rose too.
+- **How the questions ended.** Every catalogue question got a written answer, each marked by the writer as
+  covering the whole question (57 of 80 before). Literature: 39 written (31 marked as covering all, 8 part),
+  `lit-001-en` "not covered" as before, `lit-007-es` with no sentence left. Out of scope: none of the 30 got
+  a written answer (20 "out of scope", 10 "not covered"); before, three did. Two of the ten follow-ups ended
+  "not covered". No answer was marked as written in another language than its question, and none carried a
+  ticket for a web search.
+- **The first writer wrote every answer.** 161 calls, none failed, cut, late or refused; the longest reply
+  was 1,307 output tokens of the 5,000 it may use, and the slowest calls are inside its 30 seconds (13.06 s
+  at the 95th percentile). It reasons little at `low`: 20 tokens on average, none in 90 of the 151 first
+  questions, 177 at most.
+- **Cost: three times version 1.2.0's.** A question costs 0.00572 USD on average, 0.00497 at the median,
+  0.00983 at the 95th percentile and 0.0138 at most (0.00188, 0.00162, 0.00345 and 0.0053 before). The
+  writing call is 0.00513 USD on average (0.00103 before): its model's price is ten times Claude Haiku
+  5.5's for a token (1 USD a million tokens in and 5 out, read on the provider's page on 4 December 2026),
+  and its shorter replies take part of that back. The second check costs less than before, 0.00051 USD on
+  average against 0.00082, because it reads fewer units. Nothing was read from or written to a prompt
+  cache. The run cost 0.92 USD: 0.82 USD at OpenAI for the writing and 0.09 USD of Claude Haiku 5.5. Each
+  provider counts tokens its own way; the two columns of token counts are not the same unit.
+- **Waits**, on the development machine: the checked answer is on the page after 6.97 s at the median and
+  21.73 s at the 95th percentile (7.59 s and 18.85 s before). The writing call is slower (2.84 s and 13.06 s
+  against 2.41 s and 7.07 s) and the second check faster (1.56 s and 6.07 s against 3.14 s and 10.82 s). The
+  evidence comes as before, after 2.83 s.
+
+**What this section does not show.** One run, one judge, the development questions, and a judge of the first
+writer's own provider. Whether a reader is better served by 12 words than by 48 for a catalogue question, or
+by 90 than by 127 for a literature one, was not asked of a person; the instructions ask for more words than
+the first writer gave, and they were not changed for it. The second check, fitted on Claude Haiku 5.5's
+answers, found 6 units of 281 to remove; the run does not say whether it misses more of this writer's faults
+than of the other's, only that the judge marked 4 of the 266 shown sentences as stated in part. Effort
+`medium` was seen on two questions and never judged. The second writer wrote nothing in the run: its path
+after a failure of the first (a refused key, no credit, a rate limit, an error, a timeout, a cut, refused or
+unfit reply, the day's count) is tested with a made-up provider, and of the real one only the body of a
+refused key was read. The first writer's day count, 50 answers by default, was raised for the run and its
+value was not measured against any traffic. The web part is Claude Haiku 5.5's, unchanged, and was not
+measured again.
 
 ## Other limits
 

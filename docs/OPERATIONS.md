@@ -19,8 +19,9 @@ cannot be reached the page shows what the other returned and says which one is m
 ## What the limits are, and what they are not
 
 A visitor may ask 10 questions a minute and 100 a day; the service takes 2,000 questions a day and makes at most
-200 model calls a day (about 3.7 USD a month at the measured averages of version 1.2: 66 questions a day at
-0.00188 USD). A written answer takes three or four of
+200 model calls a day (about 3.7 USD a month at the measured averages with Claude Haiku 5.5 writing: 66
+questions a day at 0.00188 USD; with the first writer on and writing its 50 answers a day at 0.00572 USD,
+about 9.5 USD a month, of which about 7.7 USD at OpenAI). A written answer takes three or four of
 those calls: the query rewriting before the search, for every question; the call that writes the answer; the
 second check, which reads its sentences beside their quotes; and one for a web part. So 200 calls are about
 66 answered questions a day, where they were about 100 before the second check; the limit itself was not
@@ -48,10 +49,41 @@ For whoever runs the service:
   allowed 45 seconds. The whole reply is waited for: nothing is shown while it is written.
 - **The second check is one more call, and it can be turned off.** It is allowed 20 seconds; past that, or on
   any failure of the call, the answer is shown with the check of the quotes alone and "How it was made" says
-  the sentences were not read again. So the backend waits up to 70 seconds for an answer and the page up to
-  80. `ANSWER_VERIFY=off` on the backend, and a restart, serve the answer without that call: no build, and
+  the sentences were not read again. So the backend waits up to 70 seconds for an answer (80 with two
+  writers, below) and the page up to 90. `ANSWER_VERIFY=off` on the backend, and a restart, serve the answer without that call: no build, and
   the page then says nothing of it. The log line of a question holds the check's call among its model calls
   (its state, tokens and seconds) and, in the counts, how many sentences it removed.
+
+## Two writers, and the way back
+
+The call that writes an answer can be given to a model at OpenAI, with Claude Haiku 5.5 behind it
+([backend/README.md](../backend/README.md#the-written-answer-post-apichat)). Nothing else moves: query
+rewriting, the second check and the web part stay on Claude Haiku 5.5. For whoever runs the service:
+
+- **Two settings turn it on, and removing either is the way back.** `OPENAI_ANSWER_API_KEY` (a key of the
+  account that pays for the writing) and `PREMIUM_MODEL` (the model's id) on the backend, and a restart. With
+  either unset Claude Haiku 5.5 writes, exactly as before: no build, and the page says nothing of a second
+  writer.
+- **The key.** Make it in a project of its own, with a monthly spend limit set at the provider, allowed the
+  Responses route and embeddings. The question's embedding is asked with this key first when it is set, and
+  with `OPENAI_API_KEY` when that call is refused or fails; keep both.
+- **What goes where.** With the first writer on, the question and the cards and passages shown go to OpenAI
+  for the writing call, where before they went to Anthropic; when the first writer fails after it was asked,
+  they go to both. The request asks that the reply not be stored (`store: false`). The second check still
+  sends the question, the kept sentences and the text around their quotes to Anthropic. The page's privacy
+  paragraph names both.
+- **A day's count of its own.** `PREMIUM_LIMIT_PER_DAY` (50) answers a day, counted in the process's memory
+  like every count here, a failed call included; past it Claude Haiku 5.5 writes and "How it was made" says
+  the first model had written its answers for the day. A writing step takes one of the day's 200 model calls
+  (`ANSWER_LIMIT_PER_DAY`) whichever model writes, and still one when both were asked.
+- **When it fails.** Any failure of the first call (a refused key, no credit, a rate limit, a server error, a
+  timeout, a reply cut short, a refusal, a reply that does not fit the schema) gives that answer to Claude
+  Haiku 5.5, and the page says the first model was not available. After "no credit" or a refused key the
+  first writer is not called for an hour; a restart forgets that. The log line of a question holds each
+  writing call with its model and state, and never the provider's message.
+- **The waits.** The first writer is allowed 30 seconds, Claude Haiku 5.5 behind it at least 25 (its own 45
+  when the first failed at once), the second check 20: the backend waits up to 80 seconds for an answer, and
+  the page up to 90.
 - **What the page shows of the literature has not changed:** 700 characters of a passage (`ASK_SHOWN_CHARS`),
   though the writer reads up to 3,500 of the first three passages and 1,200 of the others. Raising that
   setting shows more of a publication on a public page; it is a decision about the publications, and it has
@@ -91,9 +123,13 @@ its ticket, so it can hold that answer back by up to its timeout, 4 s, at most o
   of its sentences, 0.0008 USD on average and 3.1 s at the median (10.8 s at the 95th percentile). Together
   0.0019 USD a question on average and 0.0053 USD at most, and the checked answer is on the page after 7.6 s at
   the median and 18.9 s at the 95th percentile, on a development machine
-  ([EVALUATION.md](../EVALUATION.md#the-second-check-does-a-quote-state-its-sentence)). A web part takes
-  one more. These costs are the answer
-  model's only; the question's embedding and a web search are paid apart. Without a key the page works and
+  ([EVALUATION.md](../EVALUATION.md#the-second-check-does-a-quote-state-its-sentence)). Those are the numbers
+  with Claude Haiku 5.5 writing. With the first writer on, its writing call is 0.0051 USD on average and the
+  second check 0.0005 USD: 0.0057 USD a question on average and 0.0138 USD at most, and the checked answer
+  is on the page after 7.0 s at the median and 21.7 s at the 95th percentile
+  ([EVALUATION.md](../EVALUATION.md#two-writers-an-openai-model-first)). A web part takes
+  one more. These costs are the model
+  calls' only; the question's embedding and a web search are paid apart. Without a key the page works and
   shows the evidence only.
 - Both stores are used read-only.
 - One Neo4j connection pool is shared by all requests. Against a hosted Neo4j this took the demo questions from
