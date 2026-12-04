@@ -135,9 +135,12 @@ second model gave the same grade to 39 of 45 pages of a blind sample. The catalo
 the same graph the answers read, so they test finding the issue, not the catalogue. The sets are small: one
 question is 1.25 points of 80, about 2.4 of 41, about 3.1 of 32, about 3.3 of 30 and 5 of 20. The writer is told
 to use only the evidence; a program tests that every quote of a sentence is in the card or passage it names,
-and a model, not a person, judges whether those quotes state the sentence. A web part
-changes from one asking to the next and has no reference answer to be graded against; the run of the table asks
-for none, and in a trial of 26 real searches 28 of 35 shown web sentences were supported by the page they cite.
+and a model, not a person, judges whether those quotes state the sentence. A web page
+changes from one day to the next and no person has checked it, and no reference answer was written with the
+web in mind; the run of the table was made without the web. In the one run made with it, Claude Haiku 5.5
+writing, 14 of 41 literature answers and no catalogue answer cite a web page, and the judge marked 20 of the
+23 shown sentences that cite one as stated by the text read of the page
+([EVALUATION.md](EVALUATION.md#the-web-inside-the-answer)).
 
 ## A question, step by step
 
@@ -352,6 +355,15 @@ no answer.
     and the text that was read, under the line "Web pages: read by AI, not checked by a person".
   - *Scope:* whether a question is searched is the rewriting model's judgment, and whether an answer is
     written is the writer's. A question outside the scope gets no search and no answer.
+  - *Measured in one run,* Claude Haiku 5.5 writing, against a rule of five lines fixed before it
+    ([EVALUATION.md](EVALUATION.md#the-web-inside-the-answer)): all five hold, three of them at their line or
+    one step above it. 135 of 161 questions were searched, none failed and none was late; the writer cited a
+    web page in 14 of 41 literature answers and in no catalogue answer; of 46 sentences written with a web
+    cite the second check removed 22, and of the 23 shown ones the judge read, 20 were marked as stated by
+    the page's text. Beside version 1.2.0's run: 78 catalogue answers correct against 78, 10 literature
+    answers in full against 11, and the answer on the page after 10.95 s at the median against 7.59 s. The
+    run does not show that the web made the answers better: the reference answers were written from the
+    literature alone. The first writer of the hosted demo was not measured with the web.
   - *Not in this version:* pictures from the web, a store of pages that outlives a restart, a second search
     for a question, and a deeper mode of search.
   - *The web box of the version before* (a short part under the answer, `POST /api/chat/web`,

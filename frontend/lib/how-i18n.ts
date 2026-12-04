@@ -87,7 +87,7 @@ export type HowWords = {
   sealedSome: (n: S, of: S, fa: S, fb: S, a: S, b: S, ca: S, cb: S) => S;
   limitsRest: (low: S, high: S) => S;
   limitsWeb: S;
-  webRun: (citing: S, of: S, yes: S, judged: S) => S;
+  webRun: (writer: S, citing: S, of: S, yes: S, judged: S) => S;
   judH: S;
   judges: (first: S, second: S, sample: S, grade: S, answers: S) => S;
   judgesAnswers: (judge: S, answers: S, same: S, kappa: S) => S;
@@ -211,8 +211,8 @@ export const HOW: Record<Lang, HowWords> = {
     limitsRest: (low: S, high: S) =>
       ` The grades are a model's and no person has checked them; the sets are small, so one question is ${low} points of the catalogue questions, and ${high} of each part of those never used while the system was changed.`,
     limitsWeb: " A web page changes from one day to the next and no person has checked it: a sentence that cites one was judged against the text read on the day of the run, and no reference answer was written with the web in mind.",
-    webRun: (citing: S, of: S, yes: S, judged: S) =>
-      ` In this run, ${citing} of the ${of} shown answers cite a web page, and the judge marked ${yes} of the ${judged} shown sentences that cite one as supported by their sources.`,
+    webRun: (writer: S, citing: S, of: S, yes: S, judged: S) =>
+      ` The results above are of a run made without the web. In the one run made with it, ${writer} writing, ${citing} of the ${of} shown answers cite a web page, and the judge marked ${yes} of the ${judged} shown sentences that cite one as supported by their sources.`,
     // 5. two judges
     judH: "Two judges",
     judges: (first: S, second: S, sample: S, grade: S, answers: S) =>
@@ -356,8 +356,8 @@ export const HOW: Record<Lang, HowWords> = {
     limitsRest: (low: S, high: S) =>
       ` Las notas las puso un modelo y ninguna persona las ha revisado; los conjuntos son pequeños, así que una pregunta vale ${low} puntos entre las preguntas del catálogo, y ${high} en cada parte de las que nunca se usaron mientras se cambiaba el sistema.`,
     limitsWeb: " Una página web cambia de un día a otro y ninguna persona la ha revisado: una frase que cita una se juzgó frente al texto leído el día de la corrida, y ninguna respuesta de referencia se escribió pensando en la web.",
-    webRun: (citing: S, of: S, yes: S, judged: S) =>
-      ` En esta corrida, ${citing} de las ${of} respuestas mostradas citan una página web, y el juez marcó ${yes} de las ${judged} frases mostradas que citan una como respaldadas por sus fuentes.`,
+    webRun: (writer: S, citing: S, of: S, yes: S, judged: S) =>
+      ` Los resultados de arriba son de una corrida hecha sin la web. En la única corrida hecha con ella, con ${writer} como redactor, ${citing} de las ${of} respuestas mostradas citan una página web, y el juez marcó ${yes} de las ${judged} frases mostradas que citan una como respaldadas por sus fuentes.`,
     judH: "Dos jueces",
     judges: (first: S, second: S, sample: S, grade: S, answers: S) =>
       `Las páginas de la literatura las calificó un modelo, ${first}. Un segundo modelo, ${second}, leyó a ciegas una muestra de ${sample} páginas: la misma nota en ${grade}, y el mismo «responde la pregunta o no» en ${answers}. Los dos son modelos de OpenAI con una misma rúbrica: la calificación es estable, lo que no muestra que sea correcta.`,

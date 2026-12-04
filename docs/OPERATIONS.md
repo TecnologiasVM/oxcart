@@ -182,8 +182,12 @@ search's own thread, beside the stores, so it can hold back the answer that make
   with Claude Haiku 5.5 writing. With the first writer on, its writing call is 0.0090 USD on average and the
   second check 0.0010 USD: 0.0100 USD a question on average and 0.0347 USD at most, and the checked answer
   is on the page after 16.6 s at the median and 43.0 s at the 95th percentile
-  ([EVALUATION.md](../EVALUATION.md#two-writers-an-openai-model-first)). The web box of the version before, when
-  it is served, takes one more call. These costs are the model
+  ([EVALUATION.md](../EVALUATION.md#two-writers-an-openai-model-first)). With the web inside the answer and
+  Claude Haiku 5.5 writing, the calls are 0.0021 USD a question on average and the checked answer is on the
+  page after 11.0 s at the median and 21.0 s at the 95th percentile
+  ([EVALUATION.md](../EVALUATION.md#the-web-inside-the-answer)); a searched question also uses two credits of
+  the first search key, or one of the second. The first writer was not measured with the web. The web box of
+  the version before, when it is served, takes one more call. These costs are the model
   calls' only; the question's embedding and a web search are paid apart. Without a key the page works and
   shows the evidence only.
 - Both stores are used read-only.

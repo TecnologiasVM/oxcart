@@ -18,7 +18,10 @@ Claude Haiku 5.5 has, in which the new writer answered in a few sentences, and o
 all that the evidence holds on the question; "How it works" reads its figures from the second. Its last
 part is about [the hosted demo's first writer](#the-hosted-demos-first-writer-chosen-by-reading-not-measured),
 another model of that provider, chosen by reading three writers' answers to nine questions and not measured
-on the test set. The file
+on the test set.
+[The web inside the answer](#the-web-inside-the-answer) is about one web search for every question in scope,
+its pages given to the writer as sources beside the cards and the passages, measured in one run on 4 December
+2026 with Claude Haiku 5.5 writing. The file
 ends with other limits, the numbers that have no published record, notes on the data, and the commands that run
 it.
 
@@ -1722,6 +1725,140 @@ unit of the 23 written. The evidence was on the page after 2.6 to 5.3 s; the che
 10.0 s for the catalogue questions and 27.6 and 34.8 s for the long ones (251 and 286 words), the writing
 call taking 4.2 to 20.4 s. The host cut no wait; a wait near the 110 seconds the backend allows was not
 seen, and stays untried there.
+
+## The web inside the answer
+
+After version 1.3.0 the web moved inside the answer. Until then one search was made after the answer, for a
+question the sources covered in part or not at all, and its short part stood in a block of its own
+([above](#a-web-part-three-markers-and-a-trial-with-real-searches)). Now every question that the rewriting
+step does not call out of scope is searched once, beside the two stores; the pages kept go to the writer as
+sources W1, W2…, after the cards and the passages; and both checks read a sentence that cites a web page as
+they read any other ([backend/README.md](backend/README.md#the-web-inside-the-answer-ask_web-on-when-a-search-key-is-set)).
+
+### Read this first
+
+- **One run, and Claude Haiku 5.5 wrote it.** The 151 questions and the ten follow-ups, once, on 4 December
+  2026 (22:33 to 23:07 UTC), on a development machine against the hosted stores, the web as served (the
+  first search key, advanced searches), the short vector on, and `ASK_SHOWN_CHARS=3500` so that the judge
+  read what the writer read, as in the runs before. No first writer was set: the OpenAI model that writes
+  first on the hosted demo was not measured with the web. The run was not repeated, and no setting was
+  changed after it. Its file is `eval/outcomes/answers_v13-web.json`: counts and marks, no answer, no quote,
+  no passage, and of the web no query, no page, no site and no address.
+- **The judge is the same** (`gpt-6.1-sol`, high effort, through the Codex CLI), with the same two prompts and
+  the same reference answers. Of a web page it was given the text the writer was given. No person has
+  checked a mark.
+- **The reference answers know nothing of the web.** They were written from pages of the literature. A fact
+  that only a web page holds cannot make a literature answer agree more with its reference, and can make it
+  agree less; "in full" below is agreement with those references.
+- **A web page was judged against the text read that day.** The pages change, a search made again returns
+  other pages, and no person has checked one. A mark of "supported" says that the page's text states the
+  sentence, not that the page is right.
+- **The comparison beside it is one run of version 1.2.0** (`answers_v12-stated.json`, the same day, Claude
+  Haiku 5.5 writing, no search made). Between the two runs lie the web and one more field of the rewriting
+  call; each is one run, and one run cannot tell a difference of one or two questions from the spread between
+  runs.
+- **Three of the five rules hold at their line or one step above it** (below). The run passes; it does not
+  show that the web made the answers better.
+- **These are the development questions.** The sealed set was not run, and through the public service this
+  was not measured.
+
+### The rule, fixed before the run
+
+Deliver the web inside the answer only if all five hold:
+
+| | The rule | The run | Version 1.2.0 |
+|---|---|---|---|
+| Shown sentences the judge marks as stated by their sources | at least 88 in 100 | 382 of 429 (89.0 in 100) | 404 of 437 (92 in 100) |
+| Catalogue answers correct | at least 74 of 80 | 78 | 78 |
+| Literature answers in full | at least 10 of 41 | 10 | 11 |
+| Out of scope: no written answer | at least 27 of 30 | 27 | 27 |
+| Shown sentences that cite a web page, marked as stated by their sources | at least 85 in 100 | 20 of 23 (87.0 in 100) | does not apply |
+
+All five hold. The third and the fourth are at their line, and the fifth is 23 sentences: one sentence more
+marked "in part" would have failed it.
+
+### The run beside version 1.2.0
+
+| | The web inside the answer (this run) | Version 1.2.0, no search |
+|---|---|---|
+| Catalogue (80): states the catalogue's value | 78 | 78 |
+| Catalogue: gives what the question asks (second pass) | 78 | 77 |
+| Catalogue: every sentence stated by its sources | 64 | 65 |
+| Catalogue: written answers that say they cover all of the question / part | 55 / 24 | 57 / 23 |
+| Literature (41): agrees in full / in part / not, with the reference | 10 / 30 / 1, and none with no written answer | 11 / 26 / 1, and 3 |
+| Literature: gives what the question asks (second pass) | 16 | 18 |
+| Literature: every sentence stated by its sources | 19 | 24 |
+| Literature: written answers that say they cover all of the question / part | 4 / 37 | 5 / 33 |
+| Shown sentences the judge marked supported / partly / not | 382 / 47 / 0 of 429 | 404 / 33 / 0 of 437 |
+| Quotes that did not hold (every row) | 2 of 731 | 6 of 712 |
+| Units removed by the check of the quotes (every row) | 2 of 585 | 7 of 580 |
+| Units removed by the second check (every row) | 117 of 583 (20.1 in 100) | 106 of 573 (18.5 in 100) |
+| Words of a shown answer, median: catalogue / literature | 47 / 125 | 48 / 127.5 |
+| Out of scope (30): no written answer | 27 | 27 |
+| Follow-ups (10): the first question's issue first / in the first three | 9 / 10 | 9 / 10 |
+| Cost of a question, model calls only, USD: median / mean / maximum | 0.00195 / 0.00213 / 0.00465 | 0.00162 / 0.00188 / 0.00528 |
+| Wait for the evidence: median / 95th percentile | 2.81 s / 3.45 s | 2.83 s / 3.38 s |
+| Wait for the answer: median / 95th percentile | 10.95 s / 20.97 s | 7.59 s / 18.85 s |
+| The writing call: median / 95th percentile | 2.53 s / 6.54 s | 2.41 s / 7.07 s |
+| The writing call's tokens, mean: in / out | 9,135 / 579, thinking counted in | 7,383 / 592, thinking counted in |
+
+By language, this run: catalogue correct 39 of 40 in English and 39 of 40 in Spanish; literature in full 4 of
+22 in English and 6 of 19 in Spanish.
+
+### What the web did
+
+All counts are of the 161 rows of the run (the 151 questions and the ten follow-ups) unless a line says
+otherwise.
+
+| | |
+|---|---|
+| Questions searched | 135, each once, all with the first key at depth advanced; none failed and none was late |
+| Questions not searched | 26, each called out of scope by the rewriting step: 24 of the 30 questions outside the scope, and one catalogue question and one literature question that are inside it |
+| Questions outside the scope that were searched | 6 of 30 |
+| Credits used | 270: two a search |
+| A search took | 3.57 s at the median, 6.11 s at the 95th percentile, of the 8 s it is waited for |
+| Pages returned / given to the writer | 675 / 496 |
+| Pages dropped | 100 with no usable address or text, 67 by the gate (no word that matters shared with the question), 12 of a marketplace or an excluded site |
+| Searched questions with no page kept | 5 |
+| Shown answers that were given a web page / that cite one: catalogue | 74 / 0, of 79 |
+| The same: literature | 40 / 14, of 41 |
+| The same: out of scope | 0 / 0, of 3 |
+| The same: follow-ups | 9 / 1, of 10 |
+| Sentences written with a web cite | 46 |
+| Of them, removed by the check of the quotes | 0 |
+| Of them, removed by the second check | 22 |
+| Of them, shown | 24 |
+| Shown sentences that cite a web page, as the judge marked them | 20 stated, 3 in part, none not stated, of the 23 in judged answers (the follow-ups are not judged) |
+| Notes that say two sources disagree | 7, in 7 answers; 1 of them cites a web page |
+
+### What the run shows, and what it does not
+
+- **The writer keeps to the corpus.** Told that the cards and the passages come first, it cited a web page
+  in no catalogue answer and in 14 of the 41 literature answers. A catalogue question asks one fact that the
+  card holds.
+- **The second check removed about half of what was written from the web**: 22 of 46 sentences, where it
+  removed 95 of the 537 others (17.7 in 100). What it left was marked as stated 20 times in 23.
+- **Agreement with the references did not rise.** Of the 14 literature answers that cite a web page, 3 agree
+  in full with their reference and 11 in part; of the 27 that do not, 7 and 19, and 1 not. Every literature
+  question got a written answer, where 3 had none in version 1.2.0's run; the answers in full are 10, where
+  they were 11. The references hold what the literature says (above), so this run cannot say whether a
+  sentence from the web made an answer more complete.
+- **The wait for the answer is longer**: 10.95 s at the median, where it was 7.59 s. The evidence is on the
+  page as soon as before (2.81 s). A search took 3.57 s at the median, longer than the stores, so the writer
+  waited for it; its call then read more (9,135 tokens in, where it read 7,383), and the second check took
+  4.05 s at the median.
+- **The scope before the search is a model's judgment.** It kept 24 of 30 questions outside the scope from
+  being searched, let 6 through, and kept one catalogue question and one literature question from a search
+  they should have had; the literature one was still answered from the corpus.
+- **The cost of the model calls** rose from 0.00188 to 0.00213 USD a question at the mean. The search is
+  paid apart: two credits a searched question.
+
+### Not in this stage
+
+Pictures from the web; a store of pages that outlives a restart (a page is held for its one answer); a
+second search for a question; a deeper mode of search. Marketplaces and price guides are not read. The
+first writer of the hosted demo was not measured with the web: five long questions were read with it, in
+private, with no judge.
 
 ## Other limits
 

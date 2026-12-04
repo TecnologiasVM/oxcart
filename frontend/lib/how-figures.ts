@@ -9,6 +9,8 @@ type Of = { of: number };
 type SealedRun = { file: string; questions: number; literature: { in_full: number; asks: number } & Of; catalogue: { correct: number } & Of };
 
 export type HowFigures = {
+  /** The web inside the answer, from the one run made with it (another run than `run`): the model that wrote, shown answers and those citing a web page, the shown sentences that cite one and those marked as supported. */
+  web_run: { file: string; writer: string; answers: number; answers_citing: number; judged: number; judged_yes: number } | null;
   run: {
     file: string;
     label: string;
@@ -18,8 +20,6 @@ export type HowFigures = {
     literature: { in_full: number; in_part: number; not: number; not_written: number; asks: number | null } & Of;
     out_of_scope: { no_answer: number } & Of;
     web_tickets_outside_scope: { ticketed: number } & Of;
-    /** The web inside the answer, in a judged run that had it: shown answers and those citing a web page; the shown sentences that cite one and those marked as supported. */
-    web: { answers: number; answers_citing: number; judged: number; judged_yes: number } | null;
     sentences: { removed: number; written: number };
     /** The second check of a structured answer (a model reads each sentence beside its quotes), when the run had it. */
     second_check: { read: number; removed: number; answers_not_read: number; answers_left_empty: number; usd: number | null; median_s: number | null; p95_s: number | null } | null;

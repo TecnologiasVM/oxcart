@@ -297,7 +297,7 @@ export default function HowItWorks() {
                 ))}
               </ul>
               <p className="limits" data-testid="limits">
-                <b>{w.limitsLead}</b> {sealedText}{w.limitsRest(f.n(F.points_a_question[0]), f.n(F.points_a_question[1]))}{WEB ? w.limitsWeb + (run.web ? w.webRun(f.n(run.web.answers_citing), f.n(run.web.answers), f.n(run.web.judged_yes), f.n(run.web.judged)) : "") : ""}
+                <b>{w.limitsLead}</b> {sealedText}{w.limitsRest(f.n(F.points_a_question[0]), f.n(F.points_a_question[1]))}{WEB ? w.limitsWeb + (F.web_run ? w.webRun(modelName(F.web_run.writer), f.n(F.web_run.answers_citing), f.n(F.web_run.answers), f.n(F.web_run.judged_yes), f.n(F.web_run.judged)) : "") : ""}
               </p>
             </Section>
 

@@ -319,25 +319,25 @@ test("the web step and Tavily are on the page only in a build that asks for the 
     await expect(page.locator(".pipe__fig figcaption")).toContainText("step 3, which a question outside the scope does not get");
     await expect(page.getByTestId("how-privacy")).toContainText("Your question is also sent to Tavily (to search the web), unless that first step finds it outside what Oxcart covers; the text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.");
     await expect(page.getByTestId("limits")).toContainText("A web page changes from one day to the next and no person has checked it");
-    // a judged run with the web inside the answer: its answers that cite a web page and their sentences' marks
-    const t = FIGURES.run.web;
-    if (t) await expect(page.getByTestId("limits")).toContainText(`In this run, ${t.answers_citing} of the ${t.answers} shown answers cite a web page, and the judge marked ${t.judged_yes} of the ${t.judged} shown sentences that cite one as supported by their sources.`);
-    else await expect(page.getByTestId("limits")).not.toContainText("In this run");
+    // the one run made with the web inside the answer: its answers that cite a web page and their sentences' marks
+    const t = FIGURES.web_run!;
+    expect(t.file).toBe("eval/outcomes/answers_v13-web.json");
+    await expect(page.getByTestId("limits")).toContainText(`The results above are of a run made without the web. In the one run made with it, Claude Haiku 5.5 writing, ${t.answers_citing} of the ${t.answers} shown answers cite a web page, and the judge marked ${t.judged_yes} of the ${t.judged} shown sentences that cite one as supported by their sources.`);
     await expect(how).toContainText(`with ${W.credits_a_day} credits a day as a guard against a burst; the second has a pacing target of ${FIGURES.limits.web_searches_a_month} searches a month`);
     await expect(how).toContainText("where a written answer takes three (the query rewriting, the answer, the second reading of its sentences)");
     await expect(page.locator("h2#h-pipe")).toHaveText("A question, in five steps");
     await page.getByTestId("lang-toggle").click();
     await expect(page.getByTestId("steps").locator("li").nth(2)).toContainText("Las páginas web las lee una IA; ninguna persona las revisa.");
-    if (t) await expect(page.getByTestId("limits")).toContainText(`En esta corrida, ${t.answers_citing} de las ${t.answers} respuestas mostradas citan una página web`);
+    await expect(page.getByTestId("limits")).toContainText(`En la única corrida hecha con ella, con Claude Haiku 5.5 como redactor, ${t.answers_citing} de las ${t.answers} respuestas mostradas citan una página web`);
   } else {
     await expect(svg.locator('g[data-node="s5"]')).toHaveCount(0);
     await expect(svg.locator(".p-node--some")).toHaveCount(0);
     await expect(how).not.toContainText("Tavily");
     await expect(how).not.toContainText("web part");
     await expect(page.locator("h2#h-pipe")).toHaveText("A question, in four steps");
-    await expect(page.getByTestId("limits")).not.toContainText("In this run");
+    await expect(page.getByTestId("limits")).not.toContainText("In the one run made with it");
     await page.getByTestId("lang-toggle").click();
-    await expect(page.getByTestId("limits")).not.toContainText("En esta corrida");
+    await expect(page.getByTestId("limits")).not.toContainText("En la única corrida hecha con ella");
   }
 });
 

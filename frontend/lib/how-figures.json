@@ -31,7 +31,6 @@
    "ticketed": 0,
    "of": 20
   },
-  "web": null,
   "sentences": {
    "removed": 0,
    "written": 732
@@ -83,6 +82,14 @@
    "answer": 16.62,
    "answer_p95": 42.96
   }
+ },
+ "web_run": {
+  "file": "eval/outcomes/answers_v13-web.json",
+  "writer": "claude-haiku-5-5",
+  "answers": 123,
+  "answers_citing": 14,
+  "judged": 23,
+  "judged_yes": 20
  },
  "languages": {
   "before": {
