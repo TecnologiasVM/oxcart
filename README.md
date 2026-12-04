@@ -51,44 +51,57 @@ are, from the figures host.
 this code with two writers in order, an OpenAI model (`gpt-6.1-terra`) first and Claude Haiku 5.5 behind it,
 on a development machine, against the hosted stores, on 4 December 2026, except the first row, which is the
 catalogue lookup alone; the method, every table and every limit are in [EVALUATION.md](EVALUATION.md), with
-the rule the run had to pass and, beside it, the run of version 1.2.0, where Claude Haiku 5.5 wrote
+the rule the run had to pass and, beside it, two runs: an earlier one of the same two writers, in which the
+first was given the instructions Claude Haiku 5.5 has and answered in a few sentences, and the run of version
+1.2.0, where Claude Haiku 5.5 wrote
 ([two writers](EVALUATION.md#two-writers-an-openai-model-first);
 [a structured answer, checked by quotes](EVALUATION.md#a-structured-answer-checked-by-quotes);
-[the second check](EVALUATION.md#the-second-check-does-a-quote-state-its-sentence)). The first writer wrote
-every answer of the run.
+[the second check](EVALUATION.md#the-second-check-does-a-quote-state-its-sentence)). In the run of this
+table the first writer is told to give every fact of the evidence that bears on the question; it wrote every
+answer of the run.
 
 | Measure | Result |
 |---|---|
 | Issue found: top-1 / top-3 accuracy | 29 of 32 (91%) / 32 of 32 held-out catalogue questions, through the lookup as served. The 32 were kept aside while the lookup was built, then reused, with the other 48, when the short vector it serves was chosen |
 | Page found | A question counts when a page graded 2 (its passages hold the answer, or a clear, direct part of it) is among the passages shown, seven at most: 40 of 41 literature questions (98%). Of the 49 drafts, counting the 8 left out of the set because the pooled search results held no page that answers them: 40. The search is version 1.1's |
-| Passages in both languages | 119 of the 121 catalogue and literature questions get passages in Spanish and in English among those shown, against 38 before the literature was searched in both |
-| Catalogue answers: answer accuracy and faithfulness, graded by a model | 80 of 80 state the value the catalogue holds; in 79 of 80 every sentence is stated by its sources, the cards and pages it cites (a card is one issue's record in the Mena catalogue graph). Version 1.2.0, Claude Haiku 5.5 writing: 78 and 65 |
-| Literature answers: agreement with a reference answer, graded by a model | Against a reference answer (an answer a model wrote from the pages it graded for that question), the judge's first pass: 16 of 41 agree with it on what the question asks, 23 in part (part of it, or only related facts), 2 got no written answer. A second pass, told that detail the question did not ask for does not count: 21 of 41 give the thing asked. In 36 of 41 every sentence is stated by its sources. Version 1.2.0: 11 in full, 18 give the thing asked, 24 with every sentence stated |
-| Quotes that did not hold; sentences removed by each check | Every question of the run, out of scope and follow-ups too, list items and table rows counted as sentences. None of the 435 quotes failed, and the first check removed none of the 281 sentences written. The second check read the 281 and removed 6 (2.1 in 100), each stated only in part by its quotes: one in each of six literature answers, one of which was left with no sentence and shows the evidence alone. Its call failed in none. Version 1.2.0: 6 of 712 quotes did not hold, and the second check removed 106 of 573 |
-| Shown sentences stated by their sources, graded by a model | Of the 266 shown sentences of the catalogue and literature answers, the judge marked 262 as stated by the sources they cite (98.5 in 100), 4 as stated in part and none as not stated. Version 1.2.0: 404 of 437 (92 in 100), 33 in part. The answers are shorter: 12 words at the median for a catalogue answer and 90 for a literature answer, where version 1.2.0 showed 48 and 127.5 |
+| Passages in both languages | 120 of the 121 catalogue and literature questions get passages in Spanish and in English among those shown, against 38 before the literature was searched in both |
+| Catalogue answers: answer accuracy and faithfulness, graded by a model | 80 of 80 state the value the catalogue holds; in 75 of 80 every sentence is stated by its sources, the cards and pages it cites (a card is one issue's record in the Mena catalogue graph). The earlier run of the two writers, with short answers: 80 and 79. Version 1.2.0, Claude Haiku 5.5 writing: 78 and 65 |
+| Literature answers: agreement with a reference answer, graded by a model | Against a reference answer (an answer a model wrote from the pages it graded for that question), the judge's first pass: 16 of 41 agree with it on what the question asks, 24 in part (part of it, or only related facts), 1 got no written answer. A second pass, told that detail the question did not ask for does not count: 22 of 41 give the thing asked. In 35 of 41 every sentence is stated by its sources. The earlier run, with short answers: 16 in full, 21 and 36. Version 1.2.0: 11 in full, 18 give the thing asked, 24 with every sentence stated |
+| Quotes that did not hold; sentences removed by each check | Every question of the run, out of scope and follow-ups too, list items and table rows counted as sentences. None of the 1,248 quotes failed, and the first check removed none of the 732 sentences written. The second check read the 732 and removed 18 (2.5 in 100), each stated only in part by its quotes, in 16 answers; none was left with no sentence. Its call failed in none. The earlier run, with short answers: no quote of 435 failed, and the second check removed 6 of 281. Version 1.2.0: 6 of 712 quotes did not hold, and the second check removed 106 of 573 |
+| Shown sentences stated by their sources, graded by a model | Of the 675 shown sentences of the catalogue and literature answers, the judge marked 662 as stated by the sources they cite (98.1 in 100), 13 as stated in part and none as not stated. The earlier run, with short answers: 262 of 266 (98.5 in 100), 4 in part. Version 1.2.0: 404 of 437 (92 in 100), 33 in part |
+| Length and form of a shown answer | A literature answer shows 179 words at the median (32 to 568): 22 of the 40 written have 150 to 350 words, 14 fewer and 4 more; 31 have two to four sections and 19 a list or a table. A catalogue answer, to a question that asks one fact, shows 54 words at the median (25 to 142); 20 of 80 hold a list or a table. The earlier run: 90 and 12 words. Version 1.2.0: 127.5 and 48 |
 | Out of scope: no written answer | 30 of 30 got no written answer; the writer is told to answer nothing outside the scope. Version 1.2.0: 27 of 30 |
-| Cost per question (model calls only; embeddings and web search apart) | median 0.00497 USD, p95 0.00983 USD (mean 0.00572, max 0.01378): three model calls, the query rewriting (0.00018 USD), the answer by `gpt-6.1-terra` (median 0.00459 USD, mean 0.00513), which reads up to seven passages, and the second check (median 0.00031 USD, mean 0.00051). Version 1.2.0, Claude Haiku 5.5 writing: median 0.00162, mean 0.00188 |
-| Latency | On the development machine: evidence on the page, median 2.83 s, p95 3.84 s; checked answer, median 6.97 s, p95 21.73 s (version 1.2.0: 7.59 s and 18.85 s). The call that writes takes 2.84 s at the median and 13.06 s at the 95th percentile; the second check 1.56 s and 6.07 s; the query rewriting 1.05 s (median) before the search. Through the public service, version 1.0 showed the evidence after 1.04 s (median); this version has not been measured there |
+| Cost per question (model calls only; embeddings and web search apart) | median 0.00878 USD, p95 0.01918 USD (mean 0.01000, max 0.03469): three model calls, the query rewriting (0.00018 USD), the answer by `gpt-6.1-terra` (median 0.00788 USD, mean 0.00899), which reads up to seven passages, and the second check (median 0.00081 USD, mean 0.00104). The earlier run, with short answers: median 0.00497, mean 0.00572. Version 1.2.0, Claude Haiku 5.5 writing: median 0.00162, mean 0.00188 |
+| Latency | On the development machine: evidence on the page, median 2.92 s, p95 3.84 s; checked answer, median 16.62 s, p95 42.96 s (the earlier run, with short answers: 6.97 s and 21.73 s; version 1.2.0: 7.59 s and 18.85 s). The call that writes takes 10.54 s at the median, 29.68 s at the 95th percentile and 55.4 s at most, of the 60 it is allowed; the second check 3.61 s and 9.92 s; the query rewriting 1.04 s (median) before the search. Through the public service, version 1.0 showed the evidence after 1.04 s (median); this version has not been measured there |
 
 **Limits.** The table is one run, and one run cannot tell a difference of one or two questions from the
 spread between runs: on 24 November 2026, three runs of the code before version 1.1 gave 10, 10 and 10
 literature answers in full and 77, 76 and 78 catalogue answers correct. **What the first writer gives:**
-beside version 1.2.0's run, where Claude Haiku 5.5 wrote, 16 literature answers in full against 11, 21 that
-give the thing asked against 18, 80 catalogue answers correct against 78, and 98.5 in 100 of the shown
-sentences marked as stated by their sources against 92. **What it costs:** a question costs 0.00572 USD on
-average where it cost 0.00188, three times as much, and the answer is on the page after 21.73 s at the 95th
-percentile where it was 18.85 s. **What to hold against it:** the answers are much shorter (12 words at the
-median for a catalogue answer where there were 48, 90 for a literature answer where there were 127.5, fewer
-than the instructions ask for), and a short answer has fewer sentences that can be faulted; whether a reader
-is better served by it was not asked of a person. The judge is a model of the same provider as the first
-writer, which may favour it; no second judge read the run. The first writer wrote every answer, so the run
-says nothing of the answers a visitor gets when it cannot write: those are Claude Haiku 5.5's, measured in
-version 1.2.0's run (11 in full, 78 correct, 92 in 100). Its reasoning effort, `low`, was chosen on six
-questions asked once each. The second check costs answers in full, time and money, as measured in version
+beside version 1.2.0's run, where Claude Haiku 5.5 wrote, 16 literature answers in full against 11, 22 that
+give the thing asked against 18, 80 catalogue answers correct against 78, and 98.1 in 100 of the shown
+sentences marked as stated by their sources against 92. **What the fuller answers cost.** The first writer
+was run twice. Given the instructions Claude Haiku 5.5 has, it answered in a few sentences: 90 words at the
+median for a literature answer and 12 for a catalogue answer. Told instead to give every fact of the evidence
+that bears on the question, with a higher reasoning effort and the provider's setting for longer replies, it
+shows 179 and 54. Beside the short answers: the same 16 literature answers in full and the same 80 catalogue
+answers correct; 13 shown sentences marked as stated only in part where there were 4, of two and a half times
+as many sentences (675 against 266), and 75 catalogue answers with every sentence stated where there were 79;
+a question costs 0.0100 USD on average where it cost 0.00572, and 0.00188 in version 1.2.0; the answer is on
+the page after 16.62 s at the median and 42.96 s at the 95th percentile, where it was 6.97 s and 21.73 s.
+The fuller answers did not agree more often with their references; they say more, and the judge marked 98.1
+in 100 of what they show as stated by its sources. **What to hold against it:** whether a reader is better served by the fuller answer
+was not asked of a person, and nobody read the answers. Four literature answers are longer than the 350
+words the instructions name. The three changes were made together, so the run does not say what each did.
+The judge is a model of the same provider as the first writer, which may favour it; no second judge read the
+run. The first writer wrote every answer, so the run says nothing of the answers a visitor gets when it
+cannot write: those are Claude Haiku 5.5's, measured in version 1.2.0's run (11 in full, 78 correct, 92 in
+100). Its slowest reply took 55.4 of the 60 seconds it is allowed. Its reasoning effort, `medium`, was chosen
+on six questions asked once at each of three efforts, by how many sentences the checks kept.
+The second check costs answers in full, time and money, as measured in version
 1.2: without it, with Claude Haiku 5.5 writing, 15 literature answers agreed in full and the answer came
 after 5.29 s at the median. It is a model's judgment, by Claude Haiku 5.5, and its instructions and effort
 were chosen on these same questions, against the judge's marks of that model's answers; with this writer it
-removed 6 sentences of 281, and the run does not say how many it should have. No answer was marked as written in another language
+removed 18 sentences of 732, and the run does not say how many it should have. No answer was marked as written in another language
 than its question (3 in version 1.1's run). The page found is counted among
 seven passages where version 1.0 counted it among five. On 50 questions never used while the system was changed (the sealed set, made on 21 November 2026),
 asked on 22 November 2026 once with the code of 21 November (commit `d27e269`) and once with the code of 22
@@ -117,7 +130,8 @@ searched once with each text (multi-query retrieval): the question's own five pa
 two of the other language's search are added, and the list is put in the order of reciprocal rank fusion
 (RRF). A model writes the answer in the language of the question, as one reply of a fixed shape: a
 summary first, then sections with lists and tables where the sources have that much. Two writers stand in
-order: an OpenAI model writes first, and when it cannot (no key, no credit, a limit, an error, a late or
+order: an OpenAI model writes first, told to give every fact of the evidence that bears on the question, and
+when it cannot (no key, no credit, a limit, an error, a late or
 unfit reply, or its answers for the day written), Claude Haiku 5.5 writes the same answer from the same
 sources. With every sentence, list item and table row the writer types the words of the card or passage it
 rests on, and a sentence is shown only if those words are found there and, read once more by Claude Haiku
@@ -257,8 +271,12 @@ no answer.
     wrote it when Claude Haiku 5.5 did. It also removes sentences a judge marks as stated, and keeps some a
     judge marks as stated in part ([EVALUATION.md](EVALUATION.md#the-second-check-does-a-quote-state-its-sentence)).
   - *Why two writers in order:* in one run of the test questions the first writer's answers agreed more often
-    with their references and lost almost no sentence to the checks, at three times the cost of a question
-    ([EVALUATION.md](EVALUATION.md#two-writers-an-openai-model-first)). Only the writing call was given to
+    with their references and lost almost no sentence to the checks, at five times the cost of a question
+    ([EVALUATION.md](EVALUATION.md#two-writers-an-openai-model-first)). Its instructions differ from Claude
+    Haiku 5.5's in one paragraph: given the same one on length it answered in a few sentences, so its own
+    names what to give (every fact of the evidence that bears on the question, the fact asked first, a list
+    or a table where the sources enumerate) and not a number of words to reach. It is allowed 60 seconds,
+    and the evidence is on the page while it writes. Only the writing call was given to
     it; query rewriting, the second check and the web part stay on Claude Haiku 5.5. The first writer has its own key, its own count of
     answers a day (`PREMIUM_LIMIT_PER_DAY`, 50) and one try: on any failure Claude Haiku 5.5 writes that
     answer, and after "no credit" or a refused key the first is not called for an hour. If both fail the page

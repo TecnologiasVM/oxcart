@@ -174,14 +174,23 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
   and the structured format, otherwise `ClaudeModel` writes alone and nothing below applies). Only the call
   that writes moves: query rewriting, the second check and the web part are `ClaudeModel`'s, unchanged.
   - *The first writer* is one request to OpenAI's Responses API (`POST /v1/responses`, sent with `httpx` as
-    the embedding is; no SDK): the same instructions, the same sources as one text between marks, the reply
-    held to the same `ANSWER_SCHEMA` (`text.format`, a strict JSON schema), `reasoning.effort` from
-    `PREMIUM_EFFORT`, `max_output_tokens` of `ANSWER_MAX_TOKENS` plus `PREMIUM_REASONING_ROOM_TOKENS`
-    (OpenAI counts reasoning inside the output limit), `store: false` (the reply is not kept at the
+    the embedding is; no SDK): the same sources as one text between marks, the reply held to the same
+    `ANSWER_SCHEMA` (`text.format`, a strict JSON schema), `text.verbosity` from `PREMIUM_VERBOSITY`,
+    `reasoning.effort` from `PREMIUM_EFFORT`, `max_output_tokens` of `ANSWER_MAX_TOKENS` plus
+    `PREMIUM_REASONING_ROOM_TOKENS` (OpenAI counts reasoning inside the output limit: 8,000 in all, which
+    its 60 seconds end before), `store: false` (the reply is not kept at the
     provider) and no prompt caching (`prompt_cache_options` in explicit mode with no mark: a question's
     sources are never the same twice, so a cache would only be paid for). Not streamed, one try,
     `PREMIUM_TIMEOUT_SECONDS`. Its reply goes through `answer_format.fits`, which holds it to the schema
     once more here, and then through the same two checks as any writer's.
+  - *What the first writer is told* (`answer_format.FIRST_INSTRUCTIONS`): the text Claude Haiku 5.5 is
+    given, with one paragraph changed. Given the same paragraph on length ("150 to 350 words when the sources
+    hold that much"), the first writer answered in a few sentences (EVALUATION.md). Its own paragraph names
+    what to give: every fact in the sources that bears on the question; for a broad question a summary and
+    two to four sections; for a question that asks one fact, that fact first and then what the same card or
+    passages say that bears on it; a list or a table where the sources enumerate; and what padding is. Every
+    other rule (the fields, the quotes, the scope, the language, the rules on sources) is the same words for
+    both, and a test holds that. `INSTRUCTIONS` stay as they were measured with Claude Haiku 5.5.
   - *When the second writes.* The first is not asked when it has no key, when it is stopped (below), or when
     it has made its calls for the day (`PREMIUM_LIMIT_PER_DAY`, counted in memory; a failed call counts).
     Asked, it fails with one of: `key_refused` (401, 403, or a model the key may not use), `no_credit` (the
@@ -195,11 +204,12 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
   - *The one-hour stop* (`openai_api.Pause`). After `no_credit` or `key_refused` the first writer is not
     called for an hour, in this process's memory, with no retry: the next question does not wait for a call
     that cannot succeed. After any other failure only that answer goes to the second writer.
-  - *The waits.* The first writer has `PREMIUM_TIMEOUT_SECONDS` (30). The second then has what is left of 30
-    + `ANSWER_SECOND_TIMEOUT_SECONDS` (25), never more than its own `ANSWER_TIMEOUT_SECONDS` (45): its whole
-    45 s after a refusal that came at once, 25 s after a first call that used all 30. With the second
-    check's 20 s and 5 s of margin the route waits 80 s for an answer (70 s with one writer), and the page
-    90 s.
+  - *The waits.* The first writer has `PREMIUM_TIMEOUT_SECONDS` (60): its fuller answers are written at
+    about 75 tokens a second, and the page shows the evidence meanwhile. The second then has what is left of
+    60 + `ANSWER_SECOND_TIMEOUT_SECONDS` (25), never more than its own `ANSWER_TIMEOUT_SECONDS` (45): its
+    whole 45 s after a refusal that came at once, 25 s after a first call that used all 60. With the second
+    check's 20 s and 5 s of margin the route waits 110 s for an answer (70 s with one writer), and the page
+    120 s.
   - *What the reply says.* The answer carries `writer`: `{"model"}` when the first wrote, and
     `{"model", "second": true, "why"}` when the second did, with `why` one of `not_available` and
     `daily_count`. The page's "How it was made" names the model and, for the second, says why, in both
@@ -546,8 +556,9 @@ unless set.
 | `OPENAI_ANSWER_API_KEY` | | The key of the OpenAI account that pays for the first writer. Unset: `ANSWER_MODEL` writes, as before. When set, the question's embedding is asked with it first, and with `OPENAI_API_KEY` when that call is refused or fails |
 | `PREMIUM_MODEL` | | The first writer's model id at OpenAI. Unset: `ANSWER_MODEL` writes. It writes only structured answers |
 | `PREMIUM_LIMIT_PER_DAY` | `50` | Answers a day the first writer may write, for the whole service, counted in memory (a failed call counts); past it `ANSWER_MODEL` writes and the answer says so |
-| `PREMIUM_EFFORT`, `PREMIUM_REASONING_ROOM_TOKENS` | `low`, `2000` | The first writer's reasoning effort, and the room its reasoning gets on top of `ANSWER_MAX_TOKENS` |
-| `PREMIUM_TIMEOUT_SECONDS`, `ANSWER_SECOND_TIMEOUT_SECONDS` | `30`, `25` | The first writer's timeout, and the least `ANSWER_MODEL` is left to write after it failed |
+| `PREMIUM_EFFORT`, `PREMIUM_VERBOSITY` | `medium`, `high` | The first writer's reasoning effort, and the API's setting for how much it writes (`low`, `medium`, `high`; empty: not sent) |
+| `PREMIUM_REASONING_ROOM_TOKENS` | `5000` | The room the first writer's reasoning gets on top of `ANSWER_MAX_TOKENS` |
+| `PREMIUM_TIMEOUT_SECONDS`, `ANSWER_SECOND_TIMEOUT_SECONDS` | `60`, `25` | The first writer's timeout, and the least `ANSWER_MODEL` is left to write after it failed |
 | `ANSWER_FORMAT` | `structured` | `flat`: the answer served until version 1.1, with the API's citations. One value and a restart; nothing is built again |
 | `ANSWER_EFFORT`, `ANSWER_THINKING` | `low`, on | The model's effort; `ANSWER_THINKING=disabled` turns thinking off |
 | `ANSWER_MAX_TOKENS`, `ANSWER_THINKING_ROOM_TOKENS`, `REWRITE_MAX_TOKENS` | `3000`, `4000`, `300` | Output tokens of an answer, the thinking's room on top of it (`500` and `1500` with the flat format), and of the rewriting call (the question that stands alone and its other-language text) |
