@@ -27,7 +27,7 @@ test.describe("finding 1: no request leaves the page waiting without end", () =>
     await page.goto("/");
     await ask(page, "A made-up question?");
     await expect(newest(page).getByTestId("writing")).toBeVisible();
-    await runClock(page, 70);
+    await runClock(page, 90);     // the page waits 80 s for an answer: the backend's own wait, 70 s, and room
     await expect(newest(page).getByTestId("writing")).toHaveCount(0);
     await expect(newest(page).getByTestId("no-written-answer")).toBeVisible();
     await expect(newest(page).getByTestId("evidence-button")).toBeVisible();

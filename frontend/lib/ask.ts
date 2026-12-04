@@ -92,7 +92,9 @@ export type AnswerLayout = { summary: number[]; sections: AnswerSection[]; not_f
  * The written answer. `state` is "ok" (with sentences and sources), "not_covered" (the
  * evidence does not answer the question), "out_of_scope" (with the backend's ASK_WEB: the
  * question is outside what Oxcart covers), or the reason nothing was written. A structured answer
- * (the backend's ANSWER_FORMAT) also has `layout`; without one the sentences are one paragraph.
+ * (the backend's ANSWER_FORMAT) also has `layout`; without one the sentences are one paragraph. Its second
+ * check (a model reads each sentence beside its quotes) says how it ended in `stated_check`: "ok", or the
+ * reason the answer is shown with the check of the quotes alone.
  */
 export type WrittenAnswer = {
   state: string;
@@ -100,13 +102,15 @@ export type WrittenAnswer = {
   sources?: AnswerSource[];
   layout?: AnswerLayout;
   counts?: AnswerCounts;
+  stated_check?: string;
   covers?: "all" | "part"; // with the backend's ASK_WEB: whether the answer covers all of the question or part
   web?: WebTicket; // with ASK_WEB: the ticket for the web part (lib/web.ts); never kept
 };
 /**
  * What the check of the citations found: sentences written and removed, citations given and not holding.
  * A structured answer's check also says how many it removed for being in another language than the
- * question's and for repeating an earlier one (list items and table rows count as sentences).
+ * question's and for repeating an earlier one (list items and table rows count as sentences), and its
+ * second check how many it removed because their quotes did not state them in full.
  */
 export type AnswerCounts = {
   sentences: number;
@@ -115,6 +119,7 @@ export type AnswerCounts = {
   citations_that_do_not_hold: number;
   units_in_another_language?: number;
   units_repeated?: number;
+  units_not_stated?: number;
 };
 /** One model call made for a question: what it was for, how it ended, its tokens and its seconds. */
 export type ModelCall = { purpose: string; state: string; input_tokens: number; output_tokens: number; seconds: number };
@@ -137,12 +142,13 @@ export const MAX_QUESTION_CHARS = 300;
  * model call at 12 s (ANSWER_TIMEOUT_SECONDS, no retry), and a service asleep takes about half a minute to wake
  * while its host holds the request.
  *   evidence  from sending a question to its evidence: waking, a rewrite and the search, with room (90 s)
- *   answer    from the evidence to the written answer: one model call (a structured answer's is allowed
- *             45 s, and the backend then waits 5 s more), with room (60 s)
+ *   answer    from the evidence to the written answer: the call that writes (a structured answer's is allowed
+ *             45 s) and the call that reads its sentences again (20 s); the backend then waits 5 s more:
+ *             70 s, with room (80 s)
  *   request   any other request of the question path: a session, the evidence-only route (90 s)
  * What has arrived when a wait ends is kept: evidence without its answer stays on the page.
  */
-export const DEADLINES = { evidence: 90_000, answer: 60_000, request: 90_000 };
+export const DEADLINES = { evidence: 90_000, answer: 80_000, request: 90_000 };
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 
 /** A refusal from the backend: a code the page can translate, and a wait when there is one. */

@@ -57,6 +57,9 @@ test("a mark of a structured answer opens Evidence at its source, where the same
   // the check's two more counts are said
   await page.getByTestId("tab-made").click();
   await expect(panel(page)).toContainText("removed for being in another language than the question's");
+  // an answer that was not through the second check says nothing of it
+  await expect(panel(page).getByTestId("count-not-stated")).toHaveCount(0);
+  await expect(panel(page).getByTestId("stated-not-read")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(mark).toBeFocused();
   // a passage's mark opens its own source
@@ -172,3 +175,33 @@ test("a passage the answer was written from at greater length than the page show
   // the cited passage's mark there is its id
   await expect(passages.first().locator("summary .mark")).toHaveText("L1");
 });
+
+test("How it was made counts what the second check removed", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const read = { ...STRUCTURED, stated_check: "ok", counts: { ...STRUCTURED.counts, units_not_stated: 2 } };
+  await seed(page, [{ question: "A made-up question?", written: read }]);
+  await mock(page);
+  await page.goto("/");
+  await newest(page).getByTestId("answer-summary").getByRole("button", { name: "Source C1" }).click();
+  await page.getByTestId("tab-made").click();
+  await expect(panel(page).getByTestId("count-not-stated")).toHaveText(/removed because their quotes did not state them in full\s*2/);
+  await expect(panel(page).getByTestId("stated-not-read")).toHaveCount(0);
+});
+
+for (const [lang, said] of [
+  ["en", "This time the sentences were not read again beside their quotes: the answer is shown with the check of the quotes alone."],
+  ["es", "Esta vez las frases no se leyeron de nuevo junto a sus citas: la respuesta se muestra solo con la comprobación de las citas."],
+] as const) {
+  test(`when the second check did not run the answer is shown and How it was made says so (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    if (lang === "es") await page.addInitScript(() => window.localStorage.setItem("oxcart-lang", "es"));
+    await seed(page, [{ question: "A made-up question?", written: { ...STRUCTURED, stated_check: "timeout" } }]);
+    await mock(page);
+    await page.goto("/");
+    await expect(newest(page).getByTestId("answer-section")).toHaveCount(2);
+    await newest(page).getByTestId("answer-summary").getByRole("button").first().click();
+    await page.getByTestId("tab-made").click();
+    await expect(panel(page).getByTestId("stated-not-read")).toHaveText(said);
+    await expect(panel(page).getByTestId("count-not-stated")).toHaveCount(0);
+  });
+}

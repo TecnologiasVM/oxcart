@@ -588,16 +588,19 @@ function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
               <div><dt>{t.cRemoved}</dt><dd>{counts.sentences_without_citation}</dd></div>
               {counts.units_in_another_language !== undefined && <div><dt>{t.cOtherLang}</dt><dd>{counts.units_in_another_language}</dd></div>}
               {counts.units_repeated !== undefined && <div><dt>{t.cRepeated}</dt><dd>{counts.units_repeated}</dd></div>}
+              {counts.units_not_stated !== undefined && <div data-testid="count-not-stated"><dt>{t.cNotStated}</dt><dd>{counts.units_not_stated}</dd></div>}
               <div><dt>{t.cShown}</dt><dd>{written?.sentences?.length ?? 0}</dd></div>
               <div><dt>{t.cCitations}</dt><dd>{counts.citations}</dd></div>
               <div><dt>{t.cNotHold}</dt><dd>{counts.citations_that_do_not_hold}</dd></div>
             </dl>
+            {written?.stated_check !== undefined && written.stated_check !== "ok" && <p data-testid="stated-not-read">{t.statedNotRead}</p>}
+            <CallLine call={call("verify")} t={t} />
           </li>
         )}
         {!ok && written && !turn.writing && (
           <li>
             <h4>{t.stepWritten}</h4>
-            <p>{written.state === "not_covered" ? t.notWritten : t.writtenNone}</p>
+            <p>{written.state === "not_covered" ? t.notWritten : written.state === "unstated" ? t.writtenUnstated : t.writtenNone}</p>
             <dl className="ev-kv"><div><dt>{t.state}</dt><dd>{written.state}</dd></div></dl>
             <CallLine call={call("write")} t={t} />
           </li>

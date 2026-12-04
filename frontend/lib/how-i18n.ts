@@ -46,7 +46,7 @@ type Step = { h: S; text: (x: StepArgs) => S };
 // others) and what the page shows of one; `quoteChars`, `quoteWords`, `near`, `nearChars`: the check of a quote
 type StepArgs = {
   writer: S; numbers: S; issues: S; passages: S; added: S; graphIndex: S; litIndex: S; litCompression: S; graphSimilarity: S; litSimilarity: S; langs: S;
-  top: S; topChars: S; restChars: S; shownChars: S; quoteChars: S; quoteWords: S; near: S; nearChars: S;
+  top: S; topChars: S; restChars: S; shownChars: S; quoteChars: S; quoteWords: S; near: S; nearChars: S; contextChars: S;
 };
 type Lead<F> = { lead: S; text: F };
 
@@ -77,7 +77,8 @@ export type HowWords = {
   catAnswers: Lead<(supported: S) => S>;
   litAnswers: Lead<(part: number, partS: S, not: number, notS: S, notWritten: number, notWrittenS: S) => S>;
   asks: (asks: S) => S;
-  removed: Lead<(notHold: S, of: S) => S>;
+  removed: Lead<(notHold: S, of: S, first: S, second: S | null) => S>;
+  shownStated: Lead<(partly: S, not: S) => S>;
   limitsLead: S;
   sealedNone: (n: S, of: S, a: S, b: S, ca: S, cb: S) => S;
   sealedSome: (n: S, of: S, fa: S, fb: S, a: S, b: S, ca: S, cb: S) => S;
@@ -95,7 +96,7 @@ export type HowWords = {
   range: (a: S, b: S) => S;
   costH: S;
   costMean: (max: S) => S;
-  costRewrite: (usd: S, seconds: S) => S;
+  costRewrite: (usd: S, seconds: S, verify: { usd: S; seconds: S } | null) => S;
   waitEvidence: S;
   waitAnswer: (p95: S) => S;
   waitsWhere: { host: S; development: S };
@@ -129,7 +130,7 @@ export const HOW: Record<Lang, HowWords> = {
   en: {
     title: "How it works, and how it was measured",
     lead: ({ issues, stamps, passages, embedding, writer }) =>
-      `Oxcart answers questions about Costa Rican stamps, in Spanish or English, from two sources: the Mena catalogue, held as a graph in Neo4j (${issues} issues, ${stamps} stamps), and ${passages} passages of scanned philatelic literature, held with their vectors in Weaviate. The literature is in both languages, so every question is searched in both: ${writer} first gives the question in the other language (query rewriting), the question's vector (OpenAI ${embedding}) finds the issue in the catalogue, and the literature is searched once with each text (multi-query retrieval): the question's own passages are kept, a few of the other language's are added, and the list is ordered by reciprocal rank fusion (RRF). ${writer} then writes the answer in the language of the question: a summary first, then sections with lists and tables where the sources have that much. With every sentence it gives the words of the card or passage it rests on, and a sentence is shown only if those words are found there. The steps are a LangGraph graph in a FastAPI backend in Python; the page is Next.js and React in TypeScript.`,
+      `Oxcart answers questions about Costa Rican stamps, in Spanish or English, from two sources: the Mena catalogue, held as a graph in Neo4j (${issues} issues, ${stamps} stamps), and ${passages} passages of scanned philatelic literature, held with their vectors in Weaviate. The literature is in both languages, so every question is searched in both: ${writer} first gives the question in the other language (query rewriting), the question's vector (OpenAI ${embedding}) finds the issue in the catalogue, and the literature is searched once with each text (multi-query retrieval): the question's own passages are kept, a few of the other language's are added, and the list is ordered by reciprocal rank fusion (RRF). ${writer} then writes the answer in the language of the question: a summary first, then sections with lists and tables where the sources have that much. With every sentence it gives the words of the card or passage it rests on, and a sentence is shown only if those words are found there and, read again by the model, state it. The steps are a LangGraph graph in a FastAPI backend in Python; the page is Next.js and React in TypeScript.`,
     // 2. the path of a question
     pipeH: (steps: number) => `A question, in ${steps === 5 ? "five" : "four"} steps`,
     pipeTitle: "Diagram: the path of a question, from the question to the answer shown.",
@@ -142,8 +143,8 @@ export const HOW: Record<Lang, HowWords> = {
       lit: { name: "Literature", sub: ["once per language", `${x.passages} passages`], tech: "Weaviate" },
       ev: { name: "Evidence", sub: [`up to ${x.cards} cards and ${x.shown} passages, shown first`] },
       s3: { name: "Written with quotes", sub: ["a summary and sections, each", "sentence with its source's words"], tech: `${x.writer}, a fixed shape` },
-      s4: { name: "Quotes checked", sub: ["a sentence is removed when a quote", "of it is not in its source"], tech: "no model" },
-      ans: { name: "Answer", sub: ["only sentences whose quotes hold"] },
+      s4: { name: "Checked twice", sub: ["a quote must be in its source,", "and must state its sentence"], tech: `no model, then ${x.writer}` },
+      ans: { name: "Answer", sub: ["only sentences their quotes state"] },
       s5: { name: "Searched on the web", sub: ["only when our sources cover part", "of a question, or none of it"], tech: "Tavily, then the same writer" },
       web: { name: "From the web", sub: ["not from the catalogue or the literature"] },
     }),
@@ -160,8 +161,8 @@ export const HOW: Record<Lang, HowWords> = {
         `Both texts are embedded in one request (${numbers} numbers each). The catalogue, a graph in Neo4j, is searched with the question's own vector and returns up to ${issues} issues with their cards, from two ${graphIndex} vector indexes by ${graphSimilarity} (one of an issue's whole text, quantized; one of its title, years and section, not quantized), or from its full-text index when no vector can be made. The literature, in Weaviate, is searched once with each text (multi-query retrieval), each search returning its nearest passages from an ${litIndex} vector index with ${litCompression} compression, by ${litSimilarity}. The question's own ${passages} passages are always kept, so nothing the question's own language found is lost; up to ${added} passages of the other language's search are added, its best ones not already among them; and the list is put in the order of reciprocal rank fusion (RRF), where a passage scores by its rank in each list and one that both searches found goes first. A passage is shown in its own language; nothing is translated. If one of the two searches fails, the other's list is used alone.${langs ? ` ${langs}` : ""} The page shows this evidence first.` },
       s3: { h: "Written with quotes", text: ({ writer, top, topChars, restChars, shownChars }) =>
         `${writer} writes the answer as one reply of a fixed shape, and is told to use that evidence and nothing else: a summary that answers first; then sections of paragraphs, lists, tables and notes, where the sources hold that much; and a list of what the question asks for and the sources do not give. With every sentence, list item and table row it types the exact words of the card or passage it rests on. It reads more of a passage than the page shows: up to ${topChars} characters of the first ${top} passages and ${restChars} of the others, where the page shows ${shownChars} of each.` },
-      s4: { h: "Quotes checked", text: ({ quoteChars, quoteWords, near, nearChars }) =>
-        `No model. A sentence, a list item or a table row stays only if every one of its quotes is found in the card or passage it names: letter by letter and number by number, whatever the case, the accents, the spaces and the punctuation. A quote needs at least ${quoteChars} letters or digits and ${quoteWords} words, so one word cannot carry a sentence. The sources were read from scans, so a quote of ${nearChars} characters or more also holds when ${near} in 100 of its characters are found in one place and all its numbers are there, whole. A sentence in another language than the question's, and one that says an earlier one again, are removed too. The check finds a sentence's quote in its source; it does not judge that the sentence follows from it.` },
+      s4: { h: "Checked twice", text: ({ quoteChars, quoteWords, near, nearChars, writer, contextChars }) =>
+        `First, no model. A sentence, a list item or a table row stays only if every one of its quotes is found in the card or passage it names: letter by letter and number by number, whatever the case, the accents, the spaces and the punctuation. A quote needs at least ${quoteChars} letters or digits and ${quoteWords} words, so one word cannot carry a sentence. The sources were read from scans, so a quote of ${nearChars} characters or more also holds when ${near} in 100 of its characters are found in one place and all its numbers are there, whole. A sentence in another language than the question's, and one that says an earlier one again, are removed too. That check finds a quote; it does not tell whether the quote states the sentence. So a model reads what is left: one call to ${writer} is given every sentence beside its quotes, each quote with about ${contextChars} characters of its source before and after it, and says of each sentence whether that text states it and whether it is about the same thing. A sentence it states only in part, or not at all, is removed: one that says more than its quotes, that joins two quotes into a claim neither makes, or that says what the sources do not say. This second reading is a model's judgment, not a proof. If its call fails or is late, the answer is shown with the first check alone, and “How it was made” says so.` },
       s5: { h: "Searched on the web", text: ({ writer }) =>
         `Only when our sources cover part of a question, or none of it: the question is searched on the web (Tavily), and ${writer} writes a short part from the pages found, cited by the API's own citations and kept only where the cited text is in the page it names. It stands in a block of its own under the answer: from the web, not from the catalogue or the literature. The writer is told to mark a question outside the scope, which then gets no search; that mark is the model's judgment.` },
     },
@@ -190,7 +191,11 @@ export const HOW: Record<Lang, HowWords> = {
       `that agree with the reference answer on what the question asks (the judge's first pass). ${partS} ${part === 1 ? "agrees" : "agree"} in part${
         not ? `, ${notS} ${not === 1 ? "does" : "do"} not` : ""}${notWritten ? `, and ${notWrittenS} got no written answer` : ""}.` },
     asks: (asks: S) => `${asks} give what the question asks, by a second pass told that detail the question did not ask for does not count: the thing asked, in agreement with the reference.`,
-    removed: { lead: "Sentences removed", text: (notHold: S, of: S) => `by the check, list items and table rows counted as sentences: one of its quotes was not in its source, or it had none. Of ${of} quotes, ${notHold} did not hold. Both counted over every question of the run, follow-ups and out of scope too.` },
+    removed: { lead: "Sentences removed", text: (notHold: S, of: S, first: S, second: S | null) =>
+      `by the ${second === null ? "check" : "two checks"}, list items and table rows counted as sentences. ${first}: one of its quotes was not in its source, or it had none (of ${of} quotes, ${notHold} did not hold).${
+        second === null ? "" : ` ${second}: read again by the model, its quotes did not state it in full.`} Counted over every question of the run, follow-ups and out of scope too.` },
+    shownStated: { lead: "Shown sentences", text: (partly: S, not: S) =>
+      `that the judge marked as stated by the sources they cite. Stated in part: ${partly}. Not stated: ${not}.` },
     limitsLead: "Limits:",
     sealedNone: (n: S, of: S, a: S, b: S, ca: S, cb: S) =>
       `on ${n} questions never used while the system was changed, no literature answer agreed with its reference on what the question asks (0 of ${of} in both runs), ${a} and ${b} of ${of} gave what was asked, and ${ca} and ${cb} of ${of} catalogue answers were correct.`,
@@ -222,7 +227,10 @@ export const HOW: Record<Lang, HowWords> = {
     // 7. cost and wait
     costH: "Cost and wait of a question",
     costMean: (max: S) => `a question, on average, for the answer model only (embeddings and web search apart); ${max} at most.`,
-    costRewrite: (usd: S, seconds: S) => ` Two model calls a question: of that cost, the query rewriting is ${usd}, and it takes ${seconds} s before the search (median).`,
+    costRewrite: (usd: S, seconds: S, verify: { usd: S; seconds: S } | null) =>
+      verify === null
+        ? ` Two model calls a question: of that cost, the query rewriting is ${usd}, and it takes ${seconds} s before the search (median).`
+        : ` Three model calls a question: of that cost, the query rewriting is ${usd} and takes ${seconds} s before the search (median); the call that reads the sentences again is ${verify.usd} and takes ${verify.seconds} s (median).`,
     waitEvidence: "until the evidence is on the page (median).",
     waitAnswer: (p95: S) => `until the checked answer (median; ${p95} s at the 95th percentile).`,
     waitsWhere: {
@@ -235,7 +243,7 @@ export const HOW: Record<Lang, HowWords> = {
     spend: { lead: "A spend limit at the provider:", text:
       "a monthly limit, set at Anthropic and kept low. Once it is reached, the page shows the evidence without a written answer." },
     use: { lead: "Limits on use:", text: (minute: S, day: S, calls: S, low: S, chars: S) =>
-      `a human check (Cloudflare Turnstile) before the first question; ${minute} questions a minute and ${day} a day for a visitor; ${calls} model calls a day in all, where a written answer takes two or three (the query rewriting, the answer, a web part); ${chars} characters a question. These are counters of one process, in memory: a restart sets them to zero.` },
+      `a human check (Cloudflare Turnstile) before the first question; ${minute} questions a minute and ${day} a day for a visitor; ${calls} model calls a day in all, where a written answer takes three or four (the query rewriting, the answer, the second reading of its sentences, a web part); ${chars} characters a question. These are counters of one process, in memory: a restart sets them to zero.` },
     useWeb: (searches: S) => ` For the web part, a pacing target of ${searches} searches a month, spread over the month; the ceiling is the search provider's own monthly limit.`,
     readOnly: { lead: "Read-only stores, and a model with no tools.", text:
       "The most a passage can change is the wording of one answer, and nothing the model writes is rendered as markup or as a link." },
@@ -267,7 +275,7 @@ export const HOW: Record<Lang, HowWords> = {
   es: {
     title: "Cómo funciona y cómo se midió",
     lead: ({ issues, stamps, passages, embedding, writer }) =>
-      `Oxcart responde preguntas sobre los sellos de Costa Rica, en español o en inglés, a partir de dos fuentes: el catálogo Mena, guardado como grafo en Neo4j (${issues} emisiones, ${stamps} sellos), y ${passages} pasajes de literatura filatélica escaneada, guardados con sus vectores en Weaviate. La literatura está en los dos idiomas, así que cada pregunta se busca en los dos: primero ${writer} da la pregunta en el otro idioma (reescritura de la consulta, query rewriting), el vector de la pregunta (${embedding} de OpenAI) encuentra la emisión en el catálogo, y la literatura se busca una vez con cada texto (recuperación con varias consultas, multi-query retrieval): los pasajes de la propia pregunta se conservan, se añaden unos pocos del otro idioma y la lista se ordena por fusión de rangos recíprocos (reciprocal rank fusion, RRF). Después ${writer} redacta la respuesta en el idioma de la pregunta: primero un resumen y luego secciones, con listas y tablas cuando las fuentes dan para ello. Con cada frase da las palabras de la ficha o del pasaje en que se apoya, y una frase solo se muestra si esas palabras están ahí. Los pasos son un grafo de LangGraph en un backend de FastAPI en Python; la página es Next.js y React en TypeScript.`,
+      `Oxcart responde preguntas sobre los sellos de Costa Rica, en español o en inglés, a partir de dos fuentes: el catálogo Mena, guardado como grafo en Neo4j (${issues} emisiones, ${stamps} sellos), y ${passages} pasajes de literatura filatélica escaneada, guardados con sus vectores en Weaviate. La literatura está en los dos idiomas, así que cada pregunta se busca en los dos: primero ${writer} da la pregunta en el otro idioma (reescritura de la consulta, query rewriting), el vector de la pregunta (${embedding} de OpenAI) encuentra la emisión en el catálogo, y la literatura se busca una vez con cada texto (recuperación con varias consultas, multi-query retrieval): los pasajes de la propia pregunta se conservan, se añaden unos pocos del otro idioma y la lista se ordena por fusión de rangos recíprocos (reciprocal rank fusion, RRF). Después ${writer} redacta la respuesta en el idioma de la pregunta: primero un resumen y luego secciones, con listas y tablas cuando las fuentes dan para ello. Con cada frase da las palabras de la ficha o del pasaje en que se apoya, y una frase solo se muestra si esas palabras están ahí y, leídas de nuevo por el modelo, la dicen. Los pasos son un grafo de LangGraph en un backend de FastAPI en Python; la página es Next.js y React en TypeScript.`,
     pipeH: (steps: number) => `Una pregunta, en ${steps === 5 ? "cinco" : "cuatro"} pasos`,
     pipeTitle: "Diagrama: el camino de una pregunta, desde la pregunta hasta la respuesta mostrada.",
     pipeDesc: "La lista numerada que le sigue dice lo mismo.",
@@ -279,8 +287,8 @@ export const HOW: Record<Lang, HowWords> = {
       lit: { name: "Literatura", sub: ["una vez por idioma", `${x.passages} pasajes`], tech: "Weaviate" },
       ev: { name: "Evidencia", sub: [`hasta ${x.cards} fichas y ${x.shown} pasajes; va primero`] },
       s3: { name: "Redactada con citas textuales", sub: ["resumen y secciones; cada frase", "con las palabras de su fuente"], tech: `${x.writer}, forma fija` },
-      s4: { name: "Citas comprobadas", sub: ["una frase se retira si una cita", "suya no está en su fuente"], tech: "sin modelo" },
-      ans: { name: "Respuesta", sub: ["solo frases cuyas citas se sostienen"] },
+      s4: { name: "Comprobada dos veces", sub: ["la cita debe estar en su fuente", "y decir lo que dice la frase"], tech: `sin modelo, y ${x.writer}` },
+      ans: { name: "Respuesta", sub: ["solo frases que sus citas dicen"] },
       s5: { name: "Buscada en la web", sub: ["solo si nuestras fuentes cubren", "una parte de la pregunta, o nada"], tech: "Tavily, luego el mismo redactor" },
       web: { name: "De la web", sub: ["no del catálogo ni de la literatura"] },
     }),
@@ -297,8 +305,8 @@ export const HOW: Record<Lang, HowWords> = {
         `Los dos textos se convierten en vectores en una sola petición (${numbers} números cada uno). El catálogo, un grafo en Neo4j, se busca con el vector de la propia pregunta y devuelve hasta ${issues} emisiones con sus fichas, de dos índices vectoriales ${graphIndex} por ${es(graphSimilarity)} (uno del texto completo de cada emisión, cuantizado; otro de su título, sus años y su sección, sin cuantizar), o de su índice de texto completo cuando no se puede calcular el vector. La literatura, en Weaviate, se busca una vez con cada texto (recuperación con varias consultas, multi-query retrieval), y cada búsqueda devuelve sus pasajes más cercanos de un índice vectorial ${litIndex} con compresión ${litCompression}, por ${es(litSimilarity)}. Los ${passages} pasajes de la propia pregunta se conservan siempre, de modo que no se pierde nada de lo que encontró su mismo idioma; se añaden hasta ${added} pasajes de la búsqueda en el otro idioma, los mejores que no estén ya entre ellos; y la lista se ordena por fusión de rangos recíprocos (reciprocal rank fusion, RRF), en la que un pasaje puntúa por su puesto en cada lista y el que encontraron las dos búsquedas va primero. Cada pasaje se muestra en su propio idioma; nada se traduce. Si una de las dos búsquedas falla, se usa sola la lista de la otra.${langs ? ` ${langs}` : ""} La página muestra primero esta evidencia.` },
       s3: { h: "Redactada con citas textuales", text: ({ writer, top, topChars, restChars, shownChars }) =>
         `${writer} redacta la respuesta como una sola réplica de forma fija, con la instrucción de usar esa evidencia y nada más: un resumen que responde primero; luego secciones con párrafos, listas, tablas y notas, cuando las fuentes dan para ello; y una lista de lo que la pregunta pide y las fuentes no dan. Con cada frase, cada elemento de lista y cada fila de tabla escribe las palabras exactas de la ficha o del pasaje en que se apoya. Lee más de un pasaje de lo que la página muestra: hasta ${topChars} caracteres de los primeros ${top} pasajes y ${restChars} de los demás, mientras que la página muestra ${shownChars} de cada uno.` },
-      s4: { h: "Citas comprobadas", text: ({ quoteChars, quoteWords, near, nearChars }) =>
-        `Sin modelo. Una frase, un elemento de lista o una fila de tabla se queda solo si cada una de sus citas se encuentra en la ficha o el pasaje que nombra: letra por letra y número por número, sin importar mayúsculas, acentos, espacios ni puntuación. Una cita necesita al menos ${quoteChars} letras o dígitos y ${quoteWords} palabras, de modo que una sola palabra no sostiene una frase. Las fuentes se leyeron de escaneos, así que una cita de ${nearChars} caracteres o más también se sostiene cuando ${near} de cada 100 de sus caracteres se encuentran en un mismo lugar y todos sus números están ahí, enteros. También se retiran la frase escrita en otro idioma que el de la pregunta y la que repite una anterior. La comprobación encuentra la cita de una frase en su fuente; no juzga que la frase se desprenda de ella.` },
+      s4: { h: "Comprobada dos veces", text: ({ quoteChars, quoteWords, near, nearChars, writer, contextChars }) =>
+        `Primero, sin modelo. Una frase, un elemento de lista o una fila de tabla se queda solo si cada una de sus citas se encuentra en la ficha o el pasaje que nombra: letra por letra y número por número, sin importar mayúsculas, acentos, espacios ni puntuación. Una cita necesita al menos ${quoteChars} letras o dígitos y ${quoteWords} palabras, de modo que una sola palabra no sostiene una frase. Las fuentes se leyeron de escaneos, así que una cita de ${nearChars} caracteres o más también se sostiene cuando ${near} de cada 100 de sus caracteres se encuentran en un mismo lugar y todos sus números están ahí, enteros. También se retiran la frase escrita en otro idioma que el de la pregunta y la que repite una anterior. Esa comprobación encuentra una cita; no dice si la cita afirma lo que dice la frase. Por eso un modelo lee lo que queda: una llamada a ${writer} recibe cada frase junto a sus citas, cada cita con unos ${contextChars} caracteres de su fuente antes y después, y dice de cada frase si ese texto la afirma y si trata de lo mismo. Se retira la frase que ese texto afirma solo en parte, o que no afirma: la que dice más que sus citas, la que une dos citas en una afirmación que ninguna hace, o la que dice lo que las fuentes no dicen. Esta segunda lectura es el juicio de un modelo, no una prueba. Si su llamada falla o se demora, la respuesta se muestra solo con la primera comprobación, y «Cómo se hizo» lo dice.` },
       s5: { h: "Buscada en la web", text: ({ writer }) =>
         `Solo cuando nuestras fuentes cubren una parte de una pregunta, o nada: la pregunta se busca en la web (Tavily), y ${writer} redacta una parte breve a partir de las páginas encontradas, citada con las citas propias de la API y conservada solo donde el texto citado está en la página que nombra. Va en un bloque propio bajo la respuesta: de la web, no del catálogo ni de la literatura. El redactor tiene la instrucción de marcar una pregunta fuera del alcance, que entonces no se busca; esa marca es un juicio del modelo.` },
     },
@@ -325,7 +333,11 @@ export const HOW: Record<Lang, HowWords> = {
       `que coinciden con la respuesta de referencia en lo que pide la pregunta (primera pasada del juez). ${partS} ${part === 1 ? "coincide" : "coinciden"} en parte${
         not ? ` y ${notS} no` : ""}${notWritten ? `; ${notWrittenS} ${notWritten === 1 ? "quedó" : "quedaron"} sin respuesta redactada` : ""}.` },
     asks: (asks: S) => `${asks} dan lo que pide la pregunta, según una segunda pasada a la que se indicó que el detalle que la pregunta no pide no cuenta: lo que se pregunta, de acuerdo con la referencia.`,
-    removed: { lead: "Frases retiradas", text: (notHold: S, of: S) => `por la comprobación, contando como frases los elementos de lista y las filas de tabla: una de sus citas no estaba en su fuente, o no traían ninguna. De ${of} citas, ${notHold} no se sostuvieron. Las dos cuentas abarcan todas las preguntas de la corrida, también las de seguimiento y las fuera de alcance.` },
+    removed: { lead: "Frases retiradas", text: (notHold: S, of: S, first: S, second: S | null) =>
+      `por ${second === null ? "la comprobación" : "las dos comprobaciones"}, contando como frases los elementos de lista y las filas de tabla. ${first}: una de sus citas no estaba en su fuente, o no traían ninguna (de ${of} citas, ${notHold} no se sostuvieron).${
+        second === null ? "" : ` ${second}: leídas de nuevo por el modelo, sus citas no las decían por completo.`} Las cuentas abarcan todas las preguntas de la corrida, también las de seguimiento y las fuera de alcance.` },
+    shownStated: { lead: "Frases mostradas", text: (partly: S, not: S) =>
+      `que el juez marcó como dichas por las fuentes que citan. Dichas en parte: ${partly}. No dichas: ${not}.` },
     limitsLead: "Límites:",
     sealedNone: (n: S, of: S, a: S, b: S, ca: S, cb: S) =>
       `en ${n} preguntas que nunca se usaron mientras se cambiaba el sistema, ninguna respuesta de la literatura coincidió con su referencia en lo que pide la pregunta (0 de ${of} en las dos corridas), ${a} y ${b} de ${of} dieron lo que se pedía, y ${ca} y ${cb} de ${of} respuestas del catálogo fueron correctas.`,
@@ -354,7 +366,10 @@ export const HOW: Record<Lang, HowWords> = {
     range: (a: S, b: S) => `${a} a ${b}`,
     costH: "Costo y espera de una pregunta",
     costMean: (max: S) => `una pregunta, en promedio, solo del modelo que redacta (los embeddings y la búsqueda web van aparte); ${max} como máximo.`,
-    costRewrite: (usd: S, seconds: S) => ` Dos llamadas al modelo por pregunta: de ese costo, la reescritura de la consulta es ${usd}, y tarda ${seconds} s antes de la búsqueda (mediana).`,
+    costRewrite: (usd: S, seconds: S, verify: { usd: S; seconds: S } | null) =>
+      verify === null
+        ? ` Dos llamadas al modelo por pregunta: de ese costo, la reescritura de la consulta es ${usd}, y tarda ${seconds} s antes de la búsqueda (mediana).`
+        : ` Tres llamadas al modelo por pregunta: de ese costo, la reescritura de la consulta es ${usd} y tarda ${seconds} s antes de la búsqueda (mediana); la llamada que lee de nuevo las frases es ${verify.usd} y tarda ${verify.seconds} s (mediana).`,
     waitEvidence: "hasta que la evidencia está en la página (mediana).",
     waitAnswer: (p95: S) => `hasta la respuesta comprobada (mediana; ${p95} s en el percentil 95).`,
     waitsWhere: {
@@ -366,7 +381,7 @@ export const HOW: Record<Lang, HowWords> = {
     spend: { lead: "Un límite de gasto en el proveedor:", text:
       "un límite mensual, fijado en Anthropic y mantenido bajo. Al alcanzarlo, la página muestra la evidencia sin respuesta redactada." },
     use: { lead: "Límites de uso:", text: (minute: S, day: S, calls: S, low: S, chars: S) =>
-      `una comprobación humana (Cloudflare Turnstile) antes de la primera pregunta; ${minute} preguntas por minuto y ${day} por día para un visitante; ${calls} llamadas al modelo por día en total, y una respuesta redactada usa dos o tres (la reescritura de la consulta, la respuesta, una parte de la web); ${chars} caracteres por pregunta. Son contadores de un solo proceso, en memoria: un reinicio los pone en cero.` },
+      `una comprobación humana (Cloudflare Turnstile) antes de la primera pregunta; ${minute} preguntas por minuto y ${day} por día para un visitante; ${calls} llamadas al modelo por día en total, y una respuesta redactada usa tres o cuatro (la reescritura de la consulta, la respuesta, la segunda lectura de sus frases, una parte de la web); ${chars} caracteres por pregunta. Son contadores de un solo proceso, en memoria: un reinicio los pone en cero.` },
     useWeb: (searches: S) => ` Para la parte de la web, las búsquedas se reparten a lo largo del mes con un objetivo de ${searches} al mes; el tope es el límite mensual propio del proveedor de búsqueda.`,
     readOnly: { lead: "Almacenes de solo lectura y un modelo sin herramientas.", text:
       "Lo más que puede cambiar un pasaje es la redacción de una respuesta, y nada de lo que escribe el modelo se muestra como marcado ni como enlace." },

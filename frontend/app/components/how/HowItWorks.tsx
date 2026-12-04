@@ -92,6 +92,7 @@ export default function HowItWorks() {
     quoteWords: f.n(F.limits.quote.min_words),
     near: f.n(F.limits.quote.near_percent),
     nearChars: f.n(F.limits.quote.near_min_chars),
+    contextChars: f.n(F.limits.second_check.context_chars),
   };
   const stepKeys = (["s1", "s2", "s3", "s4", "s5"] as const).slice(0, steps);
 
@@ -114,8 +115,18 @@ export default function HowItWorks() {
       text: w.litAnswers.text(lit.in_part, f.n(lit.in_part), lit.not, f.n(lit.not), lit.not_written, f.n(lit.not_written))
         + (lit.asks != null ? ` ${w.asks(f.of(lit.asks, lit.of))}` : ""),
     },
-    { id: "sentences", n: f.of(run.sentences.removed, run.sentences.written), lead: w.removed.lead, text: w.removed.text(f.n(run.citations.not_hold), f.n(run.citations.of)) },
+    {
+      id: "sentences",
+      n: f.of(run.sentences.removed + (run.second_check?.removed ?? 0), run.sentences.written),
+      lead: w.removed.lead,
+      text: w.removed.text(f.n(run.citations.not_hold), f.n(run.citations.of), f.n(run.sentences.removed), run.second_check ? f.n(run.second_check.removed) : null),
+    },
   );
+  // the judge's mark of each shown sentence: what the second check is there to raise
+  if (run.shown_sentences) {
+    results.push({ id: "shown", n: f.of(run.shown_sentences.yes, run.shown_sentences.of), lead: w.shownStated.lead,
+      text: w.shownStated.text(f.n(run.shown_sentences.partly), f.n(run.shown_sentences.no)) });
+  }
   const [s1, s2] = F.sealed.runs;
   const sealedOf = f.n(s1.literature.of);
   const sealedText = s1.literature.in_full === 0 && s2.literature.in_full === 0
@@ -139,7 +150,7 @@ export default function HowItWorks() {
 
   // ---------------------------------------------------------------- 7. cost and wait
   const costs: { n: string; unit: string; text: string }[] = [];
-  if (run.cost) costs.push({ n: f.usd(run.cost.mean), unit: "USD", text: w.costMean(f.usd(run.cost.max)) + (run.rewrite ? w.costRewrite(f.usd(run.rewrite.usd), f.seconds(run.rewrite.median_s)) : "") });
+  if (run.cost) costs.push({ n: f.usd(run.cost.mean), unit: "USD", text: w.costMean(f.usd(run.cost.max)) + (run.rewrite ? w.costRewrite(f.usd(run.rewrite.usd), f.seconds(run.rewrite.median_s), run.second_check?.usd != null ? { usd: f.usd(run.second_check.usd), seconds: f.seconds(run.second_check.median_s ?? 0) } : null) : "") });
   if (run.waits) {
     costs.push({ n: f.seconds(run.waits.evidence), unit: "s", text: w.waitEvidence });
     costs.push({ n: f.seconds(run.waits.answer), unit: "s", text: w.waitAnswer(f.seconds(run.waits.answer_p95)) });
@@ -153,7 +164,7 @@ export default function HowItWorks() {
   safe.push(
     {
       lead: w.use.lead,
-      text: w.use.text(f.n(L.per_minute), f.n(L.per_day), f.n(L.model_calls_a_day), f.n(Math.ceil(L.model_calls_a_day / 2)), f.n(L.question_chars))
+      text: w.use.text(f.n(L.per_minute), f.n(L.per_day), f.n(L.model_calls_a_day), f.n(Math.floor(L.model_calls_a_day / 3)), f.n(L.question_chars))
         + (WEB ? w.useWeb(f.n(L.web_searches_a_month)) : ""),
     },
     { lead: w.readOnly.lead, text: w.readOnly.text },
