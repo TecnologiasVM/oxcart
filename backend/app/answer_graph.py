@@ -1,7 +1,7 @@
 """The written answer, as a graph (LangGraph).
 
-    START ──> contextualize ──> retrieve ──> write ──> check ──> verify ──> END
-                                    │                     └──(nothing to read again)──> END
+    START ──> contextualize ──> retrieve ──> web_pages ──> write ──> check ──> verify ──> END
+                                    │                                  └──(nothing to read again)──> END
                                     └──(no store answered)──> END
 
     contextualize   query rewriting, for every question: a follow-up ("and its perforation?")      one model call
@@ -11,6 +11,9 @@
     retrieve        the question path: embedding, catalogue lookup, and the literature searched    no model
                     once per language: the question's own passages kept, a few of the other
                     language added, the list ordered by reciprocal rank fusion.
+    web_pages       only with the web inside the answer (app/web_search.py): waits for the web      no model
+                    search that ``retrieve`` started beside the stores, and keeps its pages.
+                    Without it, nothing.
     write           the answer from the shown evidence, with citations. With a first writer of     one model call,
                     another provider set (answer_model.WritersInOrder), that one writes, and the   two when the
                     usual model writes when it cannot.                                             first failed
@@ -87,6 +90,8 @@ class ChatState(TypedDict, total=False):
     search_question: str        # the question that stands alone: what is searched and what is answered
     rewritten: bool
     also: dict                  # the searched question in the other language: {"question": .., "lang": "es" | "en"}
+    in_scope: bool              # with the web inside the answer: what the rewriting step said of the scope, when it said
+    web: dict                   # the web search's outcome: {"results": the pages kept, "note": what ran}: its text in no log
     evidence: dict              # what POST /api/ask returns for search_question
     read: list                  # what the model is given of each shown passage, in their order: in no response
     error: str                  # set when no store answered
@@ -107,6 +112,7 @@ class Asked(TypedDict, total=False):
     question: str
     search_question: str
     also: dict
+    in_scope: bool
 
 
 class Found(TypedDict, total=False):
@@ -114,12 +120,14 @@ class Found(TypedDict, total=False):
     search_question: str
     evidence: dict
     read: list
+    web: dict
 
 
 class Written(TypedDict, total=False):
     """All that ``check`` is given."""
     evidence: dict
     read: list
+    web: dict
     draft: dict
 
 
@@ -128,6 +136,7 @@ class Checked(TypedDict, total=False):
     search_question: str
     evidence: dict
     read: list
+    web: dict
     answer: dict
     quoted: list
 
@@ -150,6 +159,9 @@ class Deps:
     # Who writes a structured answer (answer_format.Writer). None: ``model`` does, as it does everything else.
     # With a first writer of another provider set, the route gives answer_model.WritersInOrder.
     writer: Any = None
+    # This question's web search (web_search.Question), with the web inside the answer; None without it.
+    # ``retrieve`` starts it, ``web_pages`` waits for it.
+    web: Any = None
 
 
 def _somebody_waits(deps: Deps) -> bool:
@@ -331,8 +343,9 @@ def card_lines(issue: dict, lang: str = "en") -> list:
     return lines
 
 
-def sources_of(evidence: dict, read: Optional[list] = None) -> list:
-    """The shown cards and passages, in the order the model is given them. A passage with
+def sources_of(evidence: dict, read: Optional[list] = None, web: Optional[dict] = None) -> list:
+    """The shown cards and passages, in the order the model is given them, and after them the web pages kept
+    for the question (``web``: the web search's outcome, when there was one). A passage with
     no text (a figure only) is not a source. A card's lines are in the language of the question the
     evidence was found for, the same in ``write`` and in ``check``. ``read`` is what the model is given of each
     passage when that is more than a response shows (ask_service.gather); without it, what is shown."""
@@ -350,6 +363,9 @@ def sources_of(evidence: dict, read: Optional[list] = None) -> list:
             given = read[index] if read and index < len(read) and (read[index] or "").strip() else passage["text"]
             sources.append({"kind": "passage", "index": index, "text": given,
                             "title": f"{passage.get('doc_id')}, page {passage.get('page')}"})
+    for index, page in enumerate((web or {}).get("results") or []):
+        sources.append({"kind": "web", "index": index, "text": page["text"], "title": page["title"],
+                        "host": page["host"], "url": page["url"], "tier": page.get("tier")})
     return sources
 
 
@@ -472,6 +488,8 @@ def contextualize(state: FollowUp, runtime: Runtime[Deps]) -> dict:
     else:
         searched = rewritten
     out = {"search_question": searched, "rewritten": searched != question, "calls": calls}
+    if isinstance(getattr(reply, "in_scope", None), bool):      # asked only with the web inside the answer
+        out["in_scope"] = reply.in_scope
     also = _second_text(getattr(reply, "also", None), searched)
     if also:
         out["also"] = also
@@ -491,6 +509,8 @@ def _second_text(also: Any, searched: str) -> Optional[dict]:
 
 def retrieve(state: Asked, runtime: Runtime[Deps]) -> dict:
     question = state.get("search_question") or state["question"]
+    if runtime.context.web is not None:         # the web search runs beside the stores, in a thread of its own
+        runtime.context.web.start(question, (state.get("also") or {}).get("question"), state.get("in_scope"))
     try:
         found = runtime.context.retrieve(question, state.get("also"))
         evidence, read = found if isinstance(found, tuple) else (found, [])
@@ -499,9 +519,18 @@ def retrieve(state: Asked, runtime: Runtime[Deps]) -> dict:
         return {"search_question": question, "error": "stores_unavailable"}
 
 
+def web_pages(state: Asked, runtime: Runtime[Deps]) -> dict:
+    """The web search's outcome, waited for after the evidence was found: at most the search's own timeout
+    (web_search.Question.wait). Without the web inside the answer this step does nothing."""
+    deps = runtime.context
+    if deps.web is None:
+        return {}
+    return {"web": deps.web.wait(deps.gone)}
+
+
 def write(state: Found, runtime: Runtime[Deps]) -> dict:
     deps = runtime.context
-    sources = sources_of(state["evidence"], state.get("read"))
+    sources = sources_of(state["evidence"], state.get("read"), state.get("web"))
     if not sources:
         return {"draft": {"state": "no_evidence"}}
     if not deps.model.configured:
@@ -526,7 +555,7 @@ def check(state: Written) -> dict:
     draft = state["draft"]
     if draft["state"] != "ok":
         return {"answer": {"state": draft["state"]}}
-    sources = sources_of(state["evidence"], state.get("read"))
+    sources = sources_of(state["evidence"], state.get("read"), state.get("web"))
     if "data" in draft:                 # a structured answer: every quote is looked for in its source
         quoted: list = []
         answer = answer_format.check(draft["data"], sources, draft.get("question") or "", draft.get("lang") or "en", quoted)
@@ -577,7 +606,7 @@ def verify(state: Checked, runtime: Runtime[Deps]) -> dict:
     if not deps.take():
         return not_read("daily_cap")
     quoted = state.get("quoted") or []
-    claimed = answer_format.claims(answer, quoted, sources_of(state["evidence"], state.get("read")))
+    claimed = answer_format.claims(answer, quoted, sources_of(state["evidence"], state.get("read"), state.get("web")))
     reply = deps.model.verify(state.get("search_question") or "", claimed)
     calls = [_call("verify", reply)]
     if reply.state != "ok":
@@ -655,8 +684,8 @@ def cited_sentences(blocks: list, sources: list, markers: tuple = ()) -> tuple[l
 
 
 # --------------------------------------------------------------------------- the graph
-def _after_retrieve(state: ChatState) -> Literal["write", "__end__"]:
-    return END if state.get("error") else "write"
+def _after_retrieve(state: ChatState) -> Literal["web_pages", "__end__"]:
+    return END if state.get("error") else "web_pages"
 
 
 def _after_check(state: ChatState) -> Literal["verify", "__end__"]:
@@ -669,12 +698,14 @@ def build():
     graph = StateGraph(ChatState, context_schema=Deps)
     graph.add_node("contextualize", contextualize)
     graph.add_node("retrieve", retrieve)
+    graph.add_node("web_pages", web_pages)
     graph.add_node("write", write)
     graph.add_node("check", check)
     graph.add_node("verify", verify)
     graph.add_edge(START, "contextualize")              # every question, a conversation's first one too
     graph.add_edge("contextualize", "retrieve")
     graph.add_conditional_edges("retrieve", _after_retrieve)
+    graph.add_edge("web_pages", "write")
     graph.add_edge("write", "check")
     graph.add_conditional_edges("check", _after_check)
     graph.add_edge("verify", END)

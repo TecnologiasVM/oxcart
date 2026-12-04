@@ -1,4 +1,4 @@
-"""The web step (ASK_WEB): the ticket, how many searches, the results kept, the web call, its check and its
+"""The web step, the web box of the version before (WEB_BOX): the ticket, how many searches, the results kept, the web call, its check and its
 route. A fake search service and a fake model: no network, no key. Every text here is made up."""
 
 import base64
@@ -87,6 +87,7 @@ OUT = Reply(state="ok", blocks=[{"text": answer_model.OUT_OF_SCOPE, "citations":
 @pytest.fixture
 def web_on(monkeypatch):
     monkeypatch.setattr(settings, "ASK_WEB", True)
+    monkeypatch.setattr(settings, "WEB_BOX", True)                  # the box, not the web inside the answer
     monkeypatch.setattr(settings, "TAVILY_API_KEY", "made-up-key")
 
 
@@ -760,6 +761,8 @@ def test_a_later_turn_can_carry_an_earlier_answer_and_nothing_else(web_client, m
 def test_the_app_holds_the_web_step_only_with_the_setting_on(make_client, monkeypatch):
     assert main.create_app(public=True).state.web is None
     monkeypatch.setattr(settings, "ASK_WEB", True)
+    assert main.create_app(public=True).state.web is None          # the web is on: the box is its own setting
+    monkeypatch.setattr(settings, "WEB_BOX", True)
     assert isinstance(main.create_app(public=True).state.web, web_step.WebStep)
 
 

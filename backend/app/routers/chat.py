@@ -3,7 +3,13 @@
     POST /api/chat    one question, and the earlier turns of its conversation when it is a
                       follow-up -> the evidence, then a short answer that cites it
 
-With ASK_WEB on, a second route (``web_router``, mounted only then; app/web_step.py):
+With the web inside the answer (settings.WEB_IN_ANSWER; app/web_search.py) a question is also searched on the
+web, once, beside the stores; the pages kept are sources of the answer, and the answer line says what ran
+(``answer.web_search``: which search, how many pages were returned and read, how many were dropped and why,
+or why there was no page). It holds counts and words of a fixed list: no query, no page, no host.
+
+With WEB_BOX on instead, the web box of the version before: a second route (``web_router``, mounted only then;
+app/web_step.py):
 
     POST /api/chat/web    the question as it was searched, the answer's text and the ticket the chat
                           reply's answer carried -> a short part written from a web search
@@ -59,7 +65,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from app import answer_graph, answer_model, ask_service, settings, web_step
+from app import answer_graph, answer_model, ask_service, settings, web_search, web_step
 from app.routers.ask import MESSAGES, ApiError, access
 
 log = logging.getLogger("oxcart.ask")
@@ -128,6 +134,8 @@ def _the_answer(out: "queue.Queue", seen: dict, deadline: float) -> dict:
     try:
         for node, change in _results(out, deadline):
             seen["calls"] += change.get("calls", [])
+            if change.get("web"):               # the web search's outcome: its note goes with the answer
+                seen["web"] = change["web"]
             if change.get("answer"):
                 answer = change["answer"]
     except Exception as exc:                # the evidence was sent: the answer says it failed
@@ -147,7 +155,10 @@ def answer_wait_seconds() -> float:
         calls = settings.PREMIUM_TIMEOUT_SECONDS + settings.ANSWER_SECOND_TIMEOUT_SECONDS
     if settings.STRUCTURED and settings.ANSWER_VERIFY:
         calls += settings.ANSWER_VERIFY_TIMEOUT_SECONDS
-    return calls * (answer_model.MAX_RETRIES + 1) + ANSWER_WAIT_MARGIN_SECONDS
+    waited = calls * (answer_model.MAX_RETRIES + 1) + ANSWER_WAIT_MARGIN_SECONDS
+    if settings.WEB_IN_ANSWER:      # the web search is waited for before the writer is called, at most this long
+        waited += settings.WEB_SEARCH_TIMEOUT_SECONDS + web_search.WAIT_MARGIN_SECONDS
+    return waited
 
 
 ANSWER_WAIT_MARGIN_SECONDS = 5.0
@@ -181,9 +192,11 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
     state = request.app.state
     first = getattr(state, "answer_first", None)        # a first writer of another provider: only when it is set
     writer = answer_model.WritersInOrder(first, state.answer_model, state.premium_allowance.take) if first is not None else None
+    searching = getattr(state, "web_search", None)      # the web inside the answer: only when it is on
     deps = answer_graph.Deps(retrieve=lambda q, also=None: ask_service.gather(q, state.ask, also),
                              model=state.answer_model, take=state.answer_allowance.take,
-                             evidence_sent=threading.Event(), writer=writer)
+                             evidence_sent=threading.Event(), writer=writer,
+                             web=searching.question() if searching is not None else None)
     asked = {"question": question,
              "thread": [{"question": " ".join(t.question.split()), "answer": t.answer} for t in payload.thread]}
     out: "queue.Queue" = queue.Queue()
@@ -211,7 +224,10 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
             deps.evidence_sent.set()
             answer = await run_in_threadpool(_the_answer, out, seen, time.monotonic() + answer_wait_seconds())
             calls = [{k: c[k] for k in CALL_FIELDS if k in c} for c in seen["calls"]]
-            web = getattr(state, "web", None)               # set only with ASK_WEB on
+            searched = (seen.get("web") or {}).get("note") if searching is not None else None
+            if searching is not None:                       # what the web search did, or why no page was read
+                answer = {**answer, "web_search": searched or web_search.no_web("not_waited_for")["note"]}
+            web = getattr(state, "web", None)               # the web box of the version before: only with WEB_BOX on
             # no ticket when a store did not answer: that our sources do not cover the question is not known then
             answered_by_both = "unavailable" not in (evidence["mode"]["catalogue"], evidence["mode"]["literature"])
             ticket = None
@@ -228,7 +244,8 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
                                  "mode": evidence["mode"], "issues": len(evidence["issues"]),
                                  "passages": len(evidence["passages"]), "timings": evidence["timings"],
                                  "answer": answer["state"], "counts": answer.get("counts"),
-                                 "model_calls": calls, **({"web_ticket": bool(ticket)} if web is not None else {})}))
+                                 "model_calls": calls, **({"web_ticket": bool(ticket)} if web is not None else {}),
+                                 **({"web_search": answer["web_search"]} if searching is not None else {})}))
         finally:
             if not answered:
                 deps.gone.set()             # closed before the answer line was sent: nobody waits for it
@@ -236,7 +253,7 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
     return StreamingResponse(lines(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"})
 
 
-# --------------------------------------------------------------------------- the web step (ASK_WEB)
+# --------------------------------------------------------------------------- the web step (WEB_BOX)
 class WebRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: str = Field(..., min_length=1, max_length=settings.ASK_MAX_QUESTION_CHARS)   # as it was searched

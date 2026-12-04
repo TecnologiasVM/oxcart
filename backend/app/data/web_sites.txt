@@ -1,0 +1,50 @@
+# The sites the web inside the answer knows, by tier (app/web_search.py). A person edits this file.
+#
+#   tier  site  [any-ending]
+#
+# tier        what the pages of the site are for this field
+#   specialist  a philatelic society, or the postal operator itself
+#   listing     a stamp catalogue's listing, or a general reference
+#   market      a marketplace or a price guide: its pages are NOT read (and the site is named to the
+#               search service as one to leave out)
+#   excluded    video and social sites, and the search service's own site: never read (named the same way)
+#
+# site        a domain, without "www.": the site and every name under it (wikipedia.org is also
+#             es.wikipedia.org).
+# any-ending  the site's first name counts under any ending and inside any host: "ebay.com any-ending" is
+#             also ebay.es and m.ebay.co.uk. Only for a name no other site would carry.
+#
+# A page of a site that is not here is read, and shown without a tier. The tier goes with the page: the
+# writer is told it, and the reader sees it beside the source.
+#
+# Every site here was opened on 2026-12-04 (scripts/check_web_sites.py asks each one again). After an edit,
+# run that script and the backend's tests: a line that cannot be read stops the backend from starting.
+
+specialist  socorico.org
+specialist  correos.go.cr
+
+listing     colnect.com
+listing     stampworld.com
+listing     stampdata.com
+listing     freestampcatalogue.com
+listing     wnsstamps.post
+listing     wikipedia.org
+
+market      ebay.com         any-ending
+market      worthpoint.com   any-ending
+market      delcampe.net     any-ending
+market      hipstamp.com     any-ending
+market      etsy.com         any-ending
+market      amazon.com       any-ending
+market      mercadolibre.com any-ending
+market      catawiki.com     any-ending
+
+excluded    youtube.com      any-ending
+excluded    youtu.be
+excluded    facebook.com     any-ending
+excluded    instagram.com    any-ending
+excluded    tiktok.com       any-ending
+excluded    pinterest.com    any-ending
+excluded    x.com
+excluded    twitter.com      any-ending
+excluded    tavily.com       any-ending
