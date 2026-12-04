@@ -27,7 +27,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The run the page's results are read from: one published file of `python -m eval.chat_arm table --publish`.
-const RUN = "answers_v12-first.json";
+const RUN = "answers_v12-full.json";
 // The same questions asked the same day with the code as it was before the literature was searched in both
 // languages (main at 1dc9c10): one text, one search.
 const BEFORE = "answers_v11-before.json";
