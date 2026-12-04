@@ -1,4 +1,5 @@
-"""The web step (ASK_WEB): one web search for a question our sources do not cover, or cover only in part,
+"""The web box of the version before (WEB_BOX, with ASK_WEB; kept one release: the web is now inside the
+answer, app/web_search.py): one web search for a question our sources do not cover, or cover only in part,
 and a short part written from the pages it returned.
 
     POST /api/chat     an answer "not_covered", or "ok" with covers "part", and a search allowed

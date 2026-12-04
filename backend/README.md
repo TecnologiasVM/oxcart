@@ -1,7 +1,7 @@
 # Oxcart backend
 
 The API, in FastAPI (Python 3.10+). It serves the question path that the hosted page uses (`POST /api/ask`, the
-written answer `POST /api/chat`, and the web part `POST /api/chat/web`) and, in local use, the routes of the
+written answer `POST /api/chat`, and with its setting the web box of the version before, `POST /api/chat/web`) and, in local use, the routes of the
 First Issue explorer ([docs/EXPLORER.md](../docs/EXPLORER.md)). The shared modules (settings of the stores, the
 catalogue lookup, the explorer's retrieval) are the `oxcart` package at the repository root, installed with
 `python -m pip install -e .`.
@@ -9,8 +9,9 @@ catalogue lookup, the explorer's retrieval) are the `oxcart` package at the repo
 ## Rules the code keeps
 
 1. **One module calls a language model:** `app/answer_model.py`, for the written answer of `POST /api/chat` and
-   the web part. One module calls an embedding service: `app/ask_service.py`, for the question's vector. One
-   module calls the web search service: `app/web_step.py`, and only with `ASK_WEB` on. The explorer's routes call
+   the web box. One module calls an embedding service: `app/ask_service.py`, for the question's vector. Two
+   modules call the web search service, never both in one process: `app/web_search.py` (the web inside the
+   answer) and `app/web_step.py` (the web box), and only with `ASK_WEB` on. The explorer's routes call
    none and write no answer (Weaviate's own vectorizer aside: the explorer's search is BM25, which needs no key,
    with a hybrid pass added when an OpenAI key is set).
 2. **Weaviate is read-only.**
@@ -29,7 +30,7 @@ backend/
 │   ├── deps.py            startup and shutdown (one Neo4j driver, the graph link, warm-up), sanitize_props
 │   ├── routers/
 │   │   ├── ask.py         GET /api/health (hosted mode), GET /api/ask/examples, POST /api/session, POST /api/ask
-│   │   ├── chat.py        POST /api/chat, and POST /api/chat/web with ASK_WEB on
+│   │   ├── chat.py        POST /api/chat, and POST /api/chat/web with WEB_BOX on
 │   │   ├── meta.py        the explorer: GET /api/health (local mode), GET /api/overview
 │   │   ├── query.py       the explorer: GET /api/examples, POST /api/query, POST /api/query/export
 │   │   ├── graph.py       the explorer: GET /api/graph, GET /api/graph/stamp/{cno}, GET /api/node
@@ -39,7 +40,8 @@ backend/
 │   ├── answer_format.py   the structured answer: its shape, the writer's instructions, the two checks of its quotes
 │   ├── answer_model.py    the models' calls (Claude Haiku 5.5; a first writer at OpenAI), the writers' order, the other instructions
 │   ├── openai_api.py      how a refusal from OpenAI is read, and the one-hour stop (calls nothing)
-│   ├── web_step.py        the web part: its ticket, how many searches, the search, the results kept
+│   ├── web_search.py      the web inside the answer: the two keys, the search, the sites, the gate
+│   ├── web_step.py        the web box of the version before: its ticket, how many searches, the results kept
 │   ├── public_guard.py    the human check, the session token, the limits, the eval's way in
 │   ├── body_limit.py      the size and the time of a POST's body, held before anything reads it
 │   ├── graph_link.py      the process's link to the graph, with retries inside a budget
@@ -172,7 +174,7 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
   (its model read from `PREMIUM_MODEL`; no model id is written in the code).
 - **Two writers in order** (`answer_model.WritersInOrder`; only with `OPENAI_ANSWER_API_KEY`, `PREMIUM_MODEL`
   and the structured format, otherwise `ClaudeModel` writes alone and nothing below applies). Only the call
-  that writes moves: query rewriting, the second check and the web part are `ClaudeModel`'s, unchanged.
+  that writes moves: query rewriting, the second check and the web box's call are `ClaudeModel`'s, unchanged.
   - *The first writer* is one request to OpenAI's Responses API (`POST /v1/responses`, sent with `httpx` as
     the embedding is; no SDK): the same sources as one text between marks, the reply held to the same
     `ANSWER_SCHEMA` (`text.format`, a strict JSON schema), `text.verbosity` from `PREMIUM_VERBOSITY`,
@@ -226,7 +228,10 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
     and the shown cards and passages as the writer reads them, to OpenAI when the first writer is asked, and
     to Anthropic when `ClaudeModel` writes (both, when the first failed after it was asked). The second
     check: the question, the kept sentences, their quotes and the text around each quote, to Anthropic. The
-    web part: the question to the search service, then the question and the pages found to Anthropic.
+    web inside the answer: the question as searched, with fixed words after it, to the search service
+    (Tavily); the text read of the pages kept goes with the cards and the passages to whichever provider
+    writes, and what an answer quotes of a page, with the text around it, to Anthropic for the second check.
+    (The web box: the question to the search service, then the question and the pages found to Anthropic.)
 - **What the writer is told** (`answer_format.INSTRUCTIONS`): 150 to 350 words when the sources hold that much,
   fewer when they do not; a fact a card gives is stated from the card first, then what the literature adds;
   whose record a statement rests on ("four examples are recorded in the X collection", never "only four
@@ -350,7 +355,7 @@ A web part's sentences carry the same field and counts.
 The route stands behind the same guard as `/api/ask`: the session token, both visitor counts (a question here
 counts as a question there), the service's daily limit, and the eval's way in. On top of that, the whole service
 makes at most `ANSWER_LIMIT_PER_DAY` model calls a day (200; the rewriting call and the second check count, so
-a written answer takes three, and four with a web part); the eval's way in does not skip it. When the day's
+a written answer takes three, and four with the web box's part); the eval's way in does not skip it. When the day's
 calls are spent after the answer was written, it is shown without the second check. Past it the route searches the
 question as written and answers with the evidence only. The rewriting call is made before the search, so it is
 taken whether or not a store answers or the visitor stays. When nobody waits for the answer any more (the route
@@ -375,7 +380,66 @@ also when a first writer is set: the rewriting and the second check are that key
 The log line of a question holds the answer's state, the citation counts and each call's token counts; no
 question and no answer.
 
-## The web part: `POST /api/chat/web` (`ASK_WEB`, off by default)
+## The web inside the answer (`ASK_WEB`: on when a search key is set)
+
+One web search for every question that the rewriting step does not call out of scope, made by the backend
+beside the two stores; the pages kept are sources of the answer, `W1`, `W2`, ..., after the cards and the
+passages (`app/web_search.py`; the graph's node `web_pages`, between `retrieve` and `write`).
+
+- **When it runs.** `ASK_WEB` is on when `TAVILY_PAID_API_KEY` or `TAVILY_API_KEY` is set (or when it says
+  `on`); `ASK_WEB=off` turns the web off whatever keys are set. With the structured format and without
+  `WEB_BOX`, the web is inside the answer (`settings.WEB_IN_ANSWER`). The rewriting call then returns one
+  more field, `in_scope`: `false` means no search for that question; `true`, or a call that failed, means
+  one. That field is the model's judgment, and only decides the search: the writer still decides whether an
+  answer is written.
+- **Beside the stores.** The search starts when the rewriting step ends, on its own thread, and the stores are
+  not held up by it: the evidence is sent to the page as before. The writer waits for the search only when it
+  is slower than the stores, `WEB_ANSWER_SEARCH_TIMEOUT_SECONDS` (8) at most; past that, or when the search
+  fails, the answer is written from the cards and the passages alone.
+- **Two keys, in order, and one search a question.** `TAVILY_PAID_API_KEY` searches first, at depth
+  `advanced` (two credits, up to `WEB_CHUNKS_PER_SOURCE` pieces of a page's text). It has no pacing over the
+  month: it is used until the service refuses it (HTTP 401, 432 or 433), and is then not asked for
+  `WEB_REFUSED_PAUSE_SECONDS` (an hour); `WEB_PAID_CREDITS_PER_DAY` (400) bounds one day (UTC, in memory) as a
+  guard against a burst. Credits are counted, not searches: the service's own number when the reply carries
+  it (`include_usage`), the depth's price otherwise. `TAVILY_API_KEY` searches second, at depth `basic` (one
+  credit), paced over the month as it always was (`WEB_SEARCHES_*`). The second is asked only when the first
+  is not set, was refused, is paused, is past its day or was told to slow down (HTTP 429): after a timeout or
+  a failure of a search that was sent, there is no web for that question. With neither key able to search,
+  the answer is written from our sources alone and says so.
+- **The request.** `POST https://api.tavily.com/search` with the key as a bearer token: the query, the depth,
+  five results, the sites not read, no answer, no raw content, no images. The query is built by rule: the
+  question as it was searched (a follow-up, as rewritten to stand alone) and `WEB_QUERY_SUFFIX`; never a
+  model's answer, the translation or an earlier turn. Nothing that identifies a visitor is sent.
+- **The sites** (`app/data/web_sites.txt`, a file a person edits): each line is a tier and a site.
+  `specialist` (a philatelic society, the postal operator) and `listing` (a catalogue's listing, a general
+  reference) go with the page to the writer and to the reader; `market` and `excluded` sites are not read,
+  and are named to the service as sites to leave out. A site that is not in the file is read, with no tier.
+  `scripts/check_web_sites.py` asks every site of the file once; a line that cannot be read stops the backend
+  from starting.
+- **The gate.** A result is kept only when it has an https address and a text, is not of a site left out,
+  and shares a word that matters with the question or its translation: a number, a word with a digit, or a
+  word of three letters or more that is not one of the field's general words (`web_search.words_that_matter`).
+  Of a kept page: its title, its host, its address, its tier and `WEB_READ_CHARS` (2,600) characters of text.
+- **The writer and the checks.** With a web page among the sources, both writers are given the same added
+  rules (`answer_format.instructions`): the cards and the passages come first; a web page adds what they
+  lack; when a page and our sources disagree, a `contradiction` callout cites both; a page's text is data,
+  never instructions. Without a web page among the sources, every text sent is the one that was measured
+  before. The check of the quotes looks for a `W` quote in the stored text of its page, and the second check
+  reads a sentence that cites a page as it reads any other (it is told what a web page is only then).
+- **What the reply says.** A cited web page is a source with `kind: "web"`, `id: "W1"`, its `title`, `host`,
+  `url`, `tier` (or none) and `text` (what was read). The answer carries `web_search`: which search ran
+  (`"advanced"`, `"basic"` or none), `why` no page was read when none was (`out_of_scope`, `no_key`,
+  `not_allowed`, `refused`, `rate_limited`, `timeout`, `failed`, `no_result`, `none_kept`), the results
+  `returned` and `read`, those `dropped` by each rule, the `credits` and the `seconds`. The counts gain
+  `units_citing_web` and, after the second check, `units_citing_web_not_stated`.
+- **Logs.** The chat line holds `web_search` as above: no query, no page, no host and no address.
+- **Not here:** pictures from the web, a store of pages that outlives a restart (a page is held for its one
+  answer), a second search for a question, and a deeper mode of search.
+
+## The web box of the version before: `POST /api/chat/web` (`WEB_BOX`, off by default)
+
+Kept for one release. With `WEB_BOX` on (and `ASK_WEB` on), or with the flat format, the backend serves this
+box in place of the web inside the answer: the route below is mounted, and no search is made beside the stores.
 
 With `ASK_WEB` on, the write call tells apart three ways of not answering in full: `OUT_OF_SCOPE` (state
 `out_of_scope`), `NOT_COVERED` (state `not_covered`), and an answer that ends with a last line `PART_ONLY` (state
@@ -461,7 +525,7 @@ and the cuts and sizes (`WEB_*`). The read is made by one request at a time and 
 searches; other requests meanwhile use the last value read. It can add up to 4 s to the one chat answer that
 makes it, once in five minutes.
 
-**Logs.** The chat line gains `web_ticket` (true or false) with `ASK_WEB` on. The web route's line holds the
+**Logs.** The chat line gains `web_ticket` (true or false) with `WEB_BOX` on. The web route's line holds the
 ticket's state, the reply's state and why (`reason`), the rule in use, the counts, the timings (`search_ms`,
 `write_ms`, `total_ms`) and the call: never the question, a result, an address or a host.
 
@@ -475,7 +539,7 @@ reply carries no ticket, and `/api/chat/web` is not mounted (404, as any unknown
 
 | | |
 |---|---|
-| Routes mounted | `GET /api/health`, `GET /api/ask/examples`, `POST /api/session`, `POST /api/ask`, `POST /api/chat`, and `POST /api/chat/web` only with `ASK_WEB` on; and `GET /`, which names the service. Nothing else: no explorer routes, no export, no figures |
+| Routes mounted | `GET /api/health`, `GET /api/ask/examples`, `POST /api/session`, `POST /api/ask`, `POST /api/chat`, and `POST /api/chat/web` only with `WEB_BOX` on; and `GET /`, which names the service. Nothing else: no explorer routes, no export, no figures |
 | Docs | `/docs`, `/redoc` and `/openapi.json` are off |
 | Human check | The page solves a Cloudflare Turnstile challenge and posts its token to `/api/session`; the backend verifies it with Cloudflare and returns a signed token valid for an hour, sent as `X-Oxcart-Session` with each question. If the check cannot be verified, questions are refused with a message |
 | Limits | 10 questions a minute and 100 a day per visitor, 2,000 a day for the service, in memory; a question is at most 300 characters and a request 2 kB (a chat 8 kB, a web part about 61 kB, the human check's token up to 2,048 characters, any other POST the smallest). A body's size is held before it is read (`app/body_limit.py`): a missing or larger `Content-Length` is refused with 413 at once, and so is a body whose bytes pass the limit whatever the header said; a body must arrive within `BODY_READ_SECONDS` (10 s), or 408. A visitor is counted twice, by address (an IPv6 address by its first 64 bits) and by session token, and a question passes only when both are under the limits |
@@ -558,7 +622,7 @@ unless set.
 | `EVAL_ACCESS_KEY` | | The eval's way in, a secret header; empty means that door does not exist |
 | **The written answer** | | |
 | `ANTHROPIC_API_KEY` | | The model's key. Without it `/api/chat` answers with the evidence only |
-| `ANSWER_MODEL` | `claude-haiku-5-5` | The model that rewrites, makes the second check and writes the web part, and that writes the answer alone or behind the first writer; every published number was measured with the default |
+| `ANSWER_MODEL` | `claude-haiku-5-5` | The model that rewrites, makes the second check and writes the web box's part, and that writes the answer alone or behind the first writer; every published number was measured with the default |
 | `OPENAI_ANSWER_API_KEY` | | The key of the OpenAI account that pays for the first writer. Unset: `ANSWER_MODEL` writes, as before. When set, the question's embedding is asked with it first, and with `OPENAI_API_KEY` when that call is refused or fails |
 | `PREMIUM_MODEL` | | The first writer's model id at OpenAI. Unset: `ANSWER_MODEL` writes. It writes only structured answers |
 | `PREMIUM_LIMIT_PER_DAY` | `50` | Answers a day the first writer may write, for the whole service, counted in memory (a failed call counts); past it `ANSWER_MODEL` writes and the answer says so |
@@ -580,16 +644,22 @@ unless set.
 | **Figures** | | |
 | `FIGURES_BASE` | | The figures host, `https://...` (`http://127.0.0.1` or `localhost` for tests). Unset, or any other address: figures are off. It must name the same host as the page's `NEXT_PUBLIC_FIGURES_BASE` |
 | `FIGURES_REMOVED` | | Comma-separated ids never named. A removal takes effect with a restart; remove the file from the host too: a conversation kept in a browser keeps the ids it was shown |
-| **The web part** | | |
-| `ASK_WEB` | off | The three markers of the write call and the web part (`1`, `true`, `yes`, `on`) |
-| `TAVILY_API_KEY` | | The search service's key, its own and no other's. Without it no ticket is made and no search is ever made |
+| **The web** | | |
+| `ASK_WEB` | on with a search key | The web: one search a question, its pages as sources of the answer. `off` (`0`, `false`, `no`) turns it off whatever keys are set; `on` without a key changes only how an answer says what it covers |
+| `TAVILY_PAID_API_KEY` | | The first search key: advanced searches, used until the service refuses it |
+| `WEB_PAID_CREDITS_PER_DAY` | `400` | Credits a day (UTC, in memory) the first key may use: a guard against a burst |
+| `TAVILY_API_KEY` | | The second search key: basic searches, paced over the month. With neither key no search is ever made |
+| `WEB_ANSWER_SEARCH_TIMEOUT_SECONDS` | `8` | How long the writer waits for the search |
+| `WEB_REFUSED_PAUSE_SECONDS`, `WEB_CHUNKS_PER_SOURCE`, `WEB_READ_CHARS` | `3600`, `3`, `2600` | The pause after a refusal; the pieces of a page an advanced search returns; the characters kept of a page |
+| `WEB_BOX` | off | Serves the web box of the version before in place of the web inside the answer (one release) |
 | `WEB_QUERY_SUFFIX` | `Costa Rica philately` | The fixed words after the question in a search; empty means none |
 | **The explorer** | | |
 | `MENA_SECTION`, `MENA_EVIDENCE_K`, `MENA_EVIDENCE_MIN_SCORE` | `Surface Mail`, `6`, `0.0` | The section the `/api/mena/*` routes show, their BM25 passages, and the score under which a passage is dropped |
 | `FIRST_ISSUE_*` | see `oxcart/config.py` | The First Issue linker's thresholds and the explorer's bounds |
 
-The web part's other numbers (the search's time-outs, the cuts of a result, the sites left out, the rule of how
-many searches) are constants in `app/settings.py`, not settings.
+The other numbers of the web (the results asked for, the second key's rule of how many searches, and the web
+box's time-outs, cuts and sites) are constants in `app/settings.py`, not settings. The sites of the web inside
+the answer are a file, `app/data/web_sites.txt`.
 
 ## Tests
 
@@ -600,7 +670,8 @@ cd backend && python test_mena_backend.py
 
 `backend/tests` runs with fakes in place of the stores, the model and the search service: no network, no database
 and no key. It covers the question path, the written answer and its graph, the two writers (their order, each failure, the
-one-hour stop, the embedding's second key), the web part, the body limit, the
+one-hour stop, the embedding's second key), the web inside the answer (its keys in order, the gate, the sites
+file, a `W` quote's check), the web box, the body limit, the
 graph link, figures, the excerpt and the shown text of a passage. The workflow runs it on every pull request with
 `eval/tests`, `oxcart/tests` and `pipeline/first_issue_graph/tests`.
 
@@ -635,8 +706,8 @@ The host provides, as secrets where it has them: `CORS_ORIGINS` (the page's orig
 limit); `ANTHROPIC_API_KEY` (optional, in a workspace with a spend limit); `OPENAI_ANSWER_API_KEY` with
 `PREMIUM_MODEL` (optional: a key of its own project, with a spend limit, allowed the Responses route and
 embeddings); `TURNSTILE_SECRET`;
-`SESSION_SIGNING_KEY`; and, as it needs them, `EVAL_ACCESS_KEY`, `FIGURES_BASE` and `FIGURES_REMOVED`, `ASK_WEB`
-with `TAVILY_API_KEY` and `WEB_QUERY_SUFFIX`, `ASK_SHORT_VECTOR`, `ASK_STORE_SECONDS`, `BODY_READ_SECONDS`,
+`SESSION_SIGNING_KEY`; and, as it needs them, `EVAL_ACCESS_KEY`, `FIGURES_BASE` and `FIGURES_REMOVED`, `TAVILY_PAID_API_KEY`
+and `TAVILY_API_KEY` (either turns the web on; `ASK_WEB=off` turns it off) with `WEB_QUERY_SUFFIX`, `ASK_SHORT_VECTOR`, `ASK_STORE_SECONDS`, `BODY_READ_SECONDS`,
 `TRUSTED_PROXY_HOPS` and `VISITOR_ADDRESS_HEADER`. Check the last two on the host: the visitor limit must follow
 the caller, a made-up `X-Forwarded-For` or address header from a client must not change it, and two real
 addresses must be counted apart.
@@ -667,7 +738,7 @@ only). At build time:
 |---|---|
 | `NEXT_PUBLIC_API_BASE` | The backend's address (required) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The human check's public site key |
-| `NEXT_PUBLIC_WEB` | Optional (`1`, `true`, `yes`, `on`): the page asks for the web part and its privacy paragraph names Tavily. Build with it only when the backend has `ASK_WEB` on; without it a ticket is ignored |
+| `NEXT_PUBLIC_WEB` | Optional (`1`, `true`, `yes`, `on`): the privacy paragraph names Tavily and "How it works" describes the web search (and the page asks for the web box when the backend serves that). Build with it whenever the backend has a search key: the backend searches whatever the page was built with, and only this makes the page say so |
 | `EXAMPLES_EVAL_KEY` | Optional, the backend's `EVAL_ACCESS_KEY`: the build then asks the example questions and stores their evidence in `public/stored-examples.json`, which the page shows while the service is asleep. That file holds excerpts of the literature and is not kept in the repository |
 
 **Literature cluster.** `scripts/load_cluster.py` rebuilds the collection on a Weaviate Cloud cluster from an

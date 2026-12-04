@@ -156,7 +156,9 @@ when it cannot (no key, no credit, a limit, an error, a late or
 unfit reply, or its answers for the day written), Claude Haiku 5.5 writes the same answer from the same
 sources. With every sentence, list item and table row the writer types the words of the card or passage it
 rests on, and a sentence is shown only if those words are found there and, read once more by Claude Haiku
-5.5, state it. A passage is shown in its own language; nothing is translated. The steps are a LangGraph
+5.5, state it. With a search key on the backend, one web search runs beside the stores for a question in
+scope, and the pages it keeps are sources of the same answer, cited and checked the same way and marked as
+web pages: read by AI, not checked by a person. A passage is shown in its own language; nothing is translated. The steps are a LangGraph
 graph in a FastAPI backend in Python; the page is Next.js and React in TypeScript.
 
 ```mermaid
@@ -168,11 +170,11 @@ flowchart TD
     C["Catalogue<br/>a graph, 819 issues, by the question's vector<br/><i>Neo4j</i>"] --> E
     L["Literature<br/>41,126 passages, one search per language (multi-query retrieval):<br/>the question's five kept, up to two of the other language added,<br/>ordered by reciprocal rank fusion (RRF)<br/><i>Weaviate</i>"] --> E
     E(["Evidence<br/>up to 3 cards and 7 passages, shown first"]) --> W
-    W["3 · Written with quotes<br/>a summary and sections, told to use only the evidence;<br/>each sentence with the words of its source<br/><i>an OpenAI model first, Claude Haiku 5.5 behind it; one reply shape</i>"] --> K
-    K["4 · Checked twice<br/>a quote must be in its source,<br/>and must state its sentence<br/><i>no model, then Claude Haiku 5.5</i>"] --> A
-    A(["Answer<br/>only sentences their quotes state"]) -.-> X
-    X["5 · Searched on the web<br/>only when the sources cover part of a question, or none of it<br/><i>Tavily, then Claude Haiku 5.5</i>"] -.-> B
-    B(["From the web<br/>a block of its own, not from the catalogue or the literature"])
+    R -.-> X
+    X["3 · Searched on the web<br/>one search beside the two stores, for a question in scope;<br/>its pages are sources W1, W2…, after the cards and the passages<br/><i>Tavily</i>"] -.-> W
+    W["4 · Written with quotes<br/>a summary and sections, told to use only the evidence;<br/>each sentence with the words of its source<br/><i>an OpenAI model first, Claude Haiku 5.5 behind it; one reply shape</i>"] --> K
+    K["5 · Checked twice<br/>a quote must be in its source,<br/>and must state its sentence<br/><i>no model, then Claude Haiku 5.5</i>"] --> A
+    A(["Answer<br/>only sentences their quotes state"])
     style X stroke-dasharray: 5 5
 ```
 
@@ -298,7 +300,7 @@ no answer.
     names what to give (every fact of the evidence that bears on the question, the fact asked first, a list
     or a table where the sources enumerate) and not a number of words to reach. It is allowed 60 seconds,
     and the evidence is on the page while it writes. Only the writing call was given to
-    it; query rewriting, the second check and the web part stay on Claude Haiku 5.5. The first writer has its own key, its own count of
+    it; query rewriting and the second check stay on Claude Haiku 5.5. The first writer has its own key, its own count of
     answers a day (`PREMIUM_LIMIT_PER_DAY`, 50) and one try: on any failure Claude Haiku 5.5 writes that
     answer, and after "no credit" or a refused key the first is not called for an hour. If both fail the page
     shows the evidence alone. "How it was made" names the model that wrote each answer and, when it was the
@@ -312,8 +314,9 @@ no answer.
     up to 3,500 characters of the first three and 1,200 of the others) to OpenAI when the first writer
     writes, and to Anthropic when Claude Haiku 5.5 does; when the first fails after it was asked, both
     received them. The second check sends the question, the kept sentences and their quotes, each with about
-    400 characters of its source around it, to Anthropic. The web part, when it is on, sends the question to
-    Tavily and then the question and the pages found to Anthropic. The call to OpenAI that writes asks that
+    400 characters of its source around it, to Anthropic. With the web on, the question as it was searched goes to
+    Tavily; the text read of the pages kept goes with the cards and the passages to the provider that
+    writes, and what an answer quotes of a page to Anthropic for the second check. The call to OpenAI that writes asks that
     the reply not be stored (`store: false`).
   - *Why a graph:* each step is given only the part of the state it declares. The earlier turns of a conversation
     come from the browser, so they are a visitor's text, and `contextualize` is the only step that receives them;
@@ -326,26 +329,34 @@ no answer.
   - *What it does not do:* no step grades the evidence, none retrieves a second time, and there is no scope
     router; a rule in the model's instructions stands in for the last. What was measured for them is under
     [Future work](#future-work).
-- **A web part, on at the hosted demo and off by default in the code** (`POST /api/chat/web`,
-  `backend/app/web_step.py`). When the catalogue and the literature do not cover an in-scope question, or answer
-  part of it, the page can add a short part written from one web search, in a marked block of its own under the
-  answer, with the pages it cites.
-  - *How it is asked:* the write call says which of three things happened (outside the scope, not covered,
-    part only). The answer from our sources comes first; the page then asks for the web part in a request of
-    its own, with a ticket the backend signed. Making that ticket can hold the answer back by one read of the
-    search service's usage (its timeout is 4 s), at most once in five minutes, and only for an answer that
-    asks for the web.
-  - *Scope, and what a search holds:* the writer is told to mark a question outside the scope, which then gets
-    no answer and no ticket. The mark is the model's judgment: in the published run one question outside the
-    scope got a part answer, and with it a ticket ([EVALUATION.md](EVALUATION.md#as-served-two-runs-of-the-whole-set-with-the-web-setting-on)).
-    The search query is the question as it was searched (for a follow-up, as the rewrite step wrote it) and
-    fixed words: nothing of an answer a model wrote is in it, and nothing a model writes becomes a link.
-  - *Two settings turn it on:* `ASK_WEB` on the backend (with a search key) and `NEXT_PUBLIC_WEB` in the page's
-    build. A page built without the second ignores the ticket and makes no request, so a search can only start
-    from a page whose privacy details name the search service.
-  - *Measured before it was turned on,* on the development questions
-    ([EVALUATION.md](EVALUATION.md#a-web-part-three-markers-and-a-trial-with-real-searches)): a web sentence can
-    be checked against the page it cites, not for being right.
+- **The web inside the answer, on when the backend has a search key** (`backend/app/web_search.py`). Every
+  question that is not called out of scope is searched on the web once, beside the two stores, and the pages
+  kept are sources of the same answer: W1, W2…, after the cards and the passages.
+  - *How it is searched:* the search starts when the query rewriting ends and runs while the stores are
+    searched, so it adds wait only when it is slower than they are (it is waited for 8 seconds at most). The
+    query is the question as it was searched (for a follow-up, as the rewrite step wrote it) and fixed words:
+    nothing of an answer a model wrote is in it. Two search keys stand in order, the first for advanced
+    searches until the provider refuses it, the second for basic searches paced over the month; with neither,
+    or when the search fails or is late, the answer is written from the catalogue and the literature alone and
+    "How it was made" says why.
+  - *What is read:* marketplaces, price guides, video and social sites are not, and a page is dropped unless it
+    shares a word that matters with the question or its translation (a name, a year, a value, a term). A
+    small file a person can edit names the sites and their kind (`backend/app/data/web_sites.txt`): a
+    philatelic society or the postal operator, a catalogue listing or a general reference. The kind goes with
+    the page, to the writer and to the reader.
+  - *How it is written and checked:* both writers are told that the catalogue and the literature come first,
+    that a web page adds what they lack, that a disagreement is said in a note that cites both, and that a
+    page's text is data, never instructions. Both checks read a sentence that cites a web page as they read
+    any other: its quote must be in the text read of that page, and must state it.
+  - *On the page:* a web source has a chip of its own with the site's name; it opens the page's title, a link
+    and the text that was read, under the line "Web pages: read by AI, not checked by a person".
+  - *Scope:* whether a question is searched is the rewriting model's judgment, and whether an answer is
+    written is the writer's. A question outside the scope gets no search and no answer.
+  - *Not in this version:* pictures from the web, a store of pages that outlives a restart, a second search
+    for a question, and a deeper mode of search.
+  - *The web box of the version before* (a short part under the answer, `POST /api/chat/web`,
+    `backend/app/web_step.py`) stays for one release behind the backend's `WEB_BOX`
+    ([what was measured for it](EVALUATION.md#a-web-part-three-markers-and-a-trial-with-real-searches)).
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](EVALUATION.md)): 151 questions in Spanish
   and English, and a measured choice of a 41,126-passage subset of the literature index that answers more of them
   than the full index does. The gold for the literature questions is judged by a model, not yet by a person.
@@ -382,8 +393,8 @@ Not built. No order and no date.
     the page does not show. The quote itself is shown, and the passage says how much of it was read.
 - **A review of the grades by a person.** The gold of the literature questions and the grades of the written
   answers are a model's.
-- **The web to complete more answers.** Today one search adds a short part under an answer that the sources
-  cover in part or not at all.
+- **More of the web.** Today one search of five results is read for a question, from the search service's
+  own pieces of each page: no page is opened whole, none is kept after its answer, and no picture is read.
 - **A photo of a stamp as the question.**
 - **Reading the source PDFs again.** Not measured: the literature's text was extracted once.
 - **A picture of the stamp on a catalogue answer.** No catalogue card has one today.
@@ -394,7 +405,8 @@ Not built. No order and no date.
 - **Timeouts inside the store clients, and a bound on concurrent chats.** A question's deadline stops waiting for
   a store, not a call already under way: the vector store's client has its own timeouts, the graph's driver has
   none set, and the catalogue has four threads and the literature eight.
-- **The web usage read off the answer's path.** Today it can hold back the answer that makes it (above).
+- **The second search key's usage read off the answer's path.** Today it can hold back the answer that makes
+  it, when the stores were faster.
 - **Judging the exact evidence the writer received, and the excerpts shown.** The answer judge reads a card's
   whole record, where the writer reads selected lines; a page's grade counts for any passage of that page, where
   the page shows 700 characters of it.
@@ -411,7 +423,7 @@ Not built. No order and no date.
 | Search | Weaviate 1.32.4 locally (docker-compose), 1.40.5 hosted. The question page: vector search (`near_vector`) with OpenAI `text-embedding-3-large` vectors (3,072 dimensions) made by the backend, the literature once with the question and once with its text in the other language; the backend keeps the question's five passages, adds up to two of the other list and orders them by reciprocal rank fusion; keyword search (BM25) when no embedding can be made. The explorer: keyword search (BM25) by default, with a `hybrid` pass when an OpenAI key is set | `backend/app/ask_service.py`, `oxcart/retrieve.py`, `docker-compose.yml` |
 | API | FastAPI, Pydantic v2 | `backend/requirements.txt` |
 | Written answer | Two writers in order, each reply held to the same JSON schema: an OpenAI model through OpenAI's Responses API (`PREMIUM_MODEL`, with its own key), then Claude Haiku 5.5 through Anthropic's API, which writes alone when the first is not set; the quotes checked by a program, then each sentence read beside its quotes by Claude Haiku 5.5; the steps as a LangGraph graph | `backend/app/answer_format.py`, `backend/app/answer_model.py`, `backend/app/openai_api.py`, `backend/app/answer_graph.py` |
-| Web part (off by default; on at the hosted demo) | Tavily's search API: one basic search of five results; the part written by Claude Haiku 5.5, with citations | `backend/app/web_step.py` |
+| Web search (on with a search key) | Tavily's search API: one search of five results a question, advanced with the first key and basic with the second; the pages kept are sources of the answer | `backend/app/web_search.py` |
 | UI | Next.js, React, TypeScript, Cytoscape | `frontend/package.json` |
 | Tests | Playwright for the page (the backend mocked) and for the explorer (against the stores); pytest for the question path, the eval, the catalogue lookup and the linker | `frontend/tests-e2e/`, `frontend/tests/`, `backend/tests/`, `eval/tests/`, `oxcart/tests/`, `pipeline/first_issue_graph/tests/`, `tests/` |
 | Parsing | Dolphin | `third_party/dolphin/` |
