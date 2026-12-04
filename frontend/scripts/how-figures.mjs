@@ -27,7 +27,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The run the page's results are read from: one published file of `python -m eval.chat_arm table --publish`.
-const RUN = "answers_v11-keep5-1.json";
+const RUN = "answers_v12-structured.json";
 // The same questions asked the same day with the code as it was before the literature was searched in both
 // languages (main at 1dc9c10): one text, one search.
 const BEFORE = "answers_v11-before.json";
@@ -240,11 +240,11 @@ function sealed() {
 
 // ------------------------------------------------------------------ settings and code
 function setting(source, name) {
-  const int = new RegExp(`^${name}: int = _int\\("${name}", (\\d+)\\)`, "m").exec(source);
+  const int = new RegExp(`^${name}: int = (?:min\\(\\d+, max\\(\\d+, )?_int\\("${name}", (\\d+)\\)`, "m").exec(source);
   if (int) return Number(int[1]);
   const fixed = new RegExp(`^${name}: int = (\\d+)\\s*$`, "m").exec(source);
   if (fixed) return Number(fixed[1]);
-  const str = new RegExp(`^${name}: str = "([^"]+)"`, "m").exec(source);
+  const str = new RegExp(`^${name}: str = (?:_str\\("${name}", )?"([^"]+)"`, "m").exec(source);
   if (str) return str[1];
   return fail(`${name} not found in backend/app/settings.py`);
 }
@@ -262,6 +262,15 @@ function limits() {
     passages: setting(s, "ASK_PASSAGES"),
     // added from the other language's search at most, when a question is searched in both
     passages_other_language: setting(s, "ASK_PASSAGES_OTHER_LANGUAGE"),
+    // of a passage: what the model that writes is given (the first passages of the list, the others) and what a
+    // response shows
+    writer_reads: { first: setting(s, "ASK_TOP_PASSAGES"), chars_first: setting(s, "ASK_TEXT_LIMIT_TOP"), chars_others: setting(s, "ASK_TEXT_LIMIT") },
+    passage_shown_chars: setting(s, "ASK_SHOWN_CHARS"),
+    // the check of a structured answer's quotes
+    quote: {
+      min_chars: setting(s, "ANSWER_QUOTE_MIN_CHARS"), min_words: setting(s, "ANSWER_QUOTE_MIN_WORDS"),
+      near_percent: setting(s, "ANSWER_QUOTE_NEAR_PERCENT"), near_min_chars: setting(s, "ANSWER_QUOTE_NEAR_MIN_CHARS"),
+    },
     web_searches_a_month: setting(s, "WEB_SEARCHES_AT_MONTH_START") + setting(s, "WEB_SEARCHES_OVER_THE_MONTH"),
     vectors_in_memory: Number(cache[1]),
     models: { writer: setting(s, "ANSWER_MODEL"), embedding: setting(s, "EMBEDDING_MODEL") },

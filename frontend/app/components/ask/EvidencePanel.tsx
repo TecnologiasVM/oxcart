@@ -13,8 +13,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { answerGraph } from "@/lib/answer-graph";
-import { ESTIMATE } from "@/lib/answer-graph";
+import { ESTIMATE, markBox, markRoom } from "@/lib/answer-graph";
 import type { AnswerGraph, GNode, Measure, TreeIssue } from "@/lib/answer-graph";
+import { markOf } from "@/lib/ask";
 import type { AskAnswer, IssueCard, ModelCall } from "@/lib/ask";
 import type { Turn } from "@/lib/conversation";
 import { actLine, dateLabel, formatDate, sourceTitle } from "@/lib/evidence-text";
@@ -274,7 +275,7 @@ function GraphDrawing({ graph, title, go }: { graph: AnswerGraph; title: string;
           <text key={l.key} className={l.head ? "g-head" : "g-rel"} x={l.x} y={l.y} aria-hidden="true">{l.text}</text>
         ))}
         {graph.nodes.map((n) => {
-          const tx = n.x + 12 + (n.mark ? 30 : 0);
+          const tx = n.x + 12 + (n.mark ? markRoom(n.label) : 0);
           const target = n.target;
           // only a node that does something takes focus; the others are read, and the List says the same
           const act = target
@@ -295,8 +296,8 @@ function GraphDrawing({ graph, title, go }: { graph: AnswerGraph; title: string;
               <rect x={n.x} y={n.y} width={n.w} height={n.h} rx={n.kind === "stamp" ? 2 : 3} />
               {n.mark !== undefined && (
                 <>
-                  <rect className="g-mark" x={n.x + 8} y={n.y + 8} width={24} height={24} rx={2} />
-                  <text className="g-marktext" x={n.x + 20} y={n.y + 25} textAnchor="middle">{n.mark}</text>
+                  <rect className="g-mark" x={n.x + 8} y={n.y + 8} width={markBox(n.label)} height={24} rx={2} />
+                  <text className="g-marktext" x={n.x + 8 + markBox(n.label) / 2} y={n.y + 25} textAnchor="middle">{n.label ?? n.mark}</text>
                 </>
               )}
               {n.kind === "stamp" ? (
@@ -318,7 +319,7 @@ function TreeIssueItem({ issue, t, rel }: { issue: TreeIssue; t: Labels; rel?: s
     <li>
       {rel && <span className="tree__rel">{rel}</span>}
       <span className="tree__node">
-        {issue.mark !== undefined && <b className="mark mark--solid">{issue.mark}</b>} {issue.title} <code>{issue.id}</code>
+        {issue.mark !== undefined && <b className="mark mark--solid">{issue.label ?? issue.mark}</b>} {issue.title} <code>{issue.id}</code>
       </span>
       {(issue.printers.length > 0 || issue.acts.length > 0 || issue.stamps.length > 0) && (
         <ul>
@@ -346,7 +347,7 @@ function GraphList({ graph, t }: { graph: AnswerGraph; t: Labels }) {
               c.kind === "issue" ? (
                 <TreeIssueItem key={i} issue={c.issue} t={t} rel={t.gCites} />
               ) : (
-                <li key={i}><span className="tree__rel">{t.gCites}</span><span className="tree__node"><b className="mark mark--solid">{c.mark}</b> {c.title}</span></li>
+                <li key={i}><span className="tree__rel">{t.gCites}</span><span className="tree__node"><b className="mark mark--solid">{c.label}</b> {c.title}</span></li>
               ),
             )}
           </ul>
@@ -371,7 +372,7 @@ function SourcesTab({ turn, t }: { turn: Turn; t: Labels }) {
       <ol className="src">
         {(turn.written?.sources ?? []).map((source) => (
           <li key={source.n} id={sourceId(turn.id, source.n)} tabIndex={-1} data-testid="ev-source">
-            <div className="src__head"><b className="mark mark--solid">{source.n}</b><span className="src__title">{sourceTitle(source, turn.answer, t)}</span></div>
+            <div className="src__head"><b className="mark mark--solid">{markOf(source)}</b><span className="src__title">{sourceTitle(source, turn.answer, t)}</span></div>
             {source.quotes.length > 0 && <p className="src__for">{t.citedFor}</p>}
             {source.quotes.map((quote, i) => <blockquote key={i}>{quote}</blockquote>)}
           </li>
@@ -433,7 +434,11 @@ function FoundTab({ turn, t, lang, storedNote }: { turn: Turn; t: Labels; lang: 
   useFigureFailures(); // a picture whose file fails leaves its passage's figures, and their block when none is left
   const evidence = turn.answer!;
   const sources = !turn.writing && answered(turn.written) ? turn.written?.sources ?? [] : [];
-  const cited = (kind: string, index: number) => sources.find((s) => s.kind === kind && s.index === index)?.n;
+  // what the mark of a cited card or passage says: the source's id in a structured answer, its number otherwise
+  const cited = (kind: string, index: number) => {
+    const source = sources.find((s) => s.kind === kind && s.index === index);
+    return source ? markOf(source) : undefined;
+  };
   const own = evidence.searches?.[0]?.lang; // the question's language, when the literature was searched in both
   return (
     <>
@@ -488,6 +493,7 @@ function FoundTab({ turn, t, lang, storedNote }: { turn: Turn; t: Labels; lang: 
               </summary>
               <div className="ev-card__body">
                 {p.text ? <p className="ev-passage__text" lang={p.lang ?? undefined}>{p.text}</p> : <p className="ev__none" data-testid="passage-no-text">{t.noText}</p>}
+                {typeof p.read_chars === "number" && p.read_chars > p.text.length && <p className="ev__none" data-testid="passage-read-more">{t.readMore(p.read_chars)}</p>}
               </div>
               {figs.length > 0 && (
                 // under the text, at their own size: never enlarged, narrowed only to the panel's width
@@ -580,6 +586,8 @@ function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
             <dl className="ev-kv">
               <div><dt>{t.cWritten}</dt><dd>{counts.sentences}</dd></div>
               <div><dt>{t.cRemoved}</dt><dd>{counts.sentences_without_citation}</dd></div>
+              {counts.units_in_another_language !== undefined && <div><dt>{t.cOtherLang}</dt><dd>{counts.units_in_another_language}</dd></div>}
+              {counts.units_repeated !== undefined && <div><dt>{t.cRepeated}</dt><dd>{counts.units_repeated}</dd></div>}
               <div><dt>{t.cShown}</dt><dd>{written?.sentences?.length ?? 0}</dd></div>
               <div><dt>{t.cCitations}</dt><dd>{counts.citations}</dd></div>
               <div><dt>{t.cNotHold}</dt><dd>{counts.citations_that_do_not_hold}</dd></div>

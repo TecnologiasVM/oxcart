@@ -15,6 +15,7 @@
  * the set can be changed there without a build and nothing of it is in the repository.
  */
 import { useSyncExternalStore } from "react";
+import { markOf } from "./ask";
 import type { AnswerSource, Passage } from "./ask";
 
 export type FigureClass = "A" | "B";
@@ -108,7 +109,7 @@ export function fit(width: number, height: number, cap?: number): { width: numbe
 export const ratio = (f: { width: number; height: number }) => ({ aspectRatio: `${f.width} / ${f.height}` });
 
 /** One cited page that carries figures: the source mark it is cited by, the passage it is, its figures. */
-export type FigureGroup = { n: number; index: number; doc: string; page: string; figures: Figure[] };
+export type FigureGroup = { n: number; label: string; index: number; doc: string; page: string; figures: Figure[] };
 
 /**
  * The figures of the pages an answer cites, one group per cited page, in the order of the marks.
@@ -126,7 +127,7 @@ export function citedFigures(sources: AnswerSource[], passages: Passage[]): { gr
     const figs = figuresOf(p);
     const group = byPage.get(key);
     if (group) group.figures.push(...figs.filter((f) => !group.figures.some((g) => g.id === f.id)));
-    else if (figs.length) byPage.set(key, { n: source.n, index: source.index, doc: (p.doc_id ?? "?").trim(), page: String(p.page ?? "?"), figures: figs });
+    else if (figs.length) byPage.set(key, { n: source.n, label: markOf(source), index: source.index, doc: (p.doc_id ?? "?").trim(), page: String(p.page ?? "?"), figures: figs });
   }
   const groups = [...byPage.values()].sort((a, b) => a.n - b.n);
   return { groups, pages: pages.size, count: groups.reduce((sum, g) => sum + g.figures.length, 0) };

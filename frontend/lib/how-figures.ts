@@ -45,6 +45,12 @@ export type HowFigures = {
     issues: number;
     passages: number;
     passages_other_language: number;
+    /** Of a passage: what the model that writes is given (the first passages of the list, the others). */
+    writer_reads: { first: number; chars_first: number; chars_others: number };
+    /** Of a passage: what a response shows. */
+    passage_shown_chars: number;
+    /** The check of a structured answer's quotes. */
+    quote: { min_chars: number; min_words: number; near_percent: number; near_min_chars: number };
     web_searches_a_month: number;
     vectors_in_memory: number;
     models: { writer: string; embedding: string };

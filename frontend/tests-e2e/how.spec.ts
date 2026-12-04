@@ -134,6 +134,18 @@ test("the diagram says what the list says, and has a text alternative", async ({
   await expect(steps.nth(1)).toContainText(`up to ${L.passages_other_language} passages of the other language's search are added`);
   await expect(svg.locator('g[data-node="ev"]')).toContainText(`up to ${L.issues} cards and ${L.passages + L.passages_other_language} passages`);
   await expect(steps.nth(1)).toContainText("A passage is shown in its own language; nothing is translated.");
+  // steps 3 and 4: the answer written with quotes, and the check of the quotes, with the settings' own numbers
+  const reads = L.writer_reads;
+  const en = (x: number) => new Intl.NumberFormat("en").format(x);
+  await expect(steps.nth(2).locator("h3")).toContainText("Written with quotes");
+  await expect(steps.nth(2)).toContainText(
+    `up to ${en(reads.chars_first)} characters of the first ${reads.first} passages and ${en(reads.chars_others)} of the others, where the page shows ${en(L.passage_shown_chars)} of each`);
+  await expect(steps.nth(3).locator("h3")).toContainText("Quotes checked");
+  await expect(steps.nth(3)).toContainText(`at least ${L.quote.min_chars} letters or digits and ${L.quote.min_words} words`);
+  await expect(steps.nth(3)).toContainText(`a quote of ${L.quote.near_min_chars} characters or more also holds when ${L.quote.near_percent} in 100 of its characters`);
+  await expect(steps.nth(3)).toContainText("it does not judge that the sentence follows from it");
+  await expect(svg.locator('g[data-node="ans"]')).toContainText("only sentences whose quotes hold");
+  await expect(page.getByTestId("how")).not.toContainText(/citations on|a short answer/);
   await expect(page.locator(".how__lead")).toContainText("query rewriting");
   await expect(page.locator(".how__lead")).toContainText("multi-query retrieval");
   await expect(page.locator(".how__lead")).toContainText("reciprocal rank fusion (RRF)");

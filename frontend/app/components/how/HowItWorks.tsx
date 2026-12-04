@@ -83,6 +83,15 @@ export default function HowItWorks() {
     litSimilarity: S.literature.index.similarity,
     // passages in both languages, before and after the literature was searched with both texts
     langs: F.languages.before && F.languages.after ? w.bothLangs(f.n(F.languages.before.both), f.n(F.languages.after.both), f.n(F.languages.after.of)) : "",
+    // what the writer is given of a passage, what the page shows of one, and the check of a quote
+    top: f.n(F.limits.writer_reads.first),
+    topChars: f.n(F.limits.writer_reads.chars_first),
+    restChars: f.n(F.limits.writer_reads.chars_others),
+    shownChars: f.n(F.limits.passage_shown_chars),
+    quoteChars: f.n(F.limits.quote.min_chars),
+    quoteWords: f.n(F.limits.quote.min_words),
+    near: f.n(F.limits.quote.near_percent),
+    nearChars: f.n(F.limits.quote.near_min_chars),
   };
   const stepKeys = (["s1", "s2", "s3", "s4", "s5"] as const).slice(0, steps);
 

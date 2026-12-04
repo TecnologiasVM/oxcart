@@ -8,15 +8,18 @@
  * the number of its sources. A turn with no written answer keeps its notice and the button
  * "What was found". No answer is ever shown without a way to its evidence.
  *
- * Everything the model wrote (sentences, titles, quotes) is a text node. The page builds
- * only the marks and one wrapper that keeps a sentence's last word with its marks, so a
- * mark never starts a line.
+ * Everything the model wrote (sentences, headings, cells, titles, quotes) is a text node. The page
+ * builds only the marks and one wrapper that keeps a sentence's last word with its marks, so a
+ * mark never starts a line. A structured answer (the backend's ANSWER_FORMAT) comes with a layout:
+ * the page then builds its headings, lists, tables and notes as elements, from that layout's own
+ * four kinds of block and nothing else. No markup is read out of the text.
  *
  * In a build that asks for the web part (lib/web.ts), it stands last in the turn, outside the
  * answer's section: under the Evidence row, and under the pictures when there are any.
  */
 import type { ReactNode } from "react";
-import type { AnswerSentence } from "@/lib/ask";
+import { markLabel } from "@/lib/ask";
+import type { AnswerBlock, AnswerLayout, AnswerSentence } from "@/lib/ask";
 import type { Turn } from "@/lib/conversation";
 import { sourceTitle } from "@/lib/evidence-text";
 import type { FigureGroup } from "@/lib/figures";
@@ -139,18 +142,24 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
 
   if (ok) {
     const sources = written?.sources ?? [];
+    const sentences = written?.sentences ?? [];
+    // what a mark says: the source's id in a structured answer ("C1" a card, "L3" a passage), its number otherwise
     const mark = (n: number) => (
-      <button key={n} type="button" className="mark" aria-label={`${t.source} ${n}`} data-testid="source-mark" onClick={(e) => onEvidence(turn.id, e.currentTarget, n)}>
-        {n}
+      <button key={n} type="button" className="mark" aria-label={`${t.source} ${markLabel(sources, n)}`} data-testid="source-mark" onClick={(e) => onEvidence(turn.id, e.currentTarget, n)}>
+        {markLabel(sources, n)}
       </button>
     );
     return (
       <section className={`a${newest ? "" : " a--old"}`} data-testid="written-answer">
         <p className="label">{t.answerBy}</p>
         <div className="a__body">
-          <p className="a__text">
-            {(written?.sentences ?? []).map((sentence, i) => <Sentence key={i} sentence={sentence} mark={mark} />)}
-          </p>
+          {written?.layout ? (
+            <Structured sentences={sentences} layout={written.layout} mark={mark} t={t} />
+          ) : (
+            <p className="a__text">
+              {sentences.map((sentence, i) => <Sentence key={i} sentence={sentence} mark={mark} />)}
+            </p>
+          )}
         </div>
         {newest ? (
           <>
@@ -219,6 +228,73 @@ function Sentence({ sentence, mark, testId = "answer-sentence" }: { sentence: An
   );
 }
 
+/**
+ * A structured answer: the summary first and large, then the sections with their blocks, then what the
+ * sources do not say. Every number in the layout is an index into `sentences` (lib/ask.ts keeps a layout
+ * only when all of them are). A table stands in its own region, which scrolls sideways on a narrow screen
+ * and takes the keyboard's focus so that it can be scrolled without a pointer.
+ */
+function Structured({ sentences, layout, mark, t }: { sentences: AnswerSentence[]; layout: AnswerLayout; mark: (n: number) => ReactNode; t: Labels }) {
+  const say = (i: number) => <Sentence key={i} sentence={sentences[i]} mark={mark} />;
+  const block = (b: AnswerBlock, key: number) => {
+    if (b.type === "paragraph") return <p key={key} className="a__p">{b.sentences.map(say)}</p>;
+    if (b.type === "list") {
+      return (
+        <ul key={key} className="a__list" data-testid="answer-list">
+          {b.items.map((i) => <li key={i}>{say(i)}</li>)}
+        </ul>
+      );
+    }
+    if (b.type === "callout") {
+      return (
+        <div key={key} className={`a__call a__call--${b.kind}`} role="note" data-testid="answer-callout">
+          <p className="label">{t.callout[b.kind]}</p>
+          <p className="a__p">{b.sentences.map(say)}</p>
+        </div>
+      );
+    }
+    return (
+      <div key={key} className="a__table" role="region" aria-label={t.tableScroll} tabIndex={0} data-testid="answer-table">
+        <table>
+          <thead>
+            <tr>
+              {b.columns.map((column, c) => <th key={c} scope="col">{column}</th>)}
+              <th scope="col"><span className="vh">{t.rowSources}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {b.rows.map((row) => (
+              <tr key={row.sentence} data-testid="answer-row">
+                {row.cells.map((cell, c) => <td key={c}>{cell}</td>)}
+                <td className="a__rowmarks">{sentences[row.sentence].cites.map(mark)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+  return (
+    <>
+      {layout.summary.length > 0 && <p className="a__text" data-testid="answer-summary">{layout.summary.map(say)}</p>}
+      {layout.sections.map((section, s) => (
+        <section key={s} className="a__sec" data-testid="answer-section">
+          {section.heading && <h3 className="a__h">{section.heading}</h3>}
+          {section.blocks.map(block)}
+        </section>
+      ))}
+      {layout.not_found.length > 0 && (
+        <div className="a__nf" data-testid="answer-not-found">
+          <p className="label">{t.notFound}</p>
+          <ul>
+            {layout.not_found.map((entry, i) => <li key={i}>{entry}</li>)}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** In the conversation a picture is never taller than this; inside Evidence it is at its own size. */
 export const FIGURE_CAP = 200;
 
@@ -239,7 +315,7 @@ function Figures({ turnId, groups, pages, t, onEvidence }: { turnId: string; gro
           <li key={g.index}>
             <button type="button" className="pics__link" onClick={(e) => onEvidence(turnId, e.currentTarget, undefined, g.index)} data-testid="figure-group">
               <span className="pics__cap">
-                <b className="mark"><span className="vh">{t.source} </span>{g.n}</b>
+                <b className="mark"><span className="vh">{t.source} </span>{g.label}</b>
                 <span className="pics__what">
                   <span className="pics__doc">{g.doc}</span> <span className="pics__page">{t.page} {g.page}</span> <span className="pics__go">{t.figsGo}</span>
                 </span>
