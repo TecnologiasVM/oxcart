@@ -247,6 +247,24 @@ ANSWER_QUOTE_MIN_CHARS: int = _int("ANSWER_QUOTE_MIN_CHARS", 12)
 ANSWER_QUOTE_MIN_WORDS: int = _int("ANSWER_QUOTE_MIN_WORDS", 2)
 ANSWER_QUOTE_NEAR_PERCENT: int = min(100, max(50, _int("ANSWER_QUOTE_NEAR_PERCENT", 90)))
 ANSWER_QUOTE_NEAR_MIN_CHARS: int = _int("ANSWER_QUOTE_NEAR_MIN_CHARS", 24)
+# The second check of a structured answer (app/answer_format.py, "does a quote state its sentence"): after the
+# quotes were found, one call to the model reads every kept sentence, list item and table row beside its
+# quotes, each quote with ANSWER_VERIFY_CONTEXT_CHARS characters of its source before and after it, and says
+# whether those words state it and whether they are about the same thing. A unit they do not state in full
+# is removed. On by default; ANSWER_VERIFY=off (and a restart) serves the answer with the check of the quotes
+# alone, which is also what is served when this call fails or is late.
+ANSWER_VERIFY: bool = os.getenv("ANSWER_VERIFY", "").strip().lower() not in ("off", "0", "false", "no")
+# Its effort is "high", where the writer's is "low": this call is a judgment and its reply has no room to
+# reason in (a verdict a unit and nothing else), so the reasoning is the model's thinking. Tried on the stored
+# answers of an earlier run before it was served (EVALUATION.md): at "low" the model did not think and removed
+# a third of the sentences a judge had marked as stated by their sources; at "high", about one in eleven.
+# Its reply is about 25 tokens a unit; its thinking has a room of its own. One call, waited for whole, after
+# the call that writes.
+ANSWER_VERIFY_EFFORT: str = _str("ANSWER_VERIFY_EFFORT", "high").lower()
+ANSWER_VERIFY_MAX_TOKENS: int = _int("ANSWER_VERIFY_MAX_TOKENS", 1500)
+ANSWER_VERIFY_THINKING_ROOM_TOKENS: int = _int("ANSWER_VERIFY_THINKING_ROOM_TOKENS", 3000)
+ANSWER_VERIFY_TIMEOUT_SECONDS: int = _int("ANSWER_VERIFY_TIMEOUT_SECONDS", 20)
+ANSWER_VERIFY_CONTEXT_CHARS: int = _int("ANSWER_VERIFY_CONTEXT_CHARS", 400)
 # For the evaluation on a developer's machine only, never on a host: the answer line also carries the
 # model's reply as it was before the check ("draft"), so a failing quote can be read. It holds literature text.
 ANSWER_KEEP_DRAFT: bool = _flag("ANSWER_KEEP_DRAFT")

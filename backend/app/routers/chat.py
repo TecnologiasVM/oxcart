@@ -122,7 +122,8 @@ def _until_retrieved(out: "queue.Queue", seen: dict, deadline: float) -> None:
 
 
 def _the_answer(out: "queue.Queue", seen: dict, deadline: float) -> dict:
-    """The answer, once the evidence was sent: what ``check`` returned, or "failed"."""
+    """The answer, once the evidence was sent: what the last step that made one returned (``check``, or
+    ``verify`` after it), or "failed"."""
     answer = {"state": "failed"}
     try:
         for node, change in _results(out, deadline):
@@ -136,10 +137,14 @@ def _the_answer(out: "queue.Queue", seen: dict, deadline: float) -> dict:
 
 
 def answer_wait_seconds() -> float:
-    """How long the answer is waited for once the evidence was sent: the one model call left (``write``; the
-    rewriting call was made before the evidence, inside ASK_TIMEOUT_SECONDS), as many times as the
-    SDK makes it, and a margin. Past it the answer says "failed"."""
-    return settings.ANSWER_TIMEOUT_SECONDS * (answer_model.MAX_RETRIES + 1) + ANSWER_WAIT_MARGIN_SECONDS
+    """How long the answer is waited for once the evidence was sent: the model calls left (``write`` and, for
+    a structured answer with its second check on, ``verify``; the rewriting call was made before the evidence,
+    inside ASK_TIMEOUT_SECONDS), as many times as the SDK makes them, and a margin. Past it the answer says
+    "failed"."""
+    calls = settings.ANSWER_TIMEOUT_SECONDS
+    if settings.STRUCTURED and settings.ANSWER_VERIFY:
+        calls += settings.ANSWER_VERIFY_TIMEOUT_SECONDS
+    return calls * (answer_model.MAX_RETRIES + 1) + ANSWER_WAIT_MARGIN_SECONDS
 
 
 ANSWER_WAIT_MARGIN_SECONDS = 5.0

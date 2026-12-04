@@ -143,6 +143,7 @@ def test_each_step_is_given_only_what_it_declares():
     assert set(answer_graph.Asked.__annotations__) == {"question", "search_question", "also"}
     assert set(answer_graph.Found.__annotations__) == {"search_question", "evidence", "read"}
     assert set(answer_graph.Written.__annotations__) == {"evidence", "read", "draft"}
+    assert set(answer_graph.Checked.__annotations__) == {"search_question", "evidence", "read", "answer", "quoted"}
     seen = {}
 
     class Spy(FakeModel):

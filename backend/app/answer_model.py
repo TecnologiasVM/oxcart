@@ -1,13 +1,16 @@
 """The written answer's language model: Claude, through Anthropic's API.
 
-This is the only module of the backend that calls a language model. It makes two calls for a question, and a
-third with ASK_WEB on:
+This is the only module of the backend that calls a language model. It makes two or three calls for a question,
+and one more with ASK_WEB on:
 
     rewrite   a question and the earlier turns, if any -> whether it stands alone, the question that stands alone
               when it does not, and that question in the other of the two languages (query rewriting)
     write     a question and the shown evidence -> the answer. One of two calls, by settings.ANSWER_FORMAT:
               ``write_structured`` (a JSON object in which every sentence quotes its source: app/answer_format.py)
               or ``write`` (plain sentences with the API's own citations, the answer served until v1.1)
+    verify    a structured answer's shown sentences, each with its quotes and the text around them in their
+              sources -> for each one, whether its quotes state it and are about the same thing
+              (app/answer_format.py, the second check; settings.ANSWER_VERIFY)
     web       a question, the pages a web search returned and, when our sources answered part of the
               question, that answer -> a short part whose sentences cite those pages (app/web_step.py)
 
@@ -325,11 +328,11 @@ class ClaudeModel:
                 pass
 
     def _create(self, purpose: str, instructions: str, content: Any, max_tokens: int, timeout: float,
-                schema: Optional[dict] = None) -> Reply:
+                schema: Optional[dict] = None, thinking_room: Optional[int] = None, effort: Optional[str] = None) -> Reply:
         import anthropic
 
-        if settings.ANSWER_THINKING == "adaptive":
-            max_tokens += settings.ANSWER_THINKING_ROOM_TOKENS      # thinking shares the output budget
+        if settings.ANSWER_THINKING == "adaptive":                  # thinking shares the output budget
+            max_tokens += settings.ANSWER_THINKING_ROOM_TOKENS if thinking_room is None else thinking_room
         started = time.time()
 
         def failed(state: str, exc: Exception) -> Reply:
@@ -343,7 +346,7 @@ class ClaudeModel:
                 system=instructions,
                 messages=[{"role": "user", "content": content}],
                 thinking={"type": settings.ANSWER_THINKING},
-                output_config={"effort": settings.ANSWER_EFFORT,
+                output_config={"effort": effort or settings.ANSWER_EFFORT,
                                **({"format": {"type": "json_schema", "schema": schema}} if schema else {})},
             )
         except anthropic.APITimeoutError as exc:
@@ -413,6 +416,25 @@ class ClaudeModel:
         shape by the API."""
         reply = self._create("write", answer_format.INSTRUCTIONS, answer_format.message(question, lang, sources),
                              settings.ANSWER_MAX_TOKENS, settings.ANSWER_TIMEOUT_SECONDS, schema=answer_format.ANSWER_SCHEMA)
+        if reply.state != "ok":
+            return reply
+        try:
+            data = json.loads(reply.text)
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            reply.state = "unreadable"
+            return reply
+        reply.data, reply.blocks = data, []
+        return reply
+
+    def verify(self, question: str, claimed: list) -> Reply:
+        """The second check of a structured answer (answer_format): the reply as data in ``data``, one verdict
+        for a unit, held to the check's shape by the API. What is done with it is ``answer_format.apply_verdicts``."""
+        reply = self._create("verify", answer_format.VERIFY_INSTRUCTIONS, answer_format.verify_message(question, claimed),
+                             settings.ANSWER_VERIFY_MAX_TOKENS, settings.ANSWER_VERIFY_TIMEOUT_SECONDS,
+                             schema=answer_format.VERIFY_SCHEMA, thinking_room=settings.ANSWER_VERIFY_THINKING_ROOM_TOKENS,
+                             effort=settings.ANSWER_VERIFY_EFFORT)
         if reply.state != "ok":
             return reply
         try:

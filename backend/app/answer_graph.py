@@ -1,6 +1,7 @@
 """The written answer, as a graph (LangGraph).
 
-    START ──> contextualize ──> retrieve ──> write ──> check ──> END
+    START ──> contextualize ──> retrieve ──> write ──> check ──> verify ──> END
+                                    │                     └──(nothing to read again)──> END
                                     └──(no store answered)──> END
 
     contextualize   query rewriting, for every question: a follow-up ("and its perforation?")      one model call
@@ -12,11 +13,16 @@
                     language added, the list ordered by reciprocal rank fusion.
     write           the answer from the shown evidence, with citations.                            one model call
     check           keeps what is cited, drops what is not, names why there is no answer.          no model
+    verify          a structured answer only: reads each kept sentence beside its quotes and        one model call
+                    drops one that its quotes do not state, or that is about another thing.
 
 **Two formats of answer** (settings.ANSWER_FORMAT). "structured": the writer replies with one JSON object
 (a summary, sections with paragraphs, lists, tables and callouts, what was not found) in which every
 sentence, item and row quotes the words of the source it rests on; ``check`` hands it to
-``answer_format.check``, which looks for every quote in its source and whose note says what is kept. "flat":
+``answer_format.check``, which looks for every quote in its source and whose note says what is kept; then
+``verify`` asks the model, once for the answer, whether each kept unit is stated by its quotes (the same
+note; settings.ANSWER_VERIFY). When that call cannot be made, fails or is late, the answer of ``check`` is
+shown and says that it was not read again (``stated_check``). "flat":
 plain sentences cited with the API's own citations, the answer served until v1.1; the rule for it is below.
 
 When the first step cannot run (no key, the day's allowance spent) or its call fails or is late, the
@@ -35,7 +41,7 @@ nothing between two requests: no visitor's text stays in this process's memory, 
 nothing is lost when the service sleeps.
 
 **What is not here.** No step grades the evidence and none retrieves a second time; there
-is no scope router. The model has no tools.
+is no scope router. The model has no tools. A sentence that ``verify`` drops is not written again.
 
 **The rule for text without a citation (the flat format).** The answer is cut into sentences. A sentence is
 shown only if a citation that holds is attached to it. A citation holds when it names a
@@ -84,6 +90,7 @@ class ChatState(TypedDict, total=False):
     error: str                  # set when no store answered
     draft: dict                 # the model's reply, before the check
     answer: dict                # what the page gets
+    quoted: list                # a structured answer's quotes, a list for each shown unit: in no response
     calls: Annotated[list, operator.add]     # one entry per model call: what for, its state, tokens, seconds
 
 
@@ -112,6 +119,15 @@ class Written(TypedDict, total=False):
     evidence: dict
     read: list
     draft: dict
+
+
+class Checked(TypedDict, total=False):
+    """All that ``verify`` is given: the answer of ``check``, its quotes, and the sources they are from."""
+    search_question: str
+    evidence: dict
+    read: list
+    answer: dict
+    quoted: list
 
 
 @dataclass
@@ -501,10 +517,13 @@ def check(state: Written) -> dict:
         return {"answer": {"state": draft["state"]}}
     sources = sources_of(state["evidence"], state.get("read"))
     if "data" in draft:                 # a structured answer: every quote is looked for in its source
-        answer = answer_format.check(draft["data"], sources, draft.get("question") or "", draft.get("lang") or "en")
+        quoted: list = []
+        answer = answer_format.check(draft["data"], sources, draft.get("question") or "", draft.get("lang") or "en", quoted)
         if settings.ANSWER_KEEP_DRAFT:          # a developer's evaluation only (settings.py)
             answer["draft"] = draft["data"]
-        return {"answer": answer}
+        if answer["state"] == "ok" and not settings.ANSWER_VERIFY:
+            answer["stated_check"] = "off"      # the second check is turned off: the answer says it was not read again
+        return {"answer": answer, "quoted": quoted}
     blocks = draft.get("blocks") or []
     whole = "".join(block["text"] for block in blocks)
     if not whole.strip():
@@ -528,6 +547,33 @@ def check(state: Written) -> dict:
         return {"answer": {"state": "uncited", "counts": counts}}
     return {"answer": {"state": "ok", "sentences": sentences, "sources": used, "counts": counts,
                        **({"covers": covers} if covers else {})}}
+
+
+def verify(state: Checked, runtime: Runtime[Deps]) -> dict:
+    """The second check of a structured answer: one model call for the answer (answer_format's note). Whatever
+    keeps it from giving a verdict for every unit, the answer of ``check`` is shown, with the reason in
+    ``stated_check``: nothing is removed on a reply that cannot be read."""
+    deps = runtime.context
+    answer = state["answer"]
+
+    def not_read(why: str, calls: Optional[list] = None) -> dict:
+        return {"answer": {**answer, "stated_check": why}, **({"calls": calls} if calls else {})}
+
+    if deps.gone.is_set():
+        return not_read("nobody_waiting")
+    if not deps.take():
+        return not_read("daily_cap")
+    quoted = state.get("quoted") or []
+    claimed = answer_format.claims(answer, quoted, sources_of(state["evidence"], state.get("read")))
+    reply = deps.model.verify(state.get("search_question") or "", claimed)
+    calls = [_call("verify", reply)]
+    if reply.state != "ok":
+        return not_read(reply.state, calls)
+    try:
+        return {"answer": answer_format.apply_verdicts(answer, quoted, reply.data, keep_removed=settings.ANSWER_KEEP_DRAFT),
+                "calls": calls}
+    except ValueError:
+        return not_read("unreadable", calls)
 
 
 def cited_sentences(blocks: list, sources: list, markers: tuple = ()) -> tuple[list, list, dict]:
@@ -598,17 +644,25 @@ def _after_retrieve(state: ChatState) -> Literal["write", "__end__"]:
     return END if state.get("error") else "write"
 
 
+def _after_check(state: ChatState) -> Literal["verify", "__end__"]:
+    """Only a structured answer that is shown is read again, and only with the setting on."""
+    answer = state.get("answer") or {}
+    return "verify" if settings.ANSWER_VERIFY and answer.get("format") == "structured" and answer.get("state") == "ok" else END
+
+
 def build():
     graph = StateGraph(ChatState, context_schema=Deps)
     graph.add_node("contextualize", contextualize)
     graph.add_node("retrieve", retrieve)
     graph.add_node("write", write)
     graph.add_node("check", check)
+    graph.add_node("verify", verify)
     graph.add_edge(START, "contextualize")              # every question, a conversation's first one too
     graph.add_edge("contextualize", "retrieve")
     graph.add_conditional_edges("retrieve", _after_retrieve)
     graph.add_edge("write", "check")
-    graph.add_edge("check", END)
+    graph.add_conditional_edges("check", _after_check)
+    graph.add_edge("verify", END)
     return graph.compile()          # no checkpointer: see the module's note
 
 
