@@ -41,9 +41,11 @@ export function actLine(act: NonNullable<IssueCard["acts"]>[number], lang: Lang)
 
 /**
  * A cited source's name, built from the evidence it points at and in the page's words; the
- * backend's own title (written in English) only when that evidence is missing.
+ * backend's own title (written in English) only when that evidence is missing. A web page's name is the
+ * title the search returned for it.
  */
 export function sourceTitle(source: AnswerSource, evidence: AskAnswer | undefined, words: { page: string; catalogueCard: string }): string {
+  if (source.kind === "web") return source.title; // a web page is not in the evidence: its own title, as text
   if (source.kind === "passage") {
     const p = evidence?.passages[source.index];
     if (p) return `${p.doc_id?.trim() || "?"}, ${words.page} ${p.page ?? "?"}`;

@@ -38,7 +38,7 @@ const WORDS = {
     nothing: "A web search found nothing to add.",
     scope: "This question is outside what Oxcart covers: Costa Rican stamps, postal stationery and postal history. No answer was written.",
     notCovered: "The catalogue and the literature do not answer this question, so no answer was written from them.",
-    privacy: "When our sources cover only part of a question, or none of it, the question is also sent to Tavily (to search the web).",
+    privacy: "Your question is also sent to Tavily (to search the web), unless that first step finds it outside what Oxcart covers; the text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.",
   },
   es: {
     title: "De la web · no del catálogo ni de la literatura",
@@ -47,7 +47,7 @@ const WORDS = {
     nothing: "Una búsqueda en la web no encontró nada que añadir.",
     scope: "Esta pregunta está fuera de lo que cubre Oxcart: sellos, enteros postales e historia postal de Costa Rica. No se escribió respuesta.",
     notCovered: "El catálogo y la literatura no responden esta pregunta, así que no se redactó una respuesta a partir de ellos.",
-    privacy: "Cuando nuestras fuentes cubren solo una parte de una pregunta, o nada, la pregunta también se envía a Tavily (para buscar en la web).",
+    privacy: "Su pregunta también se envía a Tavily (para buscar en la web), salvo que ese primer paso la considere fuera de lo que cubre Oxcart; el texto de las páginas encontradas va con la evidencia al modelo que redacta la respuesta y, donde la respuesta lo cita, a Anthropic.",
   },
 };
 

@@ -147,6 +147,9 @@ function results(file) {
     out_of_scope: { no_answer: count(oos, (r) => r.state !== "ok"), of: oos.length },
     // with the web on: the questions outside the scope whose answer carried a ticket for a web search
     web_tickets_outside_scope: ticketedOutOfScope(oos, scopeTypes()),
+    // with the web inside the answer, in a run that was judged: of the shown answers of the single questions,
+    // those that cite a web page; and of the shown sentences that cite one, those the judge marked as supported
+    web: webInTheAnswer(run.summary?.web ?? null),
     sentences: { removed: sum("sentences_without_citation"), written: sum("sentences") },
     // the second check of a structured answer, when the run had it: what it read and removed, its call's mean
     // cost and its seconds
@@ -277,6 +280,18 @@ function sealed() {
 }
 
 // ------------------------------------------------------------------ settings and code
+/** The web inside the answer, from a run's summary (eval.chat_arm, `web_counts`): counts only. Null without it, or without the judge's marks. */
+function webInTheAnswer(web) {
+  if (!web?.judged) return null;
+  const parts = ["catalogue", "literature", "out_of_scope"].map((part) => web.answers?.[part]).filter(Boolean);
+  return {
+    answers: parts.reduce((a, p) => a + p.shown, 0),
+    answers_citing: parts.reduce((a, p) => a + p.citing_a_web_page, 0),
+    judged: web.judged.sentences,
+    judged_yes: web.judged.yes,
+  };
+}
+
 function setting(source, name) {
   const int = new RegExp(`^${name}: int = (?:min\\(\\d+, max\\(\\d+, )?_int\\("${name}", (\\d+)\\)`, "m").exec(source);
   if (int) return Number(int[1]);
@@ -312,6 +327,9 @@ function limits() {
     // the second check of a structured answer: what it is given around a quote, and how long its call may take
     second_check: { context_chars: setting(s, "ANSWER_VERIFY_CONTEXT_CHARS"), timeout_s: setting(s, "ANSWER_VERIFY_TIMEOUT_SECONDS") },
     web_searches_a_month: setting(s, "WEB_SEARCHES_AT_MONTH_START") + setting(s, "WEB_SEARCHES_OVER_THE_MONTH"),
+    // the web inside the answer: the seconds its search is waited for, the pages kept of it at most, and the
+    // first key's credits a day
+    web: { wait_s: setting(s, "WEB_ANSWER_SEARCH_TIMEOUT_SECONDS"), pages: setting(s, "WEB_MAX_RESULTS"), credits_a_day: setting(s, "WEB_PAID_CREDITS_PER_DAY") },
     vectors_in_memory: Number(cache[1]),
     models: { writer: setting(s, "ANSWER_MODEL"), embedding: setting(s, "EMBEDDING_MODEL") },
   };

@@ -74,8 +74,27 @@ export type AnswerSentence = { text: string; cites: number[] };
 /**
  * A card or passage of the evidence that the answer cites, and the text it was cited for. A structured
  * answer's source also has its id: "C1" the first card, "L3" the third passage, as the evidence lists them.
+ * With the web inside the answer (the backend's ASK_WEB) a source can be a web page a search returned: "W1".
+ * It is not in the evidence, so it carries what the page shows of it: its host, its address, its site's tier
+ * when the site is a known one, and the text the model was given, which is the text its quotes were looked for in.
  */
-export type AnswerSource = { n: number; id?: string; kind: "issue" | "passage"; index: number; title: string; quotes: string[] };
+export type WebTier = "specialist" | "listing";
+export type AnswerSource = {
+  n: number; id?: string; kind: "issue" | "passage" | "web"; index: number; title: string; quotes: string[];
+  host?: string; url?: string; tier?: WebTier; text?: string;
+};
+/**
+ * What the web search did for a question (the backend's `answer.web_search`): which search ran ("advanced" or
+ * "basic"; null when none), how many pages it returned and how many the model was given, how many were dropped
+ * and for what, and why no page was read when none was. Counts and fixed words: no query, no page.
+ */
+export type WebSearchNote = {
+  search: "advanced" | "basic" | null;
+  why: string | null;
+  returned: number;
+  read: number;
+  dropped: { unusable: number; site: number; gate: number };
+};
 /**
  * How a structured answer arranges its sentences: every number is an index into the answer's `sentences`.
  * A table row is one of them too (its text there is "column: cell; column: cell"); the row's cells are here.
@@ -106,7 +125,8 @@ export type WrittenAnswer = {
   stated_check?: string;
   writer?: AnswerWriter;
   covers?: "all" | "part"; // with the backend's ASK_WEB: whether the answer covers all of the question or part
-  web?: WebTicket; // with ASK_WEB: the ticket for the web part (lib/web.ts); never kept
+  web?: WebTicket; // with the backend's WEB_BOX: the ticket for the web part (lib/web.ts); never kept
+  web_search?: WebSearchNote; // with the web inside the answer: what the web search did
 };
 /**
  * What the check of the citations found: sentences written and removed, citations given and not holding.
@@ -159,11 +179,12 @@ export const MAX_QUESTION_CHARS = 300;
  *   answer    from the evidence to the written answer: the call that writes (a structured answer's is allowed
  *             45 s; with two writers in order, 60 s for the first and at least 25 s for the second) and the
  *             call that reads its sentences again (20 s); the backend then waits 5 s more: 70 s with one
- *             writer and 110 s with two, with room (120 s)
+ *             writer and 110 s with two. With the web inside the answer the writer also waits for the web
+ *             search, 14 s at most (its 8 s and what may come before it): 124 s, with room (135 s)
  *   request   any other request of the question path: a session, the evidence-only route (90 s)
  * What has arrived when a wait ends is kept: evidence without its answer stays on the page.
  */
-export const DEADLINES = { evidence: 90_000, answer: 120_000, request: 90_000 };
+export const DEADLINES = { evidence: 90_000, answer: 135_000, request: 90_000 };
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 
 /** A refusal from the backend: a code the page can translate, and a wait when there is one. */
@@ -272,17 +293,46 @@ export function keepLayout(value: unknown, count: number): AnswerLayout | null {
   return { summary: value.summary, sections, not_found: value.not_found };
 }
 
-/** A written answer as the page keeps it: a layout it cannot draw is left out, and a source's id that is not one. */
+const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+
+/** The web search's note, kept only when it is of its shape: fixed words and counts. */
+export function keepWebSearch(value: unknown): WebSearchNote | null {
+  if (!isRecord(value) || !isRecord(value.dropped)) return null;
+  const { search, why, returned, read, dropped } = value;
+  if (search !== null && search !== "advanced" && search !== "basic") return null;
+  if (why !== null && !(typeof why === "string" && /^[a-z_]{1,40}$/.test(why))) return null;
+  if (!count(returned) || !count(read) || !count(dropped.unusable) || !count(dropped.site) || !count(dropped.gate)) return null;
+  return { search, why, returned, read, dropped: { unusable: dropped.unusable, site: dropped.site, gate: dropped.gate } };
+}
+
+/** What a web page's source carries beside its title, each kept only when it is text of its kind. */
+function webFields(source: Record<string, unknown>): Pick<AnswerSource, "host" | "url" | "tier" | "text"> {
+  const { host, url, tier, text } = source;
+  return {
+    ...(typeof host === "string" && /^[a-z0-9.-]{1,253}$/.test(host) ? { host } : {}),
+    ...(typeof url === "string" ? { url } : {}),
+    ...(tier === "specialist" || tier === "listing" ? { tier } : {}),
+    ...(typeof text === "string" ? { text } : {}),
+  };
+}
+
+/**
+ * A written answer as the page keeps it: a layout it cannot draw is left out, and a source's id that is not
+ * one; a web page keeps its host, address, tier and text only when each is of its kind, and no other source has
+ * them; the web search's note is kept only when it is of its shape.
+ */
 export function tidyWritten(written: WrittenAnswer): WrittenAnswer {
-  const { layout, ...rest } = written;
+  const { layout, web_search, ...rest } = written;
   const kept = layout === undefined ? null : keepLayout(layout, Array.isArray(written.sentences) ? written.sentences.length : 0);
   const sources = Array.isArray(written.sources)
     ? written.sources.map((source) => {
-        const { id, ...other } = source;
-        return typeof id === "string" && /^[CLW]\d{1,2}$/.test(id) ? { ...other, id } : other;
+        const { id, host: _h, url: _u, tier: _t, text: _x, ...other } = source;
+        const web = source.kind === "web" ? webFields(source as unknown as Record<string, unknown>) : {};
+        return typeof id === "string" && /^[CLW]\d{1,2}$/.test(id) ? { ...other, ...web, id } : { ...other, ...web };
       })
     : written.sources;
-  return { ...rest, ...(sources !== undefined ? { sources } : {}), ...(kept ? { layout: kept } : {}) };
+  const note = web_search === undefined ? null : keepWebSearch(web_search);
+  return { ...rest, ...(sources !== undefined ? { sources } : {}), ...(kept ? { layout: kept } : {}), ...(note ? { web_search: note } : {}) };
 }
 
 /** What a source's mark says: its id in a structured answer ("L3"), its number otherwise. */

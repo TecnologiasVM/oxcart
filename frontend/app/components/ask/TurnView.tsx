@@ -144,11 +144,23 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
     const sources = written?.sources ?? [];
     const sentences = written?.sentences ?? [];
     // what a mark says: the source's id in a structured answer ("C1" a card, "L3" a passage), its number otherwise
-    const mark = (n: number) => (
-      <button key={n} type="button" className="mark" aria-label={`${t.source} ${markLabel(sources, n)}`} data-testid="source-mark" onClick={(e) => onEvidence(turn.id, e.currentTarget, n)}>
-        {markLabel(sources, n)}
-      </button>
-    );
+    // a web page's mark has its own shape and names the page's host: it opens the same Evidence, on that page
+    const mark = (n: number) => {
+      const source = sources.find((s) => s.n === n);
+      const label = markLabel(sources, n);
+      if (source?.kind === "web") {
+        return (
+          <button key={n} type="button" className="wmark wmark--host" aria-label={`${t.webMark} ${label}${source.host ? `, ${source.host}` : ""}`} data-testid="source-mark" data-kind="web" onClick={(e) => onEvidence(turn.id, e.currentTarget, n)}>
+            {label}{source.host && <span className="wmark__host">{source.host}</span>}
+          </button>
+        );
+      }
+      return (
+        <button key={n} type="button" className="mark" aria-label={`${t.source} ${label}`} data-testid="source-mark" onClick={(e) => onEvidence(turn.id, e.currentTarget, n)}>
+          {label}
+        </button>
+      );
+    };
     return (
       <section className={`a${newest ? "" : " a--old"}`} data-testid="written-answer">
         <p className="label">{t.answerBy}</p>
@@ -172,6 +184,7 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
                     <li key={source.n} data-testid="answer-source">{mark(source.n)}<span>{sourceTitle(source, evidence, t)}</span></li>
                   ))}
                 </ol>
+                {sources.some((source) => source.kind === "web") && <p className="webnote" data-testid="web-note">{t.webPagesNote}</p>}
               </div>
               {evrow}
             </div>

@@ -18,6 +18,8 @@ export type HowFigures = {
     literature: { in_full: number; in_part: number; not: number; not_written: number; asks: number | null } & Of;
     out_of_scope: { no_answer: number } & Of;
     web_tickets_outside_scope: { ticketed: number } & Of;
+    /** The web inside the answer, in a judged run that had it: shown answers and those citing a web page; the shown sentences that cite one and those marked as supported. */
+    web: { answers: number; answers_citing: number; judged: number; judged_yes: number } | null;
     sentences: { removed: number; written: number };
     /** The second check of a structured answer (a model reads each sentence beside its quotes), when the run had it. */
     second_check: { read: number; removed: number; answers_not_read: number; answers_left_empty: number; usd: number | null; median_s: number | null; p95_s: number | null } | null;
@@ -61,6 +63,8 @@ export type HowFigures = {
     /** The second check: the characters of a source given before and after a quote, and the seconds its call may take. */
     second_check: { context_chars: number; timeout_s: number };
     web_searches_a_month: number;
+    /** The web inside the answer: the seconds its search is waited for, the pages kept at most, the first key's credits a day. */
+    web: { wait_s: number; pages: number; credits_a_day: number };
     vectors_in_memory: number;
     models: { writer: string; embedding: string };
   };

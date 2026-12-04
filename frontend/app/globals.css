@@ -4240,6 +4240,53 @@ button.wmark:hover {
   color: var(--color-paper);
   cursor: default;
 }
+/* The web inside the answer: a web page's mark among an answer's marks. Its own shape (the web's round edge,
+   in ink) and the page's host beside its id; a long host is cut, the whole of it is in Evidence. */
+.wmark--host {
+  gap: 6px;
+  max-width: 100%;
+}
+.wmark__host {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: 12px;
+}
+.srcnames .wmark {
+  flex: none;
+  margin-left: 0;
+}
+.src__head .wmark--solid {
+  margin: 0 8px 0 0;
+}
+.webnote {
+  margin: 10px 0 0;
+  padding-left: 10px;
+  border-left: 2px dashed var(--color-ink);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.src__web {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.src__host {
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+.src__read {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--color-hairline-strong);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .web__list {
   list-style: none;
   margin: 18px 0 0;

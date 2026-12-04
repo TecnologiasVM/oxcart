@@ -31,6 +31,7 @@
    "ticketed": 0,
    "of": 20
   },
+  "web": null,
   "sentences": {
    "removed": 0,
    "written": 732
@@ -209,6 +210,11 @@
    "timeout_s": 20
   },
   "web_searches_a_month": 950,
+  "web": {
+   "wait_s": 8,
+   "pages": 5,
+   "credits_a_day": 400
+  },
   "vectors_in_memory": 256,
   "models": {
    "writer": "claude-haiku-5-5",

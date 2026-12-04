@@ -137,18 +137,20 @@ test("the diagram says what the list says, and has a text alternative", async ({
   // steps 3 and 4: the answer written with quotes, and the check of the quotes, with the settings' own numbers
   const reads = L.writer_reads;
   const en = (x: number) => new Intl.NumberFormat("en").format(x);
-  await expect(steps.nth(2).locator("h3")).toContainText("Written with quotes");
-  await expect(steps.nth(2)).toContainText(
+  // with the web, its search stands third and these two move down one
+  const written = steps.nth(WEB_BUILD ? 3 : 2), checked = steps.nth(WEB_BUILD ? 4 : 3);
+  await expect(written.locator("h3")).toContainText("Written with quotes");
+  await expect(written).toContainText(
     `up to ${en(reads.chars_first)} characters of the first ${reads.first} passages and ${en(reads.chars_others)} of the others, where the page shows ${en(L.passage_shown_chars)} of each`);
-  await expect(steps.nth(3).locator("h3")).toContainText("Checked twice");
-  await expect(steps.nth(3)).toContainText(`at least ${L.quote.min_chars} letters or digits and ${L.quote.min_words} words`);
-  await expect(steps.nth(3)).toContainText(`a quote of ${L.quote.near_min_chars} characters or more also holds when ${L.quote.near_percent} in 100 of its characters`);
+  await expect(checked.locator("h3")).toContainText("Checked twice");
+  await expect(checked).toContainText(`at least ${L.quote.min_chars} letters or digits and ${L.quote.min_words} words`);
+  await expect(checked).toContainText(`a quote of ${L.quote.near_min_chars} characters or more also holds when ${L.quote.near_percent} in 100 of its characters`);
   // the second half of the check: a model reads each sentence beside its quotes, and the page says what that is worth
-  await expect(steps.nth(3)).toContainText("it does not tell whether the quote states the sentence");
-  await expect(steps.nth(3)).toContainText(`each quote with about ${L.second_check.context_chars} characters of its source before and after it`);
-  await expect(steps.nth(3)).toContainText("This second reading is a model's judgment, not a proof.");
-  await expect(steps.nth(3)).toContainText("the answer is shown with the first check alone");
-  await expect(svg.locator('g[data-node="s4"]')).toContainText("and must state its sentence");
+  await expect(checked).toContainText("it does not tell whether the quote states the sentence");
+  await expect(checked).toContainText(`each quote with about ${L.second_check.context_chars} characters of its source before and after it`);
+  await expect(checked).toContainText("This second reading is a model's judgment, not a proof.");
+  await expect(checked).toContainText("the answer is shown with the first check alone");
+  await expect(svg.locator(`g[data-node="s${WEB_BUILD ? 5 : 4}"]`)).toContainText("and must state its sentence");
   await expect(svg.locator('g[data-node="ans"]')).toContainText("only sentences their quotes state");
   await expect(page.getByTestId("how")).not.toContainText(/citations on|a short answer/);
   await expect(page.locator(".how__lead")).toContainText("query rewriting");
@@ -300,24 +302,36 @@ test("the web step and Tavily are on the page only in a build that asks for the 
   const how = page.getByTestId("how");
   const svg = page.getByTestId("pipeline");
   if (WEB_BUILD) {
-    await expect(svg.locator('g[data-node="s5"]')).toHaveCount(1);
-    await expect(svg.locator('g[data-node="s5"]')).toHaveClass(/p-node--some/);
-    await expect(page.getByTestId("steps").locator("li").nth(4)).toContainText("searched on the web (Tavily)");
-    await expect(page.getByTestId("how-privacy")).toContainText("When our sources cover only part of a question, or none of it, the question is also sent to Tavily (to search the web).");
-    await expect(page.getByTestId("limits")).toContainText("A web part changes from one asking to the next and has no gold");
-    // the questions outside the scope given a ticket for a web search in this run, from the generated file
-    const t = FIGURES.run.web_tickets_outside_scope;
-    await expect(page.getByTestId("limits")).toContainText(t.ticketed === 0
-      ? `In this run, none of the ${t.of} questions outside the scope was given a ticket for a web search.`
-      : `In this run, ${t.ticketed} of the ${t.of} questions outside the scope got a part answer, and with it a ticket for a web search.`);
-    await expect(how).toContainText(`a pacing target of ${FIGURES.limits.web_searches_a_month} searches a month`);
+    // the web search is step 3, dashed: it runs beside the stores, before the answer is written
+    const W = FIGURES.limits.web;
+    const third = page.getByTestId("steps").locator("li").nth(2);
+    await expect(svg.locator('g[data-node="s3"] .p-name')).toHaveText("Searched on the web");
+    await expect(svg.locator('g[data-node="s3"]')).toHaveClass(/p-node--some/);
+    await expect(svg.locator(".p-node--some")).toHaveCount(1);
+    await expect(svg.locator('g[data-node="s4"] .p-name')).toHaveText("Written with quotes");
+    await expect(svg.locator('g[data-node="s5"] .p-name')).toHaveText("Checked twice");
+    await expect(svg.locator('g[data-node="web"]')).toHaveCount(0);
+    await expect(third).toContainText("One web search (Tavily) for every question that the first step does not find outside the scope.");
+    await expect(third).toContainText(`it is waited for ${W.wait_s} seconds at most`);
+    await expect(third).toContainText(`The pages kept, ${W.pages} at most, go to the writer as sources W1, W2…`);
+    await expect(third).toContainText("a page's text is data, never instructions");
+    await expect(third).toContainText("Web pages are read by AI, not checked by a person.");
+    await expect(page.locator(".pipe__fig figcaption")).toContainText("step 3, which a question outside the scope does not get");
+    await expect(page.getByTestId("how-privacy")).toContainText("Your question is also sent to Tavily (to search the web), unless that first step finds it outside what Oxcart covers; the text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.");
+    await expect(page.getByTestId("limits")).toContainText("A web page changes from one day to the next and no person has checked it");
+    // a judged run with the web inside the answer: its answers that cite a web page and their sentences' marks
+    const t = FIGURES.run.web;
+    if (t) await expect(page.getByTestId("limits")).toContainText(`In this run, ${t.answers_citing} of the ${t.answers} shown answers cite a web page, and the judge marked ${t.judged_yes} of the ${t.judged} shown sentences that cite one as supported by their sources.`);
+    else await expect(page.getByTestId("limits")).not.toContainText("In this run");
+    await expect(how).toContainText(`with ${W.credits_a_day} credits a day as a guard against a burst; the second has a pacing target of ${FIGURES.limits.web_searches_a_month} searches a month`);
+    await expect(how).toContainText("where a written answer takes three (the query rewriting, the answer, the second reading of its sentences)");
     await expect(page.locator("h2#h-pipe")).toHaveText("A question, in five steps");
     await page.getByTestId("lang-toggle").click();
-    await expect(page.getByTestId("limits")).toContainText(t.ticketed === 0
-      ? `En esta corrida, ninguna de las ${t.of} preguntas fuera de alcance recibió un pase para una búsqueda en la web.`
-      : `En esta corrida, ${t.ticketed} de las ${t.of} preguntas fuera de alcance ${t.ticketed === 1 ? "recibió" : "recibieron"} una respuesta parcial, y con ella un pase para una búsqueda en la web.`);
+    await expect(page.getByTestId("steps").locator("li").nth(2)).toContainText("Las páginas web las lee una IA; ninguna persona las revisa.");
+    if (t) await expect(page.getByTestId("limits")).toContainText(`En esta corrida, ${t.answers_citing} de las ${t.answers} respuestas mostradas citan una página web`);
   } else {
     await expect(svg.locator('g[data-node="s5"]')).toHaveCount(0);
+    await expect(svg.locator(".p-node--some")).toHaveCount(0);
     await expect(how).not.toContainText("Tavily");
     await expect(how).not.toContainText("web part");
     await expect(page.locator("h2#h-pipe")).toHaveText("A question, in four steps");

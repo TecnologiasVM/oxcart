@@ -1,8 +1,13 @@
 /*
- * The web part of a turn (backend: app/web_step.py), asked for only by a page built with
- * NEXT_PUBLIC_WEB on (1, true, yes or on). Off, a ticket in a chat reply is ignored, no request is
- * made, and the page and its privacy paragraph are what they were before the web part existed: so a
- * search can only happen from a page whose privacy paragraph names the search service.
+ * The web part of a turn: the web box of the version before (backend: app/web_step.py, served only with
+ * its WEB_BOX setting, for one release), asked for only by a page built with NEXT_PUBLIC_WEB on (1, true,
+ * yes or on). Off, a ticket in a chat reply is ignored and no request is made.
+ *
+ * The same build setting says that the backend searches the web: with it the privacy paragraph names the
+ * search service. The web inside the answer (backend: app/web_search.py) is searched by the backend
+ * whenever it has a search key, whatever this page was built with: build the page with NEXT_PUBLIC_WEB
+ * on for such a backend (docs/OPERATIONS.md), so its privacy paragraph says so. Its pages arrive as
+ * sources of the answer (lib/ask.ts), and this file only checks their addresses (`linkOf`).
  *
  * The request is made once, by the page that asked the question, after the answer is on screen. A turn
  * read back from storage never asks again: its ticket is not kept, and a search under way is not kept.
