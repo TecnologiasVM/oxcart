@@ -13,6 +13,14 @@ The page, in Next.js (App Router), React and TypeScript. Two parts:
 - **It calls no language model and holds no key.** Every answer comes from the backend (`POST /api/chat`), which
   writes it ([backend/README.md](../backend/README.md)). The page draws what the model wrote as text only: no
   markup and no link comes from it.
+- **A structured answer is built from its layout, not from its text.** The backend's reply arranges the
+  answer's sentences by index into a summary, sections and four kinds of block (paragraph, list, table, note),
+  and a list of what was not found. `lib/ask.ts` keeps a layout only when the page can draw all of it
+  (`keepLayout`); `app/components/ask/TurnView.tsx` builds the headings, lists and tables as React elements
+  from it. There is no `dangerouslySetInnerHTML` and no markdown library; a layout that is not valid gives the
+  same sentences as one paragraph. A table stands in its own region, which scrolls sideways on a narrow screen
+  and takes the keyboard. A source's mark says its id (`C1` a card, `L3` a passage) and opens Evidence at that
+  source. Evidence shows 700 characters of a passage, and says so when the answer was written from more.
 - **No vector or embedding field is shown.** The backend strips them; `lib/api.ts` strips any key matching
   `/embed|vector/i` again on the client (`stripVectors`).
 

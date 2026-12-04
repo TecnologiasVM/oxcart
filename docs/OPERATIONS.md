@@ -19,7 +19,8 @@ cannot be reached the page shows what the other returned and says which one is m
 ## What the limits are, and what they are not
 
 A visitor may ask 10 questions a minute and 100 a day; the service takes 2,000 questions a day and makes at most
-200 model calls a day (about 3 USD a month at the measured averages). A written answer takes two or three of
+200 model calls a day (about 3.7 USD a month at the measured averages of version 1.2: 100 questions a day at
+0.00122 USD). A written answer takes two or three of
 those calls: the query rewriting before the search, for every question; the call that writes the answer; and
 one for a web part. So 200 calls are about 100 answered questions a day. A call can also be spent on an answer
 that is not shown (a timeout, a failed call, a visitor who left), and the rewriting call is made before it is
@@ -28,6 +29,26 @@ whenever the service restarts, which on a host that puts an idle service to slee
 They slow down a running service; they are not a budget. The one limit that cannot be passed is the monthly
 spend limit of the model key's workspace at the provider. It is set there, not in this repository, and kept
 low; when it is reached the page shows the evidence without a written answer.
+
+## The answer's format, and the way back
+
+Since version 1.2 the backend writes a structured answer by default: a summary and sections, every sentence
+with a quote of its source that a program checks ([backend/README.md](../backend/README.md#the-written-answer-post-apichat)).
+For whoever runs the service:
+
+- **The way back needs no build.** `ANSWER_FORMAT=flat` on the backend, and a restart, serve the answer of
+  version 1.1: a few sentences with the API's own citations. With `ASK_TEXT_LIMIT=700 ASK_TOP_PASSAGES=0
+  ASK_EXCERPT=start` beside it, the writer also reads what it read in version 1.1. The page draws either
+  answer: one that comes with no layout is drawn as before.
+- **The call that writes is longer.** It may use 3,000 output tokens and 4,000 more for its thinking, and is
+  allowed 45 seconds; the page waits up to 60 for the answer. The whole reply is waited for: nothing is shown
+  while it is written.
+- **What the page shows of the literature has not changed:** 700 characters of a passage (`ASK_SHOWN_CHARS`),
+  though the writer reads up to 3,500 of the first three passages and 1,200 of the others. Raising that
+  setting shows more of a publication on a public page; it is a decision about the publications, and it has
+  not been taken.
+- `ANSWER_KEEP_DRAFT` is for a developer's machine: with it a reply carries the model's draft, which holds
+  literature text. It is never set on a host.
 
 ## The web part, when it is on
 
@@ -56,9 +77,9 @@ its ticket, so it can hold that answer back by up to its timeout, 4 s, at most o
 
 - The explorer's query path calls no language model. The written answer of the question page does, twice for
   every question: one small call before the search (query rewriting: it makes a follow-up stand alone and gives
-  the question in the other of Spanish and English), measured at 0.00018 USD and 1.0 s (median), and one call to
-  write the answer from up to seven passages, 0.0008 USD on average; together 0.001 USD a question on average
-  and 0.0016 USD at most ([EVALUATION.md](../EVALUATION.md#the-literature-in-both-languages)). A web part takes
+  the question in the other of Spanish and English), measured at 0.00018 USD and 1.2 s (median), and one call to
+  write the answer from up to seven passages, 0.001 USD on average; together 0.0012 USD a question on average
+  and 0.0023 USD at most ([EVALUATION.md](../EVALUATION.md#a-structured-answer-checked-by-quotes)). A web part takes
   one more. These costs are the answer
   model's only; the question's embedding and a web search are paid apart. Without a key the page works and
   shows the evidence only.

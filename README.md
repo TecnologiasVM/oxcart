@@ -13,7 +13,7 @@
 
 # Oxcart — a knowledge graph and retrieval system for Costa Rican philately
 
-Ask about Costa Rican stamps; get a short answer in which every sentence cites its catalogue card or page.
+Ask about Costa Rican stamps; get an answer in which every sentence cites its catalogue card or page.
 
 **Try it: [oxcart.chat](https://oxcart.chat).** How it works and how it was measured, on one page:
 [oxcart.chat/how-it-works](https://oxcart.chat/how-it-works). The demo runs on free hosting tiers and sleeps when
@@ -39,48 +39,54 @@ nobody uses it; waking it takes about half a minute ([how it is run](docs/OPERAT
   <br><em>A literature question in Spanish: the answer, its sources, and the figure of a cited page.</em>
 </p>
 
-Pictures of the page built from this repository, running against the hosted stores. The first and the last hold
-crops of the scanned literature and are served, as the page's figures are, from the figures host.
+Pictures of the page as version 1.1 built it, running against the hosted stores: its answers were a few
+sentences in one paragraph, with numbered marks. Since version 1.2 an answer is a summary and sections, with
+lists and tables, and a mark says its source's id (`C1` a card, `L3` a passage); no picture of that has been
+taken yet. The first and the last hold crops of the scanned literature and are served, as the page's figures
+are, from the figures host.
 
 ## Results, in short
 
 151 questions in Spanish and English: 80 on the catalogue, 41 on the literature, 30 out of scope. One run of
-this version's code on a development machine, against the hosted stores, on 24 November 2026, except the first
+this version's code on a development machine, against the hosted stores, on 3 December 2026, except the first
 row, which is the catalogue lookup alone; the method, every table and every limit are in
-[EVALUATION.md](EVALUATION.md), with the same questions asked the same day with the code as it was before the
-literature was searched in both languages
-([the before and after](EVALUATION.md#the-literature-in-both-languages)).
+[EVALUATION.md](EVALUATION.md), with the rule the run had to pass and version 1.1's numbers beside it
+([a structured answer, checked by quotes](EVALUATION.md#a-structured-answer-checked-by-quotes)).
 
 | Measure | Result |
 |---|---|
 | Issue found: top-1 / top-3 accuracy | 29 of 32 (91%) / 32 of 32 held-out catalogue questions, through the lookup as served. The 32 were kept aside while the lookup was built, then reused, with the other 48, when the short vector it serves was chosen |
-| Page found | A question counts when a page graded 2 (its passages hold the answer, or a clear, direct part of it) is among the passages shown, seven at most: 40 of 41 literature questions (98%). Among the five passages of the question searched in its own language only, which this version always keeps: 36. Of the 49 drafts, counting the 8 left out of the set because the pooled search results held no page that answers them: 40 |
-| Passages in both languages | 120 of the 121 catalogue and literature questions get passages in Spanish and in English among those shown, against 38 before |
-| Catalogue answers: answer accuracy and faithfulness, graded by a model | 76 of 80 state the value the catalogue holds; in 64 of 80 every sentence is stated by its sources, the cards and pages it cites (a card is one issue's record in the Mena catalogue graph) |
-| Literature answers: agreement with a reference answer, graded by a model | Against a reference answer (an answer a model wrote from the pages it graded for that question), the judge's first pass: 10 of 41 agree with it on what the question asks, 28 in part (part of it, or only related facts). A second pass, told that detail the question did not ask for does not count: 20 of 41 give the thing asked |
-| Citations that did not hold; sentences removed | Every question of the run, out of scope and follow-ups too: 0 of 378 citations did not hold; 106 of 446 sentences were removed because the model wrote them with no citation |
-| Out of scope: no written answer | 28 of 30 (93%) got no written answer; the writer is told to answer nothing outside the scope. The other 2 got an answer: `oos-009-en` (outside the scope) and `una-001-en` (about Costa Rican stamps, with no answer in the sources; an answer marked as part) |
-| Cost per question (answer model only; embeddings and web search apart) | median 0.00092 USD, p95 0.00139 USD (mean 0.00097, max 0.00158): two model calls, the query rewriting (0.00018 USD) and the answer, which reads up to seven passages |
-| Latency | On the development machine: evidence on the page, median 2.90 s, p95 5.66 s; checked answer, median 5.62 s, p95 10.27 s. The query rewriting takes 1.04 s (median) before the search. Through the public service, version 1.0 showed the evidence after 1.04 s (median); this version has not been measured there |
+| Page found | A question counts when a page graded 2 (its passages hold the answer, or a clear, direct part of it) is among the passages shown, seven at most: 40 of 41 literature questions (98%). Of the 49 drafts, counting the 8 left out of the set because the pooled search results held no page that answers them: 40. The search is version 1.1's |
+| Passages in both languages | 119 of the 121 catalogue and literature questions get passages in Spanish and in English among those shown, against 38 before the literature was searched in both |
+| Catalogue answers: answer accuracy and faithfulness, graded by a model | 76 of 80 state the value the catalogue holds; in 54 of 80 every sentence is stated by its sources, the cards and pages it cites (a card is one issue's record in the Mena catalogue graph). Version 1.1's shorter answers: 76 and 64 |
+| Literature answers: agreement with a reference answer, graded by a model | Against a reference answer (an answer a model wrote from the pages it graded for that question), the judge's first pass: 15 of 41 agree with it on what the question asks, 23 in part (part of it, or only related facts). A second pass, told that detail the question did not ask for does not count: 23 of 41 give the thing asked. Version 1.1: 10 and 20. In 10 of 41 every sentence is stated by its sources, against 24: an answer has about seven sentences where it had four |
+| Quotes that did not hold; sentences removed | Every question of the run, out of scope and follow-ups too: 2 of 684 quotes did not hold, both in one answer and both shorter than a quote may be; its 2 sentences were removed, of 563 written (list items and table rows counted as sentences) |
+| Out of scope: no written answer | 27 of 30 (90%) got no written answer; the writer is told to answer nothing outside the scope. The other 3 got an answer marked as part: `oos-009-en` (outside the scope), and `una-001-en` and `una-008-es` (about Costa Rican stamps, with no answer in the sources) |
+| Cost per question (answer model only; embeddings and web search apart) | median 0.00111 USD, p95 0.00175 USD (mean 0.00122, max 0.00232): two model calls, the query rewriting (0.00018 USD) and the answer (median 0.00092 USD), which reads up to seven passages |
+| Latency | On the development machine: evidence on the page, median 2.80 s, p95 3.27 s; checked answer, median 5.29 s, p95 9.91 s. The call that writes takes 2.41 s at the median and 7.12 s at the 95th percentile; the query rewriting 1.20 s (median) before the search. Through the public service, version 1.0 showed the evidence after 1.04 s (median); this version has not been measured there |
 
-**Limits.** This version's design was measured in one run, and one run cannot tell a difference of one or two
-questions from the spread between runs: the same day, three runs of the code before gave 10, 10 and 10
-literature answers in full and 77, 76 and 78 catalogue answers correct. Three answers to Spanish questions were
-written in another language than the question, where no run before had more than two. A first design, the two
-lists joined and the first five shown, was measured in five runs and not served: it could drop a page that
-answered ([EVALUATION.md](EVALUATION.md#why-the-first-design-was-not-served)). The page found is counted among
-seven passages where it was counted among five. On 50 questions never used while the system was changed (the sealed set, made on 21 November 2026),
+**Limits.** This version's answer was measured in one run, and one run cannot tell a difference of one or two
+questions from the spread between runs: on 24 November 2026, three runs of the code before version 1.1 gave 10,
+10 and 10 literature answers in full and 77, 76 and 78 catalogue answers correct, and version 1.1's one run 10
+and 76. This run's 15 literature answers in full are five above every one of those; one run does not say how
+much of that a second run would keep. **What fell is the share of answers in which every sentence is stated by
+its sources:** 54 of 80 catalogue answers against 64, and 10 of 41 literature answers against 24. The answers
+are longer, and of their 525 shown sentences the judge marked 430 as stated by the sources they cite, 92 as
+stated in part and 3 as not stated; in version 1.1's run, 283, 37 and none of 320. The check finds a quote; it
+does not find a sentence that says more than its quote. No answer was marked as written in another language
+than its question (3 in version 1.1's run). The page found is counted among
+seven passages where version 1.0 counted it among five. On 50 questions never used while the system was changed (the sealed set, made on 21 November 2026),
 asked on 22 November 2026 once with the code of 21 November (commit `d27e269`) and once with the code of 22
 November (commit `5dae0c1`, the short vector on), no literature answer agreed with its reference on what the
 question asks (0 of 20 in both runs); 2 of 20 with `d27e269` and 4 of 20 with `5dae0c1` gave the thing asked; 17
 and 18 of 20 catalogue answers were correct. Both runs are of code older than this version; the sealed set was
-not run again. The grades,
+not run again, with version 1.1 or with this one. The grades,
 and the literature gold (the pages that answer each question), are a model's and no person has checked them; a
 second model gave the same grade to 39 of 45 pages of a blind sample. The catalogue questions were generated from
 the same graph the answers read, so they test finding the issue, not the catalogue. The sets are small: one
 question is 1.25 points of 80, about 2.4 of 41, about 3.1 of 32, about 3.3 of 30 and 5 of 20. The writer is told
-to use only the evidence; the check tests that a citation names a card or passage that was shown and that its
-cited text is in it, on sentences cut by a rule, and not that the sentence follows from that text. A web part
+to use only the evidence; the check tests that every quote of a sentence is in the card or passage it names,
+and not that the sentence follows from that quote. A web part
 changes from one asking to the next and has no reference answer to be graded against; the run of the table asks
 for none, and in a trial of 26 real searches 28 of 35 shown web sentences were supported by the page they cite.
 
@@ -94,8 +100,10 @@ call to Claude Haiku 5.5 makes a follow-up stand alone and gives the question in
 question's vector (OpenAI `text-embedding-3-large`) finds the issue in the catalogue, while the literature is
 searched once with each text (multi-query retrieval): the question's own five passages are always kept, up to
 two of the other language's search are added, and the list is put in the order of reciprocal rank fusion
-(RRF). Claude Haiku 5.5 writes a short answer with citations, in the language of the question, and a sentence is
-shown only if its citation holds. A passage is shown in its own language; nothing is translated. The steps are
+(RRF). Claude Haiku 5.5 writes the answer in the language of the question, as one reply of a fixed shape: a
+summary first, then sections with lists and tables where the sources have that much. With every sentence,
+list item and table row it types the words of the card or passage it rests on, and a sentence is shown only
+if those words are found there. A passage is shown in its own language; nothing is translated. The steps are
 a LangGraph graph in a FastAPI backend in Python; the page is Next.js and React in TypeScript.
 
 ```mermaid
@@ -107,9 +115,9 @@ flowchart TD
     C["Catalogue<br/>a graph, 819 issues, by the question's vector<br/><i>Neo4j</i>"] --> E
     L["Literature<br/>41,126 passages, one search per language (multi-query retrieval):<br/>the question's five kept, up to two of the other language added,<br/>ordered by reciprocal rank fusion (RRF)<br/><i>Weaviate</i>"] --> E
     E(["Evidence<br/>up to 3 cards and 7 passages, shown first"]) --> W
-    W["3 · Written with citations<br/>a short answer, told to use only the evidence<br/><i>Claude Haiku 5.5</i>"] --> K
-    K["4 · Citations checked<br/>a sentence with none is removed<br/><i>no model</i>"] --> A
-    A(["Answer<br/>only sentences whose citation holds"]) -.-> X
+    W["3 · Written with quotes<br/>a summary and sections, told to use only the evidence;<br/>each sentence with the words of its source<br/><i>Claude Haiku 5.5, a fixed reply shape</i>"] --> K
+    K["4 · Quotes checked<br/>a sentence is removed when a quote of it<br/>is not in its source<br/><i>no model</i>"] --> A
+    A(["Answer<br/>only sentences whose quotes hold"]) -.-> X
     X["5 · Searched on the web<br/>only when the sources cover part of a question, or none of it<br/><i>Tavily, then the same writer</i>"] -.-> B
     B(["From the web<br/>a block of its own, not from the catalogue or the literature"])
     style X stroke-dasharray: 5 5
@@ -121,9 +129,10 @@ as it was typed, in its own language only, and when one of the two literature se
 used alone. The server keeps no question's text and no conversation between two requests: a conversation lives
 in the browser. It holds in memory the vectors of the last 256 texts it searched (a question and its translation
 are two), with no text, and keeps no answer. A language model writes the
-answer and is told to use the evidence that is shown and nothing else; the check tests that each citation names
-that evidence and holds its cited text, not that the sentence follows from it. When the model says the evidence
-does not cover the question, the page says so and shows the evidence.
+answer and is told to use the evidence and nothing else; the check finds each quote in the card or passage it
+names, and does not judge that the sentence follows from it. The writer reads more of a passage than the page
+shows: up to 3,500 characters of the first three passages and 1,200 of the others, where the page shows 700 of
+each. When the model says the evidence does not cover the question, the page says so and shows the evidence.
 
 ## Run it locally
 
@@ -176,7 +185,7 @@ run there yet.
 
 ## What works today
 
-What runs today is retrieval and, on top of it, a short written answer with citations. The hosted demo is the
+What runs today is retrieval and, on top of it, a written answer whose every sentence quotes its source. The hosted demo is the
 question page and the page on how it works; the explorer app for the 1863 First Issue runs locally and writes
 no answer.
 
@@ -193,13 +202,26 @@ no answer.
 - **A question page and the path behind it** (the site root, `POST /api/ask`): ask about any Costa Rican issue
   in Spanish or English and read the evidence, the catalogue issue and the passages of the literature. The
   conversation stays in the browser; there are no accounts. This is the page the hosted demo serves.
-- **A written answer with citations, as a graph** (`POST /api/chat`, `backend/app/answer_graph.py`, LangGraph).
+- **A written answer with checked quotes, as a graph** (`POST /api/chat`, `backend/app/answer_graph.py`, LangGraph).
   Four steps: `contextualize` is query rewriting, for every question (a follow-up becomes a question that
   stands alone, and the question is given in the other of Spanish and English), `retrieve` is the question path
   with the literature searched once per language (the question's own five passages kept, up to two of the other
-  language added, the list ordered by reciprocal rank fusion), `write` asks the model for a short answer with
-  citations, `check` keeps the sentences whose citation holds and drops
-  the rest.
+  language added, the list ordered by reciprocal rank fusion), `write` asks the model for the answer as one
+  JSON object (a summary, sections of paragraphs, lists, tables and notes, and what was not found), each
+  sentence, item and row with the words of the source it rests on, and `check` keeps those whose every quote
+  is found in its source and drops the rest.
+  - *Why quotes typed by the model:* Anthropic's API refuses its citations feature together with a reply held
+    to a shape, and another provider has no such feature. One format whose quotes a program checks can be asked
+    of any writer; the writer stands behind a small interface (`backend/app/answer_format.py`). The answer
+    served until version 1.1, a few sentences with the API's citations, is the other value of one setting
+    (`ANSWER_FORMAT=flat`), with no build.
+  - *What the check holds and does not:* a quote must be in the source it names, compared without case,
+    accents, spaces and punctuation, with every number whole; it needs at least 12 letters or digits and two
+    words; a quote of 24 characters or more also holds when 90 in 100 of its characters are found in one place,
+    because the sources were read from scans. A sentence in another language than the question's, and one that
+    says an earlier one again, are removed too. Headings, column names and the list of what was not found carry
+    no quote. The check does not judge that a sentence follows from its quote
+    ([backend/README.md](backend/README.md#the-written-answer-post-apichat)).
   - *Why a graph:* each step is given only the part of the state it declares. The earlier turns of a conversation
     come from the browser, so they are a visitor's text, and `contextualize` is the only step that receives them;
     the step that writes the answer gets the question that stands alone and the evidence. Each step's result is
@@ -262,7 +284,9 @@ Not built. No order and no date.
   - *A step that grades the evidence and may search once more* came nearest among what could be served (about
     three more answers in full) for 60% more cost and a later first line on the page. It was not kept.
   - *Showing more of a passage than 700 characters* on the page is a decision about the publications, not a
-    technical one.
+    technical one. Since version 1.2 the writer reads up to 3,500 characters of the first three passages and
+    1,200 of the others; the page still shows 700 of each, so a quote can come from a part of a passage that
+    the page does not show. The quote itself is shown, and the passage says how much of it was read.
 - **A review of the grades by a person.** The gold of the literature questions and the grades of the written
   answers are a model's.
 - **The web to complete more answers.** Today one search adds a short part under an answer that the sources
@@ -293,7 +317,7 @@ Not built. No order and no date.
 | Graph | Neo4j, queried with Cypher | `neo4j_utils/`, `pipeline/first_issue_graph/`, `oxcart/` |
 | Search | Weaviate 1.32.4 locally (docker-compose), 1.40.5 hosted. The question page: vector search (`near_vector`) with OpenAI `text-embedding-3-large` vectors (3,072 dimensions) made by the backend, the literature once with the question and once with its text in the other language; the backend keeps the question's five passages, adds up to two of the other list and orders them by reciprocal rank fusion; keyword search (BM25) when no embedding can be made. The explorer: keyword search (BM25) by default, with a `hybrid` pass when an OpenAI key is set | `backend/app/ask_service.py`, `oxcart/retrieve.py`, `docker-compose.yml` |
 | API | FastAPI, Pydantic v2 | `backend/requirements.txt` |
-| Written answer | Claude Haiku 5.5 through Anthropic's API, with its citations feature; the steps as a LangGraph graph | `backend/app/answer_model.py`, `backend/app/answer_graph.py` |
+| Written answer | Claude Haiku 5.5 through Anthropic's API, its reply held to a JSON schema; the quotes checked by a program; the steps as a LangGraph graph | `backend/app/answer_format.py`, `backend/app/answer_model.py`, `backend/app/answer_graph.py` |
 | Web part (off by default; on at the hosted demo) | Tavily's search API: one basic search of five results; the part written by the same model, with citations | `backend/app/web_step.py` |
 | UI | Next.js, React, TypeScript, Cytoscape | `frontend/package.json` |
 | Tests | Playwright for the page (the backend mocked) and for the explorer (against the stores); pytest for the question path, the eval, the catalogue lookup and the linker | `frontend/tests-e2e/`, `frontend/tests/`, `backend/tests/`, `eval/tests/`, `oxcart/tests/`, `pipeline/first_issue_graph/tests/`, `tests/` |

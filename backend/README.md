@@ -35,8 +35,9 @@ backend/
 │   │   ├── graph.py       the explorer: GET /api/graph, GET /api/graph/stamp/{cno}, GET /api/node
 │   │   └── mena.py        the explorer: GET /api/mena/...
 │   ├── ask_service.py     the question path: embedding, catalogue lookup, literature search
-│   ├── answer_graph.py    the written answer's steps, as a LangGraph graph, and the citation check
-│   ├── answer_model.py    the model's calls (Claude Haiku 5.5) and their instructions
+│   ├── answer_graph.py    the written answer's steps, as a LangGraph graph, and the flat answer's citation check
+│   ├── answer_format.py   the structured answer: its shape, the writer's instructions, the check of its quotes
+│   ├── answer_model.py    the model's calls (Claude Haiku 5.5) and the other instructions
 │   ├── web_step.py        the web part: its ticket, how many searches, the search, the results kept
 │   ├── public_guard.py    the human check, the session token, the limits, the eval's way in
 │   ├── body_limit.py      the size and the time of a POST's body, held before anything reads it
@@ -77,7 +78,7 @@ One question in, the evidence out, for any issue. No written answer.
 3. The literature store is searched: `near_vector` with the embedding, `bm25` without it.
 
 Steps 2 and 3 run side by side. The answer carries `issues` (three), `passages` (five, or up to seven when the
-literature was searched in both languages, below; text clipped to 700 characters), `timings`, and a `mode` block that says what produced each part: `embedding` (`ok`, `failed`,
+literature was searched in both languages, below; text clipped to `ASK_SHOWN_CHARS`, 700 characters), `timings`, and a `mode` block that says what produced each part: `embedding` (`ok`, `failed`,
 `not configured`), `catalogue` (`vector index`, `full-text index`, `unavailable`), `literature` (`vector`,
 `keyword`, `unavailable`). A store that cannot be reached costs its own block only; the question fails (503) when
 neither answers. A store that has not answered within `ASK_STORE_SECONDS` (12 s) counts as unavailable for that
@@ -109,8 +110,8 @@ answered a question could leave the five ([EVALUATION.md](../EVALUATION.md#the-l
 The answer then carries `searches`, the two texts in order (`question`, `lang`, and `state`: `ok` or
 `unavailable`), and each passage carries `lang` (`es`, `en`, or null when its function words do not tell:
 `oxcart/language.py`) and `found` (`question`, `translation` or both). A passage's `score` is its similarity to
-the text that found it; the fusion uses ranks only and does not look at it. With `ASK_EXCERPT=nearest`, the
-stretch of a long passage that is shown is chosen with the text in the passage's own language.
+the text that found it; the fusion uses ranks only and does not look at it. The stretch of a long passage that
+is shown (`ASK_EXCERPT`, `nearest` by default) is chosen with the text in the passage's own language.
 
 **Figures.** A figure on a scanned page was cropped to a file of its own, `<document>_page_N_figure_M.png`, and
 the stored text of a passage names the crops of its page (a Markdown image; the reference is dropped from the
@@ -126,15 +127,15 @@ holds no address.
 ## The written answer: `POST /api/chat`
 
 `POST /api/chat` takes a question, and the earlier turns of its conversation when it is a follow-up, and returns
-the same evidence followed by a short answer whose sentences cite it. The steps are a graph (LangGraph,
+the same evidence followed by an answer whose sentences cite it. The steps are a graph (LangGraph,
 `app/answer_graph.py`):
 
 | Step | What it does | Model |
 |---|---|---|
 | `contextualize` | Query rewriting, for every question: a follow-up is rewritten as a question that stands alone ("and its perforation?" becomes a question that names the issue; one that already stands alone is searched in the visitor's own words), and the question is given in the other of Spanish and English. If the call fails or is late (5 s), or cannot be made (no key, the day's calls spent), the question is searched as written, in its own language only | one call |
 | `retrieve` | The question path above, with the second text: the literature searched once per language, the question's own five passages kept, up to two of the other language added, the list ordered by reciprocal rank fusion | none |
-| `write` | A short answer from the shown evidence, with citations (`app/answer_model.py`) | one call |
-| `check` | Keeps the sentences that carry a citation that holds, drops the others, and names why there is no answer when there is none | none |
+| `write` | The answer from the evidence, as one JSON object: a summary, then sections of paragraphs, lists, tables and notes, in which every sentence, list item and table row quotes the words of the source it rests on (`app/answer_format.py`, `app/answer_model.py`). With `ANSWER_FORMAT=flat`: the short answer with the API's citations, as until version 1.1 | one call |
+| `check` | Keeps a sentence, item or row only if every one of its quotes is found in the source it names; drops one written in another language than the question's and one that says an earlier one again; names why there is no answer when there is none | none |
 
 - **Why a graph.** Each step is given only the part of the state it declares. The earlier turns come from the
   browser, so they are a visitor's text: `contextualize` is the only step that receives them, and `write`
@@ -152,12 +153,56 @@ the same evidence followed by a short answer whose sentences cite it. The steps 
   catalogue numbers, values and words quoted from a stamp as written, and to add nothing. What it returns is
   used only as search text: the answer is asked for with the question in the visitor's language, and the model
   that writes is told to answer in that language.
-- **Citations.** Each shown card and passage goes to the model as a document with citations on (Anthropic's
-  citations feature), holding the text the page shows. A citation holds when it names one of them and its cited
-  text is in it. A sentence with no citation that holds is not shown; a piece that is only the cited text,
-  standing between two sentences, counts as the citation of the sentence before it and is not printed. The part
-  of a kept sentence outside its cited text is not removed.
-- **Where a sentence ends.** At a line break, or at an end mark followed by space when what follows can start a
+- **The answer's format** (`ANSWER_FORMAT`, `structured` by default; `app/answer_format.py`). The reply is held to
+  a JSON schema (`ANSWER_SCHEMA`): `status`, `language`, `covers`, `summary`, `sections` (each a `heading` and
+  `blocks` of type `paragraph`, `list`, `table` or `callout`; a callout's kind is `contradiction`, `caution` or
+  `open_question`), `not_found` (what the question asks for and the sources do not give) and `bibliography`.
+  Every sentence, list item and table row has `cites`, one or more of `{"src", "quote"}`: `src` is a source's id
+  (`C1` the first card, `L3` the third passage; `W` is kept for a web page and no source has it yet) and `quote`
+  is the words of that source the sentence rests on, typed by the model. Anthropic's API refuses its citations
+  feature together with a reply held to a shape, so the quotes are checked here instead, and the same format can
+  be asked of another writer: `answer_format.Writer` is the interface (a question, its language and the sources
+  in; the reply's data and its token counts out) and `answer_graph.Deps.writer` takes one. Today one class
+  stands behind it, `answer_model.ClaudeModel`; the model is read from `ANSWER_MODEL`.
+- **What the writer is told** (`answer_format.INSTRUCTIONS`): 150 to 350 words when the sources hold that much,
+  fewer when they do not; a fact a card gives is stated from the card first, then what the literature adds;
+  whose record a statement rests on ("four examples are recorded in the X collection", never "only four
+  exist"); the literature's own term for a thing, when the question used another; no fact from memory, no
+  guess, and nothing said not to be the case unless a source says so; what the question asks for and the
+  sources do not give goes to `not_found`.
+- **What the writer reads.** A card as lines: the issue, the catalogue's section, its dates, printers,
+  perforation and acts, and each stamp with its value, colour, quantity, perforation and catalogue status. The
+  section is left out for a card filed under "Surface Mail" whose stamps are all numbered with the letter A;
+  no legend of the number prefixes is written, because the catalogue data holds none. A passage as text: the
+  first `ASK_TOP_PASSAGES` (3) of the list up to `ASK_TEXT_LIMIT_TOP` (3,500) characters, the others up to
+  `ASK_TEXT_LIMIT` (1,200), the stretch nearest the question (`ASK_EXCERPT`), and a figure's caption line
+  ("Fig. 10. ...") that lies outside the stretch kept with it. **A response shows less than that:**
+  `ASK_SHOWN_CHARS` (700) characters of a passage at most. A passage of which the writer read more says how
+  much in `read_chars`, and the longer text is in no response (`ask_service.gather` returns it beside the
+  evidence; `ask_service.answer`, which `POST /api/ask` calls, never makes it).
+- **The check of the quotes** (`answer_format.check`, no model). A quote holds when its letters and numbers are
+  found in the source it names, in the same order, whatever the case, the accents, the spaces and the
+  punctuation; a number is compared whole ("191" is not in "1911"). It must have at least 12 letters or digits
+  and 2 words (`ANSWER_QUOTE_MIN_CHARS`, `ANSWER_QUOTE_MIN_WORDS`), so one word cannot carry a sentence. A quote
+  written with "…" is looked for part by part, in order. A part of 24 characters or more that is not found that
+  way still holds when at least 90 in 100 of its characters are found in one place of the source, in order, and
+  all its numbers are there, whole (`ANSWER_QUOTE_NEAR_PERCENT`, `ANSWER_QUOTE_NEAR_MIN_CHARS`; `100` turns it
+  off): the sources were read from scans, and a model at times puts right a misread letter as it copies. A
+  sentence, item or row is shown only if it has a cite and every one of its quotes holds; a table with no row
+  left, a block with nothing left and a section with no block left are removed. What the check does not do: it
+  finds the quote, and does not judge whether the quote states the sentence.
+- **Two more guards, no model.** A sentence or item whose own words are in the other language than the
+  question's is not shown (what stands between quotation marks is not counted), and one that says an earlier one
+  again is not shown. A heading, a column's name and a `not_found` entry carry no citation: they are labels, held
+  short, and one that holds a number found neither in the question nor in the shown text is dropped.
+- **The flat format** (`ANSWER_FORMAT=flat`): the answer served until version 1.1, and the way back without a
+  build. Each shown card and passage goes to the model as a document with citations on (Anthropic's citations
+  feature). A citation holds when it names one of them and its cited text is in it. A sentence with no
+  citation that holds is not shown; a piece that is only the cited text, standing between two sentences, counts
+  as the citation of the sentence before it and is not printed. The part of a kept sentence outside its cited
+  text is not removed. To serve all of what version 1.1 served: `ANSWER_FORMAT=flat ASK_TEXT_LIMIT=700
+  ASK_TOP_PASSAGES=0 ASK_EXCERPT=start`.
+- **Where a sentence ends,** in the flat format. At a line break, or at an end mark followed by space when what follows can start a
   sentence. Not at the full stop of an abbreviation of a list ("No.", "núm.", "pp.", "Sc.", "Co." and the
   like) or of an initial ("Dr. N. M. Somebody", "U. S."); not before a number; and not before a lower-case
   letter when what stands before the stop reads as an abbreviation (a single letter, letters with full stops
@@ -167,9 +212,10 @@ the same evidence followed by a short answer whose sentences cite it. The steps 
   "… & Co. It was …", "… of type A. The …"), and then one citation keeps both; a sentence cut in two inside a
   number or a name was the worse error, because each piece needed a citation of its own and a source mark stood
   in the middle of it.
-- **The evidence is untrusted text.** It enters a request as document content only, never in the instructions;
-  the instructions say that text inside a document is not to be followed; the model has no tools. The earlier
-  turns are treated the same way.
+- **The evidence is untrusted text.** It enters a request in the user's message only (as documents in the flat
+  format, between `<source>` marks in the structured one, with the marks' own characters taken out of it),
+  never in the instructions; the instructions say that text inside a source is not to be followed; the model
+  has no tools. The earlier turns are treated the same way.
 - **Not built.** No step grades the evidence, none retrieves a second time, and there is no scope router.
 
 The response is lines of JSON (`application/x-ndjson`): `{"type": "evidence", "rewritten": .., "evidence": {..}}`
@@ -181,8 +227,26 @@ a cost is measured from it.
 was cited for), `not_covered` (the evidence does not answer the question), or the reason nothing was written:
 `no_key`, `daily_cap`, `no_evidence`, `timeout`, `key_refused`, `rate_limited`, `request_refused`,
 `model_unavailable`, `declined`, `cut` (the answer hit its length limit), `uncited` (no sentence carried a
-citation that holds), `empty`, `stopped`, `failed`. In every one of those the evidence has already been sent.
-A shown sentence that took a citation from a quote standing after it carries `quoted`: `all` when every citation
+citation that holds), `unreadable` (a structured reply that is not the JSON asked for), `empty`, `stopped`,
+`failed`. In every one of those the evidence has already been sent.
+
+A structured answer has `format: "structured"` and, beside the same `sentences` and `sources`, a `layout`:
+
+- `sentences` holds every shown sentence, list item and table row in reading order, each with the numbers of its
+  sources; a row's text there is "column: cell; column: cell". An older page, the web part's ticket and a
+  follow-up's thread read that list and need nothing else.
+- `layout` arranges them by index: `summary` (indexes), `sections` (`heading`, and `blocks`: `{"type":
+  "paragraph", "sentences": [i]}`, `{"type": "list", "items": [i]}`, `{"type": "table", "columns": [..], "rows":
+  [{"cells": [..], "sentence": i}]}`, `{"type": "callout", "kind": .., "sentences": [i]}`), and `not_found`
+  (texts). The page builds its elements from these and reads no markup out of any text.
+- each of `sources` has its `id` (`C1`, `L3`) beside its number, and the quotes that held, each shown up to 300
+  characters; that list is the bibliography the page shows.
+- `counts` adds, to the four of a flat answer, `quotes_not_found`, `quotes_too_short`, `quotes_of_no_source`,
+  `quotes_held_within_tolerance`, `units_in_another_language`, `units_repeated`, `rows_of_another_width`,
+  `labels_removed`, `sections_removed`, `words`, and `failed`: for each quote that did not hold, where it stood in
+  the reply, the id it named and why. No quote and no sentence is in it.
+
+In the flat format, a shown sentence that took a citation from a quote standing after it carries `quoted`: `all` when every citation
 it has came from quotes (without that rule it would not be shown), `some` when it has one of its own too; `counts`
 says how many shown sentences are of each kind (`sentences_cited_by_a_quote_only`, `sentences_cited_by_a_quote_too`).
 A web part's sentences carry the same field and counts.
@@ -202,8 +266,9 @@ host that puts an idle service to sleep that is often: the visitor limits, the s
 model calls are a brake on a running service, not a budget. The one limit that cannot be passed is the spend
 limit of the key's workspace at the provider; set it there.
 
-The model is `claude-haiku-5-5` at effort `low`, its lowest, with thinking on: at most 500 output tokens for an
-answer plus 1,500 of room for the thinking, 300 for the rewriting call, 12 and 5 seconds, no retry.
+The model is `claude-haiku-5-5` (`ANSWER_MODEL`) at effort `low`, its lowest, with thinking on. A structured
+answer may use at most 3,000 output tokens plus 4,000 of room for the thinking, and 45 seconds; a flat one 500
+plus 1,500, and 12 seconds; the rewriting call 300 tokens and 5 seconds. No retry.
 `ANSWER_THINKING=disabled` turns thinking off; the evaluation compared the two ([EVALUATION.md](../EVALUATION.md)).
 The model's client is made as the process starts, in the background and without a request, so the first answer
 does not wait for it. Without `ANTHROPIC_API_KEY` the route works and answers with the evidence only (`no_key`).
@@ -230,9 +295,9 @@ answer's text (its shown sentences joined with a space; empty for `not_covered`)
 
 `POST /api/chat/web` takes `{"question": <evidence.question>, "answer": <the answer's text, or "">, "ticket": ..}`.
 The answer's text is the whole written answer, since the ticket signs it, so it has a limit of its own,
-`WEB_ANSWER_CHARS` (10,000 characters: five for each token the write call may use, its 500 and the thinking's
-1,500, where English and Spanish prose take about four or fewer), and the body `WEB_MAX_BODY_BYTES` (62,612
-bytes: the answer and the question at six bytes a character, as JSON can write an accented letter, the ticket
+`WEB_ANSWER_CHARS` (35,000 characters: five for each token the write call may use, a structured answer's
+3,000 and the thinking's 4,000, where English and Spanish prose take about four or fewer; 10,000 with the flat
+format), and the body `WEB_MAX_BODY_BYTES` (212,612 bytes; 62,612 with the flat format: the answer and the question at six bytes a character, as JSON can write an accented letter, the ticket
 and the JSON around them). The model is given that answer whole: it is the backend's own text, as the ticket
 proves. It stands behind the chat route's guard (the session in hosted mode, both visitor counts, where
 it counts as a question, the service's daily limit, the eval's way in), then refuses with 403 `ticket_refused` a
@@ -373,9 +438,11 @@ unless set.
 | `OXCART_VECTOR_NAME` | | The vector to search when the collection has several |
 | `OPENAI_API_KEY` | | The question's embedding. Without it the question path uses the full-text index and keyword search |
 | **The question path** | | |
-| `ASK_ISSUES`, `ASK_PASSAGES`, `ASK_TEXT_LIMIT` | `3`, `5`, `700` | Issues and passages returned, and the characters shown of a passage |
+| `ASK_ISSUES`, `ASK_PASSAGES` | `3`, `5` | Issues and passages returned |
+| `ASK_TOP_PASSAGES`, `ASK_TEXT_LIMIT_TOP`, `ASK_TEXT_LIMIT` | `3`, `3500`, `1200` | What the model that writes is given of a passage: the first passages of the list up to the first number of characters, the others up to the second |
+| `ASK_SHOWN_CHARS` | `700` | The characters of a passage a response shows, and never more than the model is given. Raising it shows more of a publication on a public page: a decision about the publications |
 | `ASK_PASSAGES_OTHER_LANGUAGE` | `2` | When a question is searched in both languages: how many passages of the other language's search are added to the question's own `ASK_PASSAGES` at most. `0`: the question alone is searched |
-| `ASK_EXCERPT` | `start` | `nearest`: show the stretch of a long passage that shares most words with the question |
+| `ASK_EXCERPT` | `nearest` | The stretch of a long passage that shares most words with the question; `start`: its first characters. A figure's caption line outside the stretch is kept with it |
 | `ASK_SHORT_VECTOR` | off | Also ask the short vector index of the issues (`scripts/issue_short_vectors.py` writes it) |
 | `ASK_MAX_QUESTION_CHARS`, `ASK_MAX_BODY_BYTES` | `300`, `2048` | A question's length and the body of `/api/ask` |
 | `ASK_TIMEOUT_SECONDS`, `ASK_STORE_SECONDS`, `EMBED_TIMEOUT_SECONDS` | `25`, `12`, `5` | The route's deadline, each store's deadline, the embedding call's timeout |
@@ -391,9 +458,14 @@ unless set.
 | `EVAL_ACCESS_KEY` | | The eval's way in, a secret header; empty means that door does not exist |
 | **The written answer** | | |
 | `ANTHROPIC_API_KEY` | | The model's key. Without it `/api/chat` answers with the evidence only |
+| `ANSWER_MODEL` | `claude-haiku-5-5` | The model that writes and rewrites; every published number was measured with the default |
+| `ANSWER_FORMAT` | `structured` | `flat`: the answer served until version 1.1, with the API's citations. One value and a restart; nothing is built again |
 | `ANSWER_EFFORT`, `ANSWER_THINKING` | `low`, on | The model's effort; `ANSWER_THINKING=disabled` turns thinking off |
-| `ANSWER_MAX_TOKENS`, `ANSWER_THINKING_ROOM_TOKENS`, `REWRITE_MAX_TOKENS` | `500`, `1500`, `300` | Output tokens of an answer, the thinking's room on top of it, and of the rewriting call (the question that stands alone and its other-language text) |
-| `ANSWER_TIMEOUT_SECONDS`, `REWRITE_TIMEOUT_SECONDS` | `12`, `5` | The two calls' timeouts |
+| `ANSWER_MAX_TOKENS`, `ANSWER_THINKING_ROOM_TOKENS`, `REWRITE_MAX_TOKENS` | `3000`, `4000`, `300` | Output tokens of an answer, the thinking's room on top of it (`500` and `1500` with the flat format), and of the rewriting call (the question that stands alone and its other-language text) |
+| `ANSWER_TIMEOUT_SECONDS`, `REWRITE_TIMEOUT_SECONDS` | `45`, `5` | The two calls' timeouts (`12` for a flat answer) |
+| `ANSWER_QUOTE_MIN_CHARS`, `ANSWER_QUOTE_MIN_WORDS` | `12`, `2` | The least letters or digits, and words, a quote of a structured answer must have |
+| `ANSWER_QUOTE_NEAR_PERCENT`, `ANSWER_QUOTE_NEAR_MIN_CHARS` | `90`, `24` | A quote of the second number of characters or more that is not found exactly holds when that share of it is found in one place, its numbers whole; `100`: exact only |
+| `ANSWER_KEEP_DRAFT` | off | A developer's evaluation only, never on a host: the answer line also carries the model's reply before the check. It holds literature text |
 | `ANSWER_LIMIT_PER_DAY` | `200` | Model calls a day for the whole service |
 | `CHAT_MAX_BODY_BYTES` | `8192` | The body of `/api/chat` |
 | **Figures** | | |
