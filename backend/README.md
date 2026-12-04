@@ -191,6 +191,12 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
     passages say that bears on it; a list or a table where the sources enumerate; and what padding is. Every
     other rule (the fields, the quotes, the scope, the language, the rules on sources) is the same words for
     both, and a test holds that. `INSTRUCTIONS` stay as they were measured with Claude Haiku 5.5.
+  - *On the hosted demo.* The hosted demo's first writer is `gpt-6.2-sol` at reasoning effort `low`: two
+    settings on the host, `PREMIUM_MODEL=gpt-6.2-sol` and `PREMIUM_EFFORT=low`; the code's own default
+    effort stays `medium`, the one measured. It was chosen by reading: three writers answered nine questions
+    once each, no judge. It was not measured on the 151 questions: every number of the written answers in
+    the results tables is `gpt-6.1-terra`'s run. Both checks read every answer, whoever writes it
+    ([EVALUATION.md](../EVALUATION.md#the-hosted-demos-first-writer-chosen-by-reading-not-measured)).
   - *When the second writes.* The first is not asked when it has no key, when it is stopped (below), or when
     it has made its calls for the day (`PREMIUM_LIMIT_PER_DAY`, counted in memory; a failed call counts).
     Asked, it fails with one of: `key_refused` (401, 403, or a model the key may not use), `no_credit` (the
@@ -556,7 +562,7 @@ unless set.
 | `OPENAI_ANSWER_API_KEY` | | The key of the OpenAI account that pays for the first writer. Unset: `ANSWER_MODEL` writes, as before. When set, the question's embedding is asked with it first, and with `OPENAI_API_KEY` when that call is refused or fails |
 | `PREMIUM_MODEL` | | The first writer's model id at OpenAI. Unset: `ANSWER_MODEL` writes. It writes only structured answers |
 | `PREMIUM_LIMIT_PER_DAY` | `50` | Answers a day the first writer may write, for the whole service, counted in memory (a failed call counts); past it `ANSWER_MODEL` writes and the answer says so |
-| `PREMIUM_EFFORT`, `PREMIUM_VERBOSITY` | `medium`, `high` | The first writer's reasoning effort, and the API's setting for how much it writes (`low`, `medium`, `high`; empty: not sent) |
+| `PREMIUM_EFFORT`, `PREMIUM_VERBOSITY` | `medium`, `high` | The first writer's reasoning effort, and the API's setting for how much it writes (`low`, `medium`, `high`; empty: not sent). The defaults are the ones measured, with `gpt-6.1-terra`; the hosted demo sets `PREMIUM_MODEL=gpt-6.2-sol` and `PREMIUM_EFFORT=low`, a pair chosen by reading and measured in no run |
 | `PREMIUM_REASONING_ROOM_TOKENS` | `5000` | The room the first writer's reasoning gets on top of `ANSWER_MAX_TOKENS` |
 | `PREMIUM_TIMEOUT_SECONDS`, `ANSWER_SECOND_TIMEOUT_SECONDS` | `60`, `25` | The first writer's timeout, and the least `ANSWER_MODEL` is left to write after it failed |
 | `ANSWER_FORMAT` | `structured` | `flat`: the answer served until version 1.1, with the API's citations. One value and a restart; nothing is built again |
