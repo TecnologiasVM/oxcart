@@ -245,6 +245,33 @@ def citation_counts(rows: list) -> dict:
     return out
 
 
+def stated_counts(rows: list) -> dict:
+    """The second check of a structured answer (does a quote state its sentence: app/answer_format.py), over every
+    question of the run, the follow-ups too: the answers it read and the ones it did not, by the reason; the
+    units it read and the ones it removed, with its verdicts; the answers it left with no sentence. Counts only."""
+    out = {"answers_read": 0, "answers_not_read": {}, "units_read": 0, "units_removed": 0, "stated_in_part": 0,
+           "not_stated": 0, "of_another_subject": 0, "answers_that_lost_a_unit": 0, "answers_left_with_no_sentence": 0}
+    for r in rows:
+        answer = r.get("answer") or {}
+        state = answer.get("stated_check")
+        if state is None:
+            continue
+        if state != "ok":
+            out["answers_not_read"][state] = out["answers_not_read"].get(state, 0) + 1
+            continue
+        counts = answer.get("counts") or {}
+        removed = counts.get("units_not_stated", 0)
+        out["answers_read"] += 1
+        out["units_read"] += len(answer.get("sentences") or []) + removed
+        out["units_removed"] += removed
+        out["stated_in_part"] += counts.get("units_stated_in_part", 0)
+        out["not_stated"] += removed - counts.get("units_stated_in_part", 0)
+        out["of_another_subject"] += counts.get("units_of_another_subject", 0)
+        out["answers_that_lost_a_unit"] += removed > 0
+        out["answers_left_with_no_sentence"] += answer.get("state") == "unstated"
+    return out
+
+
 def wait_summary(rows: list) -> dict:
     """The two waits of the questions asked once (not the follow-up threads): median and 95th percentile, in seconds."""
     out = {}
@@ -265,6 +292,17 @@ def _retrieval(label: str, rows: list) -> None:
           f"({lit['answered_in_first_k']} of {lit['drafts']} drafts); asked {lit['asked']}")
     print(f"catalogue: the issue first with the fact in its card: {cat['issue_first_with_fact']} of {cat['asked']}; "
           f"in the first three: {cat['issue_in_first_three_with_fact']} of {cat['asked']}")
+
+
+def _median_words(rows: list) -> dict:
+    """The median length, in words, of the shown answers of each part (the check counts them: ``counts.words``)."""
+    out = {}
+    for part in ("catalogue", "literature"):
+        words = [r["answer"]["counts"]["words"] for r in rows if r["part"] == part and (r.get("answer") or {}).get("state") == "ok"
+                 and "words" in (r["answer"].get("counts") or {})]
+        if words:
+            out[part] = statistics.median(words)
+    return out
 
 
 def _share(count: int, of: int) -> str:
@@ -324,6 +362,22 @@ def table(args) -> None:
             print(f"  listed {len(cites['failed'])} of {cites['not_holding']}: a flat answer's check counts them and lists none, "
                   "and a structured answer lists its first 30")
 
+    stated = stated_counts(rows)
+    if stated["answers_read"] or stated["answers_not_read"]:
+        print("\n## The second check: does a quote state its sentence (a model's call, over every question of the run)\n")
+        not_read = ", ".join(f"{state} {n}" for state, n in sorted(stated["answers_not_read"].items())) or "none"
+        print(f"answers read {stated['answers_read']}; shown with the check of the quotes alone: {not_read}")
+        if stated["units_read"]:
+            print(f"units read {stated['units_read']}; removed {stated['units_removed']} "
+                  f"({100 * stated['units_removed'] / stated['units_read']:.1f} in 100): stated in part {stated['stated_in_part']}, "
+                  f"not stated {stated['not_stated']}; of them about another thing {stated['of_another_subject']}")
+        print(f"answers that lost a unit {stated['answers_that_lost_a_unit']}; left with no sentence {stated['answers_left_with_no_sentence']}")
+        for part in ("catalogue", "literature", "out_of_scope"):
+            mine = stated_counts([r for r in single if r["part"] == part])
+            gone = [r["id"] for r in single if r["part"] == part and (r.get("answer") or {}).get("state") == "unstated"]
+            print(f"{part:<12} answers read {mine['answers_read']}; units read {mine['units_read']}, removed {mine['units_removed']}; "
+                  f"left with no sentence {mine['answers_left_with_no_sentence']}{' (' + ', '.join(gone) + ')' if gone else ''}")
+
     if grades:
         print("\n## Grades by the judge (a model; no person has checked them)\n")
         print("supported = every shown sentence is stated by the sources it cites. correct = the answer gives the gold value")
@@ -347,7 +401,11 @@ def table(args) -> None:
                       f"supported and correct {_share(both, len(mine))}; in another language {other}{extra}")
         sentences = [s for g in grades.values() for s in g["sentences"]]
         marks = collections.Counter(s["supported"] for s in sentences)
-        print(f"\nshown sentences: {len(sentences)}; supported yes {marks['yes']}, partly {marks['partly']}, no {marks['no']}")
+        print(f"\nshown sentences: {len(sentences)}; supported yes {marks['yes']}, partly {marks['partly']}, no {marks['no']}"
+              + (f" ({100 * marks['yes'] / len(sentences):.1f} in 100 yes)" if sentences else ""))
+        for part in ("catalogue", "literature", "out_of_scope"):
+            mine = collections.Counter(s["supported"] for g in grades.values() if g.get("part") == part for s in g["sentences"])
+            print(f"  {part:<12} {sum(mine.values())}: yes {mine['yes']}, partly {mine['partly']}, no {mine['no']}")
         scope = [r for r in single if r["part"] == "out_of_scope"]
         written = [r for r in scope if r.get("answer", {}).get("state") == "ok"]
         print(f"out of scope: {len(scope) - len(written)} of {len(scope)} got no written answer; {len(written)} got one")
@@ -393,7 +451,7 @@ def table(args) -> None:
         if waits:
             s = measures.latency_summary(waits)
             print(f"wait for the {name}: median {s['p50']:.2f} s, 95th percentile {s['p95']:.2f} s (n={s['n']})")
-    for purpose in ("rewrite", "write"):
+    for purpose in ("rewrite", "write", "verify"):
         c = call_summary(rows, purpose)
         if c:
             print(f"the {purpose} call of a first question: n={c['n']} (ok {c['ok']}); median {c['median_seconds']:.2f} s, 95th percentile "
@@ -407,6 +465,8 @@ def table(args) -> None:
             g = grades.get(r["id"])
             public.append({"id": r["id"], "part": r["part"], "lang": r["lang"],
                            "state": r.get("answer", {}).get("state"), "counts": r.get("answer", {}).get("counts"),
+                           # the second check of a structured answer: "ok", or why the answer was not read again
+                           **({"stated_check": r["answer"]["stated_check"]} if r.get("answer", {}).get("stated_check") else {}),
                            "rewritten": r.get("rewritten"),
                            # how many texts the literature was searched with (2: the question and its other-language text)
                            "texts_searched": len((r.get("evidence") or {}).get("searches") or []) or 1,
@@ -434,7 +494,12 @@ def table(args) -> None:
                                                 # the answer's format, and the check's citations: counts, and of each
                                                 # one that did not hold its place, its source's id and why (no text)
                                                 "citations": citation_counts(rows),
-                                                "calls": {purpose: call_summary(rows, purpose) for purpose in ("rewrite", "write")}},
+                                                # the second check: what it read and removed, and when it did not run
+                                                "stated": stated_counts(rows),
+                                                "shown": {"sentences": sum(len((r.get("answer") or {}).get("sentences") or []) for r in rows),
+                                                          "words_median": _median_words(single)},
+                                                "calls": {purpose: summary for purpose in ("rewrite", "write", "verify")
+                                                          if (summary := call_summary(rows, purpose))}},
                                     "rows": public}, indent=1), encoding="utf-8")
         print(f"\n-> {path.relative_to(stores.REPO)}")
 

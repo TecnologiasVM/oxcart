@@ -211,6 +211,44 @@ def test_the_citations_that_did_not_hold_are_counted_and_each_one_is_listed_with
         assert made_up not in text
 
 
+def test_the_second_check_is_counted_what_it_read_what_it_removed_and_when_it_did_not_run(tmp_path, monkeypatch, capsys):
+    def answer(state="ok", check="ok", shown=2, removed=0, part=0, other=0, **more):
+        counts = {"sentences": shown + removed, "sentences_without_citation": 0, "citations": shown + removed,
+                  "citations_that_do_not_hold": 0, "words": 9 * shown,
+                  **({"units_not_stated": removed, "units_stated_in_part": part, "units_of_another_subject": other} if check == "ok" else {})}
+        return {"state": state, "format": "structured", "counts": counts, "stated_check": check,
+                **({"sentences": [{"text": "A made-up sentence.", "cites": [1]}] * shown} if state == "ok" else {}), **more}
+    verify = {"purpose": "verify", "state": "ok", "input_tokens": 3000, "output_tokens": 600, "seconds": 3.5}
+    rows = [dict(RUN[0], answer=answer(removed=2, part=1, other=1, removed_text=[{"text": "A made-up removed sentence."}]),
+                 calls=RUN[0]["calls"] + [verify]),
+            dict(RUN[1], answer=answer(state="unstated", shown=0, removed=3, part=3)),
+            dict(RUN[2], answer=answer(check="timeout")), *RUN[3:]]
+    stated = chat_arm.stated_counts(rows)
+    assert stated == {"answers_read": 2, "answers_not_read": {"timeout": 1}, "units_read": 7, "units_removed": 5, "stated_in_part": 4,
+                      "not_stated": 1, "of_another_subject": 1, "answers_that_lost_a_unit": 2, "answers_left_with_no_sentence": 1}
+    assert chat_arm.stated_counts(RUN)["answers_read"] == 0 and chat_arm.stated_counts(RUN)["answers_not_read"] == {}
+    summary = chat_arm.call_summary(rows, "verify")
+    assert (summary["n"], summary["median_seconds"]) == (1, 3.5) and summary["usd_mean"] == pytest.approx(3000 * 0.1e-6 + 600 * 0.5e-6)
+    label = "made-up-stated"
+    (tmp_path / "chat" / label).mkdir(parents=True)
+    (tmp_path / "chat" / label / "answers.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    monkeypatch.setattr(chat_arm, "OUT", tmp_path / "chat")
+    monkeypatch.setattr(chat_arm, "OUTCOMES", tmp_path / "outcomes")
+    monkeypatch.setattr(chat_arm.ask_arm, "load", lambda name: {"questions_literature.jsonl": LIT_Q,
+                                                                 "questions_catalogue.jsonl": CAT_Q}.get(name, []))
+    monkeypatch.setattr(chat_arm.stores, "REPO", tmp_path)
+    chat_arm.table(type("Args", (), {"label": label, "grades": None, "asked": None, "judge": "", "publish": True})())
+    said = capsys.readouterr().out
+    assert "answers read 2; shown with the check of the quotes alone: timeout 1" in said
+    assert "units read 7; removed 5 (71.4 in 100): stated in part 4, not stated 1; of them about another thing 1" in said
+    assert "left with no sentence 1" in said and "the verify call of a first question: n=1" in said
+    text = (tmp_path / "outcomes" / f"answers_{label}.json").read_text(encoding="utf-8")
+    published = json.loads(text)
+    assert published["summary"]["stated"] == stated and published["summary"]["calls"]["verify"]["n"] == 1
+    assert [r.get("stated_check") for r in published["rows"][:3]] == ["ok", "ok", "timeout"] and published["rows"][1]["state"] == "unstated"
+    assert "A made-up removed sentence." not in text and "A made-up sentence." not in text
+
+
 def test_each_published_row_says_whether_its_answer_carried_a_web_ticket_and_never_the_ticket(tmp_path, monkeypatch):
     label = "made-up-tickets"
     rows = [dict(RUN[0], answer=dict(RUN[0]["answer"], web={"ticket": "a-made-up-ticket-value", "expires_in": 120})),
