@@ -15,6 +15,7 @@
  *     answers_literature_settings.json, the two sealed runs;
  *   - eval/outcomes/how_it_works.json: the figures stated in EVALUATION.md and held in no other outcome file, as
  *     recorded values (the generator does not read EVALUATION.md itself),
+ *     (key `demo`) the hosted demo's first writer, which is two settings on the host and in no file of the code,
  *     and (key `stores`) what the served stores say of themselves: versions, counts, index kinds;
  *   - backend/app/settings.py (limits, models), backend/app/ask_service.py (the vectors kept in memory);
  *   - the versions from package-lock.json, backend/requirements.txt, backend/Dockerfile and the CI workflow.
@@ -375,6 +376,18 @@ function documented() {
       answers: { second: d.judges.answers.second, answers: d.judges.answers.answers, same_mark: d.judges.answers.same_mark, kappa: d.judges.answers.kappa },
     },
     points_a_question: [d.points_a_question.min, d.points_a_question.max],
+    // the hosted demo's first writer: two settings on the host, which the code does not hold, so they are recorded
+    // values; how it was chosen (by reading, in no run) and the look through the public service. Null when not recorded
+    demo: d.demo
+      ? {
+          first_writer: { model: d.demo.first_writer.model, effort: d.demo.first_writer.effort },
+          chosen: { writers: d.demo.chosen.writers, questions: d.demo.chosen.questions },
+          look: {
+            questions: d.demo.look.questions, written: d.demo.look.written, units: d.demo.look.units, removed: d.demo.look.removed,
+            sent_to_second_writer: d.demo.look.sent_to_second_writer, answer_seconds: [d.demo.look.answer_seconds.min, d.demo.look.answer_seconds.max],
+          },
+        }
+      : null,
     // that the limit is set, never its amount or month: the page does not publish them
     spend_limit: d.spend_limit ? { set: true } : null,
     trace: {
