@@ -37,7 +37,8 @@ backend/
 │   ├── ask_service.py     the question path: embedding, catalogue lookup, literature search
 │   ├── answer_graph.py    the written answer's steps, as a LangGraph graph, and the flat answer's citation check
 │   ├── answer_format.py   the structured answer: its shape, the writer's instructions, the two checks of its quotes
-│   ├── answer_model.py    the model's calls (Claude Haiku 5.5) and the other instructions
+│   ├── answer_model.py    the models' calls (Claude Haiku 5.5; a first writer at OpenAI), the writers' order, the other instructions
+│   ├── openai_api.py      how a refusal from OpenAI is read, and the one-hour stop (calls nothing)
 │   ├── web_step.py        the web part: its ticket, how many searches, the search, the results kept
 │   ├── public_guard.py    the human check, the session token, the limits, the eval's way in
 │   ├── body_limit.py      the size and the time of a POST's body, held before anything reads it
@@ -70,7 +71,10 @@ and `stop`). In local mode the interactive docs are at <http://localhost:8090/do
 One question in, the evidence out, for any issue. No written answer.
 
 1. The backend makes the question's embedding (`text-embedding-3-large`, the question as asked). The embedding
-   key is used for that call only; it is never given to the vector store.
+   key is used for that call only; it is never given to the vector store. With `OPENAI_ANSWER_API_KEY` set
+   the call is made with that key first and, when it is refused or fails, once more with `OPENAI_API_KEY`:
+   the same model, so the same vectors. After "no credit" or a refused key the first key is left out for an
+   hour (in memory). When both fail the search is by keyword, as it is with no key.
 2. `catalogue_lookup.lookup` (`oxcart/catalogue_lookup.py`) finds the issue in the graph: with the embedding
    through the vector index over issues, and with `ASK_SHORT_VECTOR` on through the short vector index too;
    without the embedding through the full-text index. With the short index on and missing from the graph, the
@@ -163,8 +167,60 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
   is the words of that source the sentence rests on, typed by the model. Anthropic's API refuses its citations
   feature together with a reply held to a shape, so the quotes are checked here instead, and the same format can
   be asked of another writer: `answer_format.Writer` is the interface (a question, its language and the sources
-  in; the reply's data and its token counts out) and `answer_graph.Deps.writer` takes one. Today one class
-  stands behind it, `answer_model.ClaudeModel`; the model is read from `ANSWER_MODEL`.
+  in; the reply's data and its token counts out) and `answer_graph.Deps.writer` takes one. Two classes stand
+  behind it: `answer_model.ClaudeModel` (its model read from `ANSWER_MODEL`) and `answer_model.OpenAIWriter`
+  (its model read from `PREMIUM_MODEL`; no model id is written in the code).
+- **Two writers in order** (`answer_model.WritersInOrder`; only with `OPENAI_ANSWER_API_KEY`, `PREMIUM_MODEL`
+  and the structured format, otherwise `ClaudeModel` writes alone and nothing below applies). Only the call
+  that writes moves: query rewriting, the second check and the web part are `ClaudeModel`'s, unchanged.
+  - *The first writer* is one request to OpenAI's Responses API (`POST /v1/responses`, sent with `httpx` as
+    the embedding is; no SDK): the same sources as one text between marks, the reply held to the same
+    `ANSWER_SCHEMA` (`text.format`, a strict JSON schema), `text.verbosity` from `PREMIUM_VERBOSITY`,
+    `reasoning.effort` from `PREMIUM_EFFORT`, `max_output_tokens` of `ANSWER_MAX_TOKENS` plus
+    `PREMIUM_REASONING_ROOM_TOKENS` (OpenAI counts reasoning inside the output limit: 8,000 in all, which
+    its 60 seconds end before), `store: false` (the reply is not kept at the
+    provider) and no prompt caching (`prompt_cache_options` in explicit mode with no mark: a question's
+    sources are never the same twice, so a cache would only be paid for). Not streamed, one try,
+    `PREMIUM_TIMEOUT_SECONDS`. Its reply goes through `answer_format.fits`, which holds it to the schema
+    once more here, and then through the same two checks as any writer's.
+  - *What the first writer is told* (`answer_format.FIRST_INSTRUCTIONS`): the text Claude Haiku 5.5 is
+    given, with one paragraph changed. Given the same paragraph on length ("150 to 350 words when the sources
+    hold that much"), the first writer answered in a few sentences (EVALUATION.md). Its own paragraph names
+    what to give: every fact in the sources that bears on the question; for a broad question a summary and
+    two to four sections; for a question that asks one fact, that fact first and then what the same card or
+    passages say that bears on it; a list or a table where the sources enumerate; and what padding is. Every
+    other rule (the fields, the quotes, the scope, the language, the rules on sources) is the same words for
+    both, and a test holds that. `INSTRUCTIONS` stay as they were measured with Claude Haiku 5.5.
+  - *When the second writes.* The first is not asked when it has no key, when it is stopped (below), or when
+    it has made its calls for the day (`PREMIUM_LIMIT_PER_DAY`, counted in memory; a failed call counts).
+    Asked, it fails with one of: `key_refused` (401, 403, or a model the key may not use), `no_credit` (the
+    account or key may not spend: the error's `code` or `type` is read, since a rate limit and an empty
+    account share status 429), `rate_limited`, `model_unavailable` (a server error, or no connection),
+    `timeout`, `cut` (the reply ended at the token limit), `declined` (a refusal, or the provider's filter),
+    `unreadable` (not JSON, or JSON that does not fit the schema), `request_refused` (any other refusal).
+    Then `ClaudeModel` writes the same answer from the same sources and schema; when it fails too, the
+    answer's state is its failure and the page shows the evidence alone, as before. The error's message is
+    never read, kept or logged.
+  - *The one-hour stop* (`openai_api.Pause`). After `no_credit` or `key_refused` the first writer is not
+    called for an hour, in this process's memory, with no retry: the next question does not wait for a call
+    that cannot succeed. After any other failure only that answer goes to the second writer.
+  - *The waits.* The first writer has `PREMIUM_TIMEOUT_SECONDS` (60): its fuller answers are written at
+    about 75 tokens a second, and the page shows the evidence meanwhile. The second then has what is left of
+    60 + `ANSWER_SECOND_TIMEOUT_SECONDS` (25), never more than its own `ANSWER_TIMEOUT_SECONDS` (45): its
+    whole 45 s after a refusal that came at once, 25 s after a first call that used all 60. With the second
+    check's 20 s and 5 s of margin the route waits 110 s for an answer (70 s with one writer), and the page
+    120 s.
+  - *What the reply says.* The answer carries `writer`: `{"model"}` when the first wrote, and
+    `{"model", "second": true, "why"}` when the second did, with `why` one of `not_available` and
+    `daily_count`. The page's "How it was made" names the model and, for the second, says why, in both
+    languages. Each write call is in `calls`, a failed first one too, with its `model` and
+    `reasoning_tokens`. With one writer the reply has no `writer` and its calls have the fields they had.
+  - *Which provider receives what.* Query rewriting: the question and, for a follow-up, the earlier turns,
+    to Anthropic. The embedding: the question and its translation, to OpenAI. The writing call: the question
+    and the shown cards and passages as the writer reads them, to OpenAI when the first writer is asked, and
+    to Anthropic when `ClaudeModel` writes (both, when the first failed after it was asked). The second
+    check: the question, the kept sentences, their quotes and the text around each quote, to Anthropic. The
+    web part: the question to the search service, then the question and the pages found to Anthropic.
 - **What the writer is told** (`answer_format.INSTRUCTIONS`): 150 to 350 words when the sources hold that much,
   fewer when they do not; a fact a card gives is stated from the card first, then what the literature adds;
   whose record a statement rests on ("four examples are recorded in the X collection", never "only four
@@ -195,8 +251,9 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
 - **The second check: does a quote state its sentence** (`answer_format.claims`, `verify_message`,
   `apply_verdicts`; one model call, `ANSWER_VERIFY`, on by default). A quote can be in its source and still not
   say what the sentence says: a sentence that says more than its quote, one that joins two quotes into a claim
-  neither makes, a negation resting on a quote about something else. So after `check`, one call to the same
-  model is given the question and every kept sentence, list item and table row, each with its quotes, and each
+  neither makes, a negation resting on a quote about something else. So after `check`, one call to
+  `ANSWER_MODEL` (Claude Haiku 5.5, whichever writer wrote: another provider's model than the first writer, the
+  same model as the second) is given the question and every kept sentence, list item and table row, each with its quotes, and each
   quote with the text of its source around it (`ANSWER_VERIFY_CONTEXT_CHARS`, 400 characters before and after;
   for a card, whole lines and the card's first line, which names the issue), since the subject is often named
   outside the quote. That text counts as the quote does. The reply is held to a JSON schema (`VERIFY_SCHEMA`),
@@ -216,8 +273,9 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
     `units_stated_in_part` and `units_of_another_subject`. A removed sentence is not written again. When no
     unit is left the state is `unstated` and the page shows the evidence. `covers` is the writer's and is
     not changed by a removal.
-  - *What it is and is not.* A model's judgment of each sentence, by the model that wrote it, at a higher
-    effort (`ANSWER_VERIFY_EFFORT`, `high`; with the effort of the writing call it did not think and removed
+  - *What it is and is not.* A model's judgment of each sentence, by `ANSWER_MODEL` (the model that wrote it
+    when Claude Haiku 5.5 writes; another provider's model than the writer when the first writer wrote), at
+    a higher effort (`ANSWER_VERIFY_EFFORT`, `high`; with the effort of the writing call it did not think and removed
     one in three of the sentences a judge had marked as stated). It is not a proof: it removes sentences a
     judge marks as stated and keeps some a judge marks as stated in part
     ([EVALUATION.md](../EVALUATION.md#a-structured-answer-checked-by-quotes)).
@@ -299,13 +357,15 @@ host that puts an idle service to sleep that is often: the visitor limits, the s
 model calls are a brake on a running service, not a budget. The one limit that cannot be passed is the spend
 limit of the key's workspace at the provider; set it there.
 
-The model is `claude-haiku-5-5` (`ANSWER_MODEL`) at effort `low`, its lowest, with thinking on. A structured
+The first writer, when it is set, is described above ("Two writers in order"). The model behind it, and of
+every other call, is `claude-haiku-5-5` (`ANSWER_MODEL`) at effort `low`, its lowest, with thinking on. A structured
 answer may use at most 3,000 output tokens plus 4,000 of room for the thinking, and 45 seconds; a flat one 500
 plus 1,500, and 12 seconds; the rewriting call 300 tokens and 5 seconds; the second check 1,500 output tokens
 plus 3,000 of room for the thinking, at effort `high`, and 20 seconds. No retry.
 `ANSWER_THINKING=disabled` turns thinking off; the evaluation compared the two ([EVALUATION.md](../EVALUATION.md)).
 The model's client is made as the process starts, in the background and without a request, so the first answer
-does not wait for it. Without `ANTHROPIC_API_KEY` the route works and answers with the evidence only (`no_key`).
+does not wait for it. Without `ANTHROPIC_API_KEY` the route works and answers with the evidence only (`no_key`),
+also when a first writer is set: the rewriting and the second check are that key's calls.
 The log line of a question holds the answer's state, the citation counts and each call's token counts; no
 question and no answer.
 
@@ -355,8 +415,8 @@ called and the call that was taken is given back.
   search service's own site (`WEB_HOST_LABELS_LEFT_OUT`, `WEB_DOMAINS_LEFT_OUT` in `settings.py`): a result is
   dropped when its host has one of those names as a label or is under one of those domains, and the domains go
   with the search request as `exclude_domains`.
-- **The web call** (`answer_model.ClaudeModel.write_web`, purpose `web`): the same model and call settings as
-  `write`; the kept results as documents with citations on; then, in the part case, the answer already given
+- **The web call** (`answer_model.ClaudeModel.write_web`, purpose `web`): `ANSWER_MODEL`, with the call settings
+  of its `write` (the first writer never writes a web part); the kept results as documents with citations on; then, in the part case, the answer already given
   between `<answer_given>` marks, and the question between `<question>` marks (the marks' own characters taken
   out of both). Its instructions (`WEB_INSTRUCTIONS`): only these documents, at most 80 words, plain sentences,
   each cited, the question's language, dates in words, only what the answer already given leaves unanswered,
@@ -470,7 +530,7 @@ unless set.
 | `WEAVIATE_API_KEY` | | The Weaviate key, when the instance needs one |
 | `OXCART_COLLECTION` | `Oxcart` | The literature collection |
 | `OXCART_VECTOR_NAME` | | The vector to search when the collection has several |
-| `OPENAI_API_KEY` | | The question's embedding. Without it the question path uses the full-text index and keyword search |
+| `OPENAI_API_KEY` | | The question's embedding. Without it (and without `OPENAI_ANSWER_API_KEY`) the question path uses the full-text index and keyword search |
 | **The question path** | | |
 | `ASK_ISSUES`, `ASK_PASSAGES` | `3`, `5` | Issues and passages returned |
 | `ASK_TOP_PASSAGES`, `ASK_TEXT_LIMIT_TOP`, `ASK_TEXT_LIMIT` | `3`, `3500`, `1200` | What the model that writes is given of a passage: the first passages of the list up to the first number of characters, the others up to the second |
@@ -492,7 +552,13 @@ unless set.
 | `EVAL_ACCESS_KEY` | | The eval's way in, a secret header; empty means that door does not exist |
 | **The written answer** | | |
 | `ANTHROPIC_API_KEY` | | The model's key. Without it `/api/chat` answers with the evidence only |
-| `ANSWER_MODEL` | `claude-haiku-5-5` | The model that writes and rewrites; every published number was measured with the default |
+| `ANSWER_MODEL` | `claude-haiku-5-5` | The model that rewrites, makes the second check and writes the web part, and that writes the answer alone or behind the first writer; every published number was measured with the default |
+| `OPENAI_ANSWER_API_KEY` | | The key of the OpenAI account that pays for the first writer. Unset: `ANSWER_MODEL` writes, as before. When set, the question's embedding is asked with it first, and with `OPENAI_API_KEY` when that call is refused or fails |
+| `PREMIUM_MODEL` | | The first writer's model id at OpenAI. Unset: `ANSWER_MODEL` writes. It writes only structured answers |
+| `PREMIUM_LIMIT_PER_DAY` | `50` | Answers a day the first writer may write, for the whole service, counted in memory (a failed call counts); past it `ANSWER_MODEL` writes and the answer says so |
+| `PREMIUM_EFFORT`, `PREMIUM_VERBOSITY` | `medium`, `high` | The first writer's reasoning effort, and the API's setting for how much it writes (`low`, `medium`, `high`; empty: not sent) |
+| `PREMIUM_REASONING_ROOM_TOKENS` | `5000` | The room the first writer's reasoning gets on top of `ANSWER_MAX_TOKENS` |
+| `PREMIUM_TIMEOUT_SECONDS`, `ANSWER_SECOND_TIMEOUT_SECONDS` | `60`, `25` | The first writer's timeout, and the least `ANSWER_MODEL` is left to write after it failed |
 | `ANSWER_FORMAT` | `structured` | `flat`: the answer served until version 1.1, with the API's citations. One value and a restart; nothing is built again |
 | `ANSWER_EFFORT`, `ANSWER_THINKING` | `low`, on | The model's effort; `ANSWER_THINKING=disabled` turns thinking off |
 | `ANSWER_MAX_TOKENS`, `ANSWER_THINKING_ROOM_TOKENS`, `REWRITE_MAX_TOKENS` | `3000`, `4000`, `300` | Output tokens of an answer, the thinking's room on top of it (`500` and `1500` with the flat format), and of the rewriting call (the question that stands alone and its other-language text) |
@@ -527,7 +593,8 @@ cd backend && python test_mena_backend.py
 ```
 
 `backend/tests` runs with fakes in place of the stores, the model and the search service: no network, no database
-and no key. It covers the question path, the written answer and its graph, the web part, the body limit, the
+and no key. It covers the question path, the written answer and its graph, the two writers (their order, each failure, the
+one-hour stop, the embedding's second key), the web part, the body limit, the
 graph link, figures, the excerpt and the shown text of a passage. The workflow runs it on every pull request with
 `eval/tests`, `oxcart/tests` and `pipeline/first_issue_graph/tests`.
 
@@ -559,7 +626,9 @@ user other than root.
 
 The host provides, as secrets where it has them: `CORS_ORIGINS` (the page's origin); `WEAVIATE_URL` and a
 **read-only** `WEAVIATE_API_KEY`; the four `NEO4J_*`; `OPENAI_API_KEY` (a key limited to embeddings, with a spend
-limit); `ANTHROPIC_API_KEY` (optional, in a workspace with a spend limit); `TURNSTILE_SECRET`;
+limit); `ANTHROPIC_API_KEY` (optional, in a workspace with a spend limit); `OPENAI_ANSWER_API_KEY` with
+`PREMIUM_MODEL` (optional: a key of its own project, with a spend limit, allowed the Responses route and
+embeddings); `TURNSTILE_SECRET`;
 `SESSION_SIGNING_KEY`; and, as it needs them, `EVAL_ACCESS_KEY`, `FIGURES_BASE` and `FIGURES_REMOVED`, `ASK_WEB`
 with `TAVILY_API_KEY` and `WEB_QUERY_SUFFIX`, `ASK_SHORT_VECTOR`, `ASK_STORE_SECONDS`, `BODY_READ_SECONDS`,
 `TRUSTED_PROXY_HOPS` and `VISITOR_ADDRESS_HEADER`. Check the last two on the host: the visitor limit must follow

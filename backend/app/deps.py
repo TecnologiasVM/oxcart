@@ -149,6 +149,8 @@ async def lifespan(app: FastAPI):
     finally:
         app.state.ask.close()
         app.state.answer_model.close()
+        if getattr(app.state, "answer_first", None) is not None:
+            app.state.answer_first.close()
         # Sync driver: close() is synchronous (no await).
         app.state.neo4j.close()
         app.state.neo4j = None

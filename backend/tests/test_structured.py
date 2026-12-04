@@ -265,7 +265,7 @@ class StructuredModel(FakeModel):
             return self.verify_reply
         return Reply(state="ok", input_tokens=1500, output_tokens=90, data=self.verdicts(claimed))
 
-    def write_structured(self, question, lang, sources):
+    def write_structured(self, question, lang, sources, timeout=None):
         self.writes.append((question, lang, sources))
         if self.reply is not None:
             return self.reply

@@ -68,6 +68,10 @@ def create_app(public: bool | None = None) -> FastAPI:
     # The written answer: the model, and how many calls to it the whole service makes in a day.
     app.state.answer_model = answer_model.ClaudeModel()
     app.state.answer_allowance = public_guard.DayCount(settings.ANSWER_LIMIT_PER_DAY)
+    # A first writer of another provider, only with its key and its model set (settings.PREMIUM), and how many
+    # answers it writes in a day. None: the model above writes, as before.
+    app.state.answer_first = answer_model.OpenAIWriter() if settings.PREMIUM else None
+    app.state.premium_allowance = public_guard.DayCount(settings.PREMIUM_LIMIT_PER_DAY)
     # The web step, only with ASK_WEB on: its ticket key is made here, at the start, and held in memory only.
     app.state.web = web_step.WebStep() if settings.ASK_WEB else None
 

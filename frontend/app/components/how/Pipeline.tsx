@@ -6,7 +6,8 @@
  */
 import type { ReactNode } from "react";
 
-type Node = { name: string; sub: string[]; tech?: string };
+// `tech2`: a second line of what does a step, for a step that two models do in order
+type Node = { name: string; sub: string[]; tech?: string; tech2?: string };
 export type PipelineNodes = Record<"q" | "s1" | "s2" | "cat" | "lit" | "ev" | "s3" | "s4" | "ans" | "s5" | "web", Node>;
 
 const W = 320;
@@ -41,7 +42,7 @@ export default function Pipeline({ nodes, web, title, desc }: { nodes: PipelineN
 
   // a step in the backend: its number, its name, what it does, and what does it
   const step = (y: number, node: Node, n: number, id: string, some = false) => {
-    const lines = node.sub.length + (node.tech ? 1 : 0);
+    const lines = node.sub.length + (node.tech ? 1 : 0) + (node.tech2 ? 1 : 0);
     const h = 42 + LINE * lines;
     out.push(
       <g key={k()} className={`p-node${some ? " p-node--some" : ""}`} data-node={id}>
@@ -51,6 +52,7 @@ export default function Pipeline({ nodes, web, title, desc }: { nodes: PipelineN
         <text x="48" y={y + 29} className="p-name">{node.name}</text>
         {node.sub.map((line, i) => <text key={i} x="48" y={y + 49 + LINE * i} className="p-sub">{line}</text>)}
         {node.tech && <text x="48" y={y + 49 + LINE * node.sub.length} className="p-mono">{node.tech}</text>}
+        {node.tech2 && <text x="48" y={y + 49 + LINE * (node.sub.length + 1)} className="p-mono">{node.tech2}</text>}
       </g>,
     );
     return y + h;

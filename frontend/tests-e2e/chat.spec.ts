@@ -80,7 +80,7 @@ test("the privacy line stands by the box, and Details unfolds the full paragraph
   // what the server holds of a question: the vectors of the last 256 texts, in memory, with no text (backend: Embedder)
   await expect(full).toContainText("last 256 texts it searched by meaning (their vectors; a question and its translation are two)");
   // the order in which a question leaves the server: the answer's model first, for every question, then the search
-  await expect(full).toContainText("are first sent to Anthropic (to put the question in the other of Spanish and English, and to make a follow-up stand alone); the question and that translation are sent to OpenAI (to search by meaning); then your question and the evidence shown are sent to Anthropic (to write the answer)");
+  await expect(full).toContainText("are first sent to Anthropic (to put the question in the other of Spanish and English, and to make a follow-up stand alone); the question and that translation are sent to OpenAI (to search by meaning); then your question and the evidence shown are sent to the model that writes the answer (at OpenAI; at Anthropic when that one is not set, is not available or has written its answers for the day); and your question and the answer, with the text around the words it quotes, are sent to Anthropic (to read each sentence beside its quotes)");
   await expect(full).toContainText("writes nothing to disk");
   // the footer is one line, with no company name; "How it works" is the site's own page, the source the repository
   const footer = page.locator("footer.site-foot");
@@ -521,7 +521,7 @@ test("a question gets a written answer with its sources under it, each sentence 
   expect(listBottom).toBeLessThan((await turn.getByTestId("evidence-button").boundingBox())!.y);
   // the AI note stands once, at the foot of the thread
   await expect(page.getByTestId("ai-note")).toHaveCount(1);
-  await expect(page.getByTestId("ai-note")).toContainText(/Everything here is written by an AI model \(Claude\) from the sources shown with it|Todo lo que aparece aquí lo redacta un modelo de IA/);
+  await expect(page.getByTestId("ai-note")).toContainText(/Everything here is written by an AI model from the sources shown with it|Todo lo que aparece aquí lo redacta un modelo de IA/);
   // a mark opens Evidence on Sources, at that source, with the text it was cited for
   await answer.getByTestId("answer-sentence").nth(1).getByRole("button", { name: /2/ }).click();
   await expect(page.getByTestId("tab-sources")).toHaveAttribute("aria-selected", "true");

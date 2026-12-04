@@ -11,7 +11,9 @@
     retrieve        the question path: embedding, catalogue lookup, and the literature searched    no model
                     once per language: the question's own passages kept, a few of the other
                     language added, the list ordered by reciprocal rank fusion.
-    write           the answer from the shown evidence, with citations.                            one model call
+    write           the answer from the shown evidence, with citations. With a first writer of     one model call,
+                    another provider set (answer_model.WritersInOrder), that one writes, and the   two when the
+                    usual model writes when it cannot.                                             first failed
     check           keeps what is cited, drops what is not, names why there is no answer.          no model
     verify          a structured answer only: reads each kept sentence beside its quotes and        one model call
                     drops one that its quotes do not state, or that is about another thing.
@@ -146,6 +148,7 @@ class Deps:
     # for ``gone``) before it takes a call. None: no route stands in front, nothing is waited for.
     evidence_sent: Optional[threading.Event] = None
     # Who writes a structured answer (answer_format.Writer). None: ``model`` does, as it does everything else.
+    # With a first writer of another provider set, the route gives answer_model.WritersInOrder.
     writer: Any = None
 
 
@@ -161,8 +164,14 @@ def _somebody_waits(deps: Deps) -> bool:
 
 
 def _call(purpose: str, reply: Reply) -> dict:
-    return {"purpose": purpose, "state": reply.state, "input_tokens": reply.input_tokens,
+    """One model call as the response and the log carry it. A call of the first writer (answer_model's note)
+    also names its model and says how many of its output tokens were reasoning: it has another price."""
+    call = {"purpose": purpose, "state": reply.state, "input_tokens": reply.input_tokens,
             "output_tokens": reply.output_tokens, "seconds": reply.seconds}
+    if getattr(reply, "model", ""):
+        call.update({"model": reply.model, "reasoning_tokens": reply.reasoning_tokens})
+        call.update({key: value for key in ("cached_tokens", "cache_write_tokens") if (value := getattr(reply, key, 0))})
+    return call
 
 
 # --------------------------------------------------------------------------- the evidence as sources
@@ -505,8 +514,10 @@ def write(state: Found, runtime: Runtime[Deps]) -> dict:
     if settings.STRUCTURED:
         lang = question_language(state["evidence"].get("question") or question)      # the language of the cards' lines
         reply = (deps.writer or deps.model).write_structured(question, lang, sources)
-        return {"draft": {"state": reply.state, "data": reply.data, "question": question, "lang": lang},
-                "calls": [_call("write", reply)]}
+        wrote = getattr(reply, "writer", None)          # with two writers in order: who wrote, and why the second
+        return {"draft": {"state": reply.state, "data": reply.data, "question": question, "lang": lang,
+                          **({"writer": wrote} if wrote else {})},
+                "calls": [_call("write", call) for call in (*(getattr(reply, "earlier", None) or []), reply)]}
     reply = deps.model.write(question, sources)
     return {"draft": {"state": reply.state, "blocks": reply.blocks}, "calls": [_call("write", reply)]}
 
@@ -521,6 +532,8 @@ def check(state: Written) -> dict:
         answer = answer_format.check(draft["data"], sources, draft.get("question") or "", draft.get("lang") or "en", quoted)
         if settings.ANSWER_KEEP_DRAFT:          # a developer's evaluation only (settings.py)
             answer["draft"] = draft["data"]
+        if draft.get("writer"):
+            answer["writer"] = draft["writer"]
         if answer["state"] == "ok" and not settings.ANSWER_VERIFY:
             answer["stated_check"] = "off"      # the second check is turned off: the answer says it was not read again
         return {"answer": answer, "quoted": quoted}
@@ -570,10 +583,12 @@ def verify(state: Checked, runtime: Runtime[Deps]) -> dict:
     if reply.state != "ok":
         return not_read(reply.state, calls)
     try:
-        return {"answer": answer_format.apply_verdicts(answer, quoted, reply.data, keep_removed=settings.ANSWER_KEEP_DRAFT),
-                "calls": calls}
+        read_again = answer_format.apply_verdicts(answer, quoted, reply.data, keep_removed=settings.ANSWER_KEEP_DRAFT)
     except ValueError:
         return not_read("unreadable", calls)
+    if answer.get("writer"):            # who wrote it stays said, whatever the check removed
+        read_again["writer"] = answer["writer"]
+    return {"answer": read_again, "calls": calls}
 
 
 def cited_sentences(blocks: list, sources: list, markers: tuple = ()) -> tuple[list, list, dict]:

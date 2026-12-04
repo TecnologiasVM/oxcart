@@ -24,6 +24,7 @@ export const STRUCTURED_DATA = {
     "Multi-query retrieval: the philatelic literature is searched by vectors once per language; a catalogue graph is searched with the question's own vector",
     "The question's own passages are kept, a few of the other language are added, and the list is ordered by reciprocal rank fusion (RRF)",
     "An answer written only from the evidence found, in the language of the question: a summary and sections, each sentence with a quote of its source",
+    "Two writers in order, of two providers: the first is told to give every fact of the evidence that bears on the question; when it cannot write an answer, the second writes it from the same evidence, and the page names the one that wrote",
     "Two checks before a sentence is shown: the quote is found in its source by a program, and a model reads the sentence beside its quotes and removes it when they do not state it in full",
   ],
   isBasedOn: {

@@ -205,3 +205,56 @@ for (const [lang, said] of [
     await expect(panel(page).getByTestId("count-not-stated")).toHaveCount(0);
   });
 }
+
+/*
+ * Two writers in order (the backend's WritersInOrder): the answer says which model wrote it, and when it was the
+ * second one, why. The model ids are made up, but for the second's, whose name the page spells.
+ */
+const FIRST_CALL = { purpose: "write", state: "ok", input_tokens: 4321, output_tokens: 900, seconds: 6.5, model: "made-up-first-1", reasoning_tokens: 300 };
+const FAILED_CALL = { purpose: "write", state: "rate_limited", input_tokens: 0, output_tokens: 0, seconds: 0.4, model: "made-up-first-1", reasoning_tokens: 0 };
+const SECOND_CALL = { purpose: "write", state: "ok", input_tokens: 4321, output_tokens: 123, seconds: 1.25 };
+
+test("How it was made names the model that wrote the answer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const written = { ...STRUCTURED, stated_check: "ok", writer: { model: "made-up-first-1" } };
+  await seed(page, [{ question: "A made-up question?", written, calls: [FIRST_CALL] }]);
+  await mock(page);
+  await page.goto("/");
+  await newest(page).getByTestId("answer-summary").getByRole("button").first().click();
+  await page.getByTestId("tab-made").click();
+  await expect(panel(page).getByTestId("written-by")).toHaveText("Written by made-up-first-1.");
+  await expect(panel(page).getByTestId("second-wrote")).toHaveCount(0);
+});
+
+for (const [lang, why, by, said] of [
+  ["en", "not_available", "Written by Claude Haiku 5.5.", "The model that writes first was not available this time, so the second one wrote this answer."],
+  ["en", "daily_count", "Written by Claude Haiku 5.5.", "The model that writes first had written its answers for today, so the second one wrote this answer."],
+  ["es", "not_available", "Redactada por Claude Haiku 5.5.", "El modelo que redacta primero no estaba disponible esta vez, así que el segundo redactó esta respuesta."],
+  ["es", "daily_count", "Redactada por Claude Haiku 5.5.", "El modelo que redacta primero ya había redactado sus respuestas de hoy, así que el segundo redactó esta respuesta."],
+] as const) {
+  test(`when the second model wrote, How it was made says why (${lang}, ${why})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    if (lang === "es") await page.addInitScript(() => window.localStorage.setItem("oxcart-lang", "es"));
+    const written = { ...STRUCTURED, stated_check: "ok", writer: { model: "claude-haiku-5-5", second: true, why } };
+    const calls = why === "not_available" ? [FAILED_CALL, SECOND_CALL] : [SECOND_CALL];
+    await seed(page, [{ question: "A made-up question?", written, calls }]);
+    await mock(page);
+    await page.goto("/");
+    await newest(page).getByTestId("answer-summary").getByRole("button").first().click();
+    await page.getByTestId("tab-made").click();
+    await expect(panel(page).getByTestId("written-by")).toHaveText(by);
+    await expect(panel(page).getByTestId("second-wrote")).toHaveText(said);
+  });
+}
+
+test("an answer with no writer named (one writer) shows neither line", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await seed(page, [{ question: "A made-up question?", written: { ...STRUCTURED, stated_check: "ok" } }]);
+  await mock(page);
+  await page.goto("/");
+  await newest(page).getByTestId("answer-summary").getByRole("button").first().click();
+  await page.getByTestId("tab-made").click();
+  await expect(panel(page).getByTestId("stated-not-read")).toHaveCount(0);
+  await expect(panel(page).getByTestId("written-by")).toHaveCount(0);
+  await expect(panel(page).getByTestId("second-wrote")).toHaveCount(0);
+});

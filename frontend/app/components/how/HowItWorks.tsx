@@ -58,11 +58,14 @@ export default function HowItWorks() {
   const f = numbers(lang);
   const dataLang = (l: Lang) => (l === lang ? undefined : l);
   const writer = modelName(F.limits.models.writer);
+  // the model that writes first, when the run of the results had two writers in order
+  const first = F.run.first_writer ? modelName(F.run.first_writer.model) : null;
   const steps = WEB ? 5 : 4;
 
   // ---------------------------------------------------------------- 2. the path of a question
   const nodes = w.node({
     writer,
+    first,
     embedding: F.limits.models.embedding,
     issues: f.n(F.stores.graph.issues),
     passages: f.n(F.stores.literature.objects),
@@ -72,6 +75,7 @@ export default function HowItWorks() {
   const S = F.stores;
   const stepArgs = {
     writer,
+    first,
     numbers: f.n(S.literature.dimensions),
     issues: f.n(F.limits.issues),
     passages: f.n(F.limits.passages),
@@ -150,7 +154,8 @@ export default function HowItWorks() {
 
   // ---------------------------------------------------------------- 7. cost and wait
   const costs: { n: string; unit: string; text: string }[] = [];
-  if (run.cost) costs.push({ n: f.usd(run.cost.mean), unit: "USD", text: w.costMean(f.usd(run.cost.max)) + (run.rewrite ? w.costRewrite(f.usd(run.rewrite.usd), f.seconds(run.rewrite.median_s), run.second_check?.usd != null ? { usd: f.usd(run.second_check.usd), seconds: f.seconds(run.second_check.median_s ?? 0) } : null) : "") });
+  if (run.cost) costs.push({ n: f.usd(run.cost.mean), unit: "USD", text: w.costMean(f.usd(run.cost.max)) + (run.rewrite ? w.costRewrite(f.usd(run.rewrite.usd), f.seconds(run.rewrite.median_s), run.second_check?.usd != null ? { usd: f.usd(run.second_check.usd), seconds: f.seconds(run.second_check.median_s ?? 0) } : null) : "")
+    + (run.first_writer ? w.costFirst(modelName(run.first_writer.model), f.usd(run.first_writer.usd), f.seconds(run.first_writer.median_s), f.n(run.first_writer.wrote), f.n(run.first_writer.of)) : "") });
   if (run.waits) {
     costs.push({ n: f.seconds(run.waits.evidence), unit: "s", text: w.waitEvidence });
     costs.push({ n: f.seconds(run.waits.answer), unit: "s", text: w.waitAnswer(f.seconds(run.waits.answer_p95)) });
@@ -194,7 +199,7 @@ export default function HowItWorks() {
           <div className="how__top">
             <div className="how__intro">
               <h1>{w.title}</h1>
-              <p className="how__lead">{w.lead({ issues: f.n(S.graph.issues), stamps: f.n(S.graph.stamps), passages: f.n(S.literature.objects), embedding: F.limits.models.embedding, writer })}</p>
+              <p className="how__lead">{w.lead({ issues: f.n(S.graph.issues), stamps: f.n(S.graph.stamps), passages: f.n(S.literature.objects), embedding: F.limits.models.embedding, writer, first })}</p>
             </div>
             <section className="how__pipe" aria-labelledby="h-pipe">
               <h2 id="h-pipe">{w.pipeH(steps)}</h2>

@@ -1,4 +1,5 @@
-"""The written answer's language model: Claude, through Anthropic's API.
+"""The written answer's language models: Claude, through Anthropic's API, and, when one is set to write first,
+a model of OpenAI.
 
 This is the only module of the backend that calls a language model. It makes two or three calls for a question,
 and one more with ASK_WEB on:
@@ -15,9 +16,26 @@ and one more with ASK_WEB on:
               question, that answer -> a short part whose sentences cite those pages (app/web_step.py)
 
 **The writer is behind an interface.** ``answer_format.Writer`` is what the graph asks of whatever writes a
-structured answer: a question and the sources in, the reply as data and its token counts out. ``ClaudeModel``
-is the one class that has it today. What the writer is told, the reply's shape and the check of its quotes
-are in ``answer_format`` and name no provider.
+structured answer: a question and the sources in, the reply as data and its token counts out. Two classes have
+it: ``ClaudeModel`` and ``OpenAIWriter``. What the writer is told, the reply's shape and the check of its quotes
+are in ``answer_format`` and name no provider: both are given the same sources and the same rules. One
+paragraph of the instructions, on how much to write, has a text of its own for the first writer.
+
+**Two writers, in order** (``WritersInOrder``; settings.PREMIUM). Only the call that writes a structured answer
+can go to the other provider: ``rewrite``, ``verify`` and ``web`` are always Claude's. When a first writer is
+set, it writes; when it cannot, Claude writes the same answer from the same sources; when that fails too there
+is no written answer and the page shows the evidence, as it always did. What "cannot" is:
+
+    not asked at all    the day's count of its answers is spent (PREMIUM_LIMIT_PER_DAY), or it is stopped
+                        for an hour (below)
+    asked, and failed   the key is refused, the account has no credit, a rate limit, a server error, a
+                        timeout, a reply cut at the output limit, a refusal, a reply that is not JSON or not
+                        of the shape
+
+After "key refused" or "no credit" it is not asked again for an hour (``openai_api.Pause``): the next call
+would fail the same way. After anything else only that one answer goes to Claude. No call is tried twice.
+The answer says which model wrote it and, when it was the second, why in two words (``writer``); the failed
+call is in ``calls`` with its state and its tokens, since a call that was cut or was late can still be billed.
 
 **Citations (the flat answer and the web part).** The evidence goes in as documents with citations turned
 on. The API then returns the answer in pieces, each with the document it rests on and the exact text it
@@ -44,9 +62,9 @@ import logging
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
-from app import answer_format, settings
+from app import answer_format, openai_api, settings
 
 log = logging.getLogger("oxcart.ask")
 
@@ -238,6 +256,16 @@ class Reply:
     also: Optional[dict] = None
     # A structured answer only: the reply as data (answer_format.ANSWER_SCHEMA), before any check.
     data: Optional[dict] = None
+    # A call of the first writer only (OpenAIWriter): the model asked, and of its output tokens those spent on
+    # reasoning; of its input tokens, those read from the provider's prompt cache and those written to it
+    # (none: the call turns that cache off).
+    model: str = ""
+    reasoning_tokens: int = 0
+    cached_tokens: int = 0
+    cache_write_tokens: int = 0
+    # With two writers in order (WritersInOrder): who wrote this reply, and the calls that failed before it.
+    writer: Optional[dict] = None
+    earlier: list = field(default_factory=list)
 
     @property
     def text(self) -> str:
@@ -410,12 +438,14 @@ class ClaudeModel:
         return self._create("write", WRITE_INSTRUCTIONS_MARKED if settings.ASK_WEB else WRITE_INSTRUCTIONS, content,
                             settings.ANSWER_MAX_TOKENS, settings.ANSWER_TIMEOUT_SECONDS)
 
-    def write_structured(self, question: str, lang: str, sources: list) -> Reply:
+    def write_structured(self, question: str, lang: str, sources: list, timeout: Optional[float] = None) -> Reply:
         """The structured answer (answer_format.Writer): the reply as data in ``data``, unchecked. The sources go
         in as text between marks, the same text any writer would be given; the reply is held to the format's
-        shape by the API."""
+        shape by the API. ``timeout``: the seconds this call has when another writer's call came before it
+        (WritersInOrder); without it, ANSWER_TIMEOUT_SECONDS."""
         reply = self._create("write", answer_format.INSTRUCTIONS, answer_format.message(question, lang, sources),
-                             settings.ANSWER_MAX_TOKENS, settings.ANSWER_TIMEOUT_SECONDS, schema=answer_format.ANSWER_SCHEMA)
+                             settings.ANSWER_MAX_TOKENS, settings.ANSWER_TIMEOUT_SECONDS if timeout is None else timeout,
+                             schema=answer_format.ANSWER_SCHEMA)
         if reply.state != "ok":
             return reply
         try:
@@ -453,3 +483,208 @@ class ClaudeModel:
         content: list[Any] = [web_document_of(result) for result in results]
         content.append({"type": "text", "text": web_message(question, earlier)})
         return self._create("web", WEB_INSTRUCTIONS, content, settings.ANSWER_MAX_TOKENS, settings.ANSWER_TIMEOUT_SECONDS)
+
+
+class OpenAIWriter:
+    """A writer of structured answers (answer_format.Writer) at another provider: a model of OpenAI, asked through
+    its Responses route over plain HTTP, as ``ask_service`` asks for embeddings. No SDK is loaded for one call.
+
+    The request (OpenAI's API reference and its guides on structured outputs, reasoning and prompt caching,
+    read 2026-12-04):
+
+        model               settings.PREMIUM_MODEL. No model's id is written in this code.
+        instructions        answer_format.FIRST_INSTRUCTIONS: the text Claude is given, with its paragraph on
+                            length changed for one on what to give (answer_format says why).
+        input               answer_format.message(...): the sources between marks, the language, the question.
+        text.format         {"type": "json_schema", "strict": true, "schema": answer_format.ANSWER_SCHEMA}: the
+                            reply is held to the same shape. Strict mode asks what the schema already is: every
+                            object closed, every field required, no union at the root.
+        text.verbosity      settings.PREMIUM_VERBOSITY ("low", "medium", "high"): the API's setting for how
+                            much the model writes. Not sent when the setting is empty.
+        reasoning.effort    settings.PREMIUM_EFFORT.
+        max_output_tokens   the reply's room and the reasoning's: reasoning tokens count inside this limit.
+        store               false: OpenAI keeps the response for later retrieval unless told not to.
+        prompt_cache_options  {"mode": "explicit"} with no breakpoint, which is how a request says "no prompt
+                            cache". With the default, the whole prompt of every question would be written to the
+                            cache at a quarter more than the input price, and a question's sources are not asked
+                            again; so the input costs its plain price, for any traffic.
+
+    No tools are given, as with Claude: the most a source can change is the wording of one answer.
+
+    The reply: ``status`` "completed" with one message whose ``output_text`` is the JSON. "incomplete" says why
+    in ``incomplete_details.reason`` ("max_output_tokens": cut; "content_filter": declined). A refusal comes
+    as a content part of type "refusal" in place of the text. The usage counts reasoning inside
+    ``output_tokens``; ``output_tokens_details.reasoning_tokens`` says how much of it.
+
+    Nothing here raises, and a log line carries a state of this module's own or an error's CLASS name: never a
+    question, a source, a key or the provider's message.
+    """
+
+    URL = "https://api.openai.com/v1/responses"
+    FORMAT_NAME = "structured_answer"
+    KEEP_ALIVE_SECONDS = 60.0
+    CONNECT_SECONDS = 5.0
+
+    def __init__(self, pause: Optional[openai_api.Pause] = None) -> None:
+        self.pause = pause or openai_api.Pause()
+        self._client = None
+        self._lock = threading.Lock()
+
+    @property
+    def configured(self) -> bool:
+        return bool(settings.OPENAI_ANSWER_API_KEY and settings.PREMIUM_MODEL)
+
+    def _http(self):
+        with self._lock:
+            if self._client is None:
+                import httpx
+
+                self._client = httpx.Client(limits=httpx.Limits(keepalive_expiry=self.KEEP_ALIVE_SECONDS))
+            return self._client
+
+    def close(self) -> None:
+        with self._lock:
+            client, self._client = self._client, None
+        if client is not None:
+            try:
+                client.close()
+            except Exception:
+                pass
+
+    def request_body(self, question: str, lang: str, sources: list) -> dict:
+        return {
+            "model": settings.PREMIUM_MODEL,
+            "instructions": answer_format.FIRST_INSTRUCTIONS,
+            "input": answer_format.message(question, lang, sources),
+            "text": {"format": {"type": "json_schema", "name": self.FORMAT_NAME, "strict": True,
+                                "schema": answer_format.ANSWER_SCHEMA},
+                     **({"verbosity": settings.PREMIUM_VERBOSITY} if settings.PREMIUM_VERBOSITY else {})},
+            "reasoning": {"effort": settings.PREMIUM_EFFORT},
+            "max_output_tokens": settings.ANSWER_MAX_TOKENS + settings.PREMIUM_REASONING_ROOM_TOKENS,
+            "store": False,
+            "prompt_cache_options": {"mode": "explicit"},
+        }
+
+    def write_structured(self, question: str, lang: str, sources: list) -> Reply:
+        import httpx
+
+        started = time.time()
+
+        def ended(state: str, **more: Any) -> Reply:
+            return Reply(state=state, seconds=round(time.time() - started, 3), model=settings.PREMIUM_MODEL, **more)
+
+        if not self.configured:
+            return ended("no_key")
+        if self.pause.active:
+            return ended("paused")
+        seconds = float(settings.PREMIUM_TIMEOUT_SECONDS)
+        try:
+            # the reply is waited for whole: the read's timeout is the call's; a connection takes a few seconds at most
+            response = self._http().post(self.URL, headers={"Authorization": f"Bearer {settings.OPENAI_ANSWER_API_KEY}"},
+                                         json=self.request_body(question, lang, sources),
+                                         timeout=httpx.Timeout(seconds, connect=min(self.CONNECT_SECONDS, seconds)))
+        except httpx.TimeoutException as exc:
+            log.warning("first writer failed: %s", type(exc).__name__)
+            return ended("timeout")
+        except Exception as exc:
+            log.warning("first writer failed: %s", type(exc).__name__)
+            return ended("model_unavailable")
+        try:
+            body = response.json()
+        except ValueError:
+            body = None
+        if response.status_code != 200:
+            state = openai_api.failure(response.status_code, body)
+            if state in openai_api.STOPPING:
+                self.pause.stop(state)          # the next call would be refused the same way: none for an hour
+            log.warning("first writer refused: %s (status %d)", state, response.status_code)
+            return ended(state)
+        if not isinstance(body, dict):
+            return ended("unreadable")
+        return self._read(body, ended)
+
+    def _read(self, body: dict, ended: Callable[..., Reply]) -> Reply:
+        """The reply of a request that was accepted: its state, its token counts, and its JSON when it is whole
+        and of the shape."""
+        def count(value: Any) -> int:
+            return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+        usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
+        of_input = usage.get("input_tokens_details") if isinstance(usage.get("input_tokens_details"), dict) else {}
+        of_output = usage.get("output_tokens_details") if isinstance(usage.get("output_tokens_details"), dict) else {}
+        tokens = {"input_tokens": count(usage.get("input_tokens")), "output_tokens": count(usage.get("output_tokens")),
+                  "reasoning_tokens": count(of_output.get("reasoning_tokens")),
+                  "cached_tokens": count(of_input.get("cached_tokens")),
+                  "cache_write_tokens": count(of_input.get("cache_write_tokens"))}
+        status = body.get("status")
+        if status == "incomplete":
+            details = body.get("incomplete_details") if isinstance(body.get("incomplete_details"), dict) else {}
+            reason = details.get("reason")
+            return ended("cut" if reason == "max_output_tokens" else "declined" if reason == "content_filter" else "stopped",
+                         **tokens)
+        if status == "failed":              # accepted, then failed: its error has the same fields as a refusal's
+            state = openai_api.failure(500, {"error": body.get("error")})
+            if state in openai_api.STOPPING:
+                self.pause.stop(state)
+            return ended(state, **tokens)
+        if status != "completed":
+            return ended("stopped", **tokens)
+        texts, refused = [], False
+        for item in body.get("output") if isinstance(body.get("output"), list) else []:
+            if not isinstance(item, dict) or item.get("type") != "message":      # a reasoning item: nothing to read
+                continue
+            for part in item.get("content") if isinstance(item.get("content"), list) else []:
+                if isinstance(part, dict) and part.get("type") == "refusal":
+                    refused = True
+                elif isinstance(part, dict) and part.get("type") == "output_text":
+                    texts.append(str(part.get("text") or ""))
+        if refused:
+            return ended("declined", **tokens)
+        try:
+            data = json.loads("".join(texts))
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or not answer_format.fits(data):
+            return ended("unreadable", **tokens)
+        return ended("ok", data=data, **tokens)
+
+
+NOT_AVAILABLE, DAILY_COUNT = "not_available", "daily_count"
+
+
+class WritersInOrder:
+    """Who writes a structured answer when a model of another provider writes first (the module's note):
+    ``first`` (OpenAIWriter), then ``second`` (ClaudeModel) with the same question and the same sources.
+
+    ``take`` gives one answer of the day's count of the first writer, or says no (public_guard.DayCount).
+    The reply says who wrote it: ``writer`` is {"model": id} for the first, and for the second
+    {"model": id, "second": True, "why": "not_available" | "daily_count"}. The calls of the first writer that
+    failed are in ``earlier``, so they are counted and priced with the others."""
+
+    def __init__(self, first: Any, second: Any, take: Callable[[], bool]) -> None:
+        self.first, self.second, self.take = first, second, take
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.second.configured)
+
+    def write_structured(self, question: str, lang: str, sources: list) -> Reply:
+        started = time.monotonic()
+        failed, why = None, NOT_AVAILABLE
+        if not self.first.configured or self.first.pause.active:
+            pass                                    # not asked: no key, or stopped for an hour
+        elif not self.take():
+            why = DAILY_COUNT
+        else:
+            reply = self.first.write_structured(question, lang, sources)
+            if reply.state == "ok":
+                reply.writer = {"model": reply.model}
+                return reply
+            failed = reply
+        # what the second writer has: the rest of the two calls' time, and never more than its own (settings.py)
+        left = settings.PREMIUM_TIMEOUT_SECONDS + settings.ANSWER_SECOND_TIMEOUT_SECONDS - (time.monotonic() - started)
+        seconds = min(float(settings.ANSWER_TIMEOUT_SECONDS), max(float(settings.ANSWER_SECOND_TIMEOUT_SECONDS), left))
+        reply = self.second.write_structured(question, lang, sources, timeout=seconds)
+        reply.earlier = [failed] if failed is not None else []
+        reply.writer = {"model": settings.ANSWER_MODEL, "second": True, "why": why}
+        return reply
