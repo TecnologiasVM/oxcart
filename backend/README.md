@@ -36,7 +36,7 @@ backend/
 │   │   └── mena.py        the explorer: GET /api/mena/...
 │   ├── ask_service.py     the question path: embedding, catalogue lookup, literature search
 │   ├── answer_graph.py    the written answer's steps, as a LangGraph graph, and the flat answer's citation check
-│   ├── answer_format.py   the structured answer: its shape, the writer's instructions, the check of its quotes
+│   ├── answer_format.py   the structured answer: its shape, the writer's instructions, the two checks of its quotes
 │   ├── answer_model.py    the model's calls (Claude Haiku 5.5) and the other instructions
 │   ├── web_step.py        the web part: its ticket, how many searches, the search, the results kept
 │   ├── public_guard.py    the human check, the session token, the limits, the eval's way in
@@ -136,6 +136,7 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
 | `retrieve` | The question path above, with the second text: the literature searched once per language, the question's own five passages kept, up to two of the other language added, the list ordered by reciprocal rank fusion | none |
 | `write` | The answer from the evidence, as one JSON object: a summary, then sections of paragraphs, lists, tables and notes, in which every sentence, list item and table row quotes the words of the source it rests on (`app/answer_format.py`, `app/answer_model.py`). With `ANSWER_FORMAT=flat`: the short answer with the API's citations, as until version 1.1 | one call |
 | `check` | Keeps a sentence, item or row only if every one of its quotes is found in the source it names; drops one written in another language than the question's and one that says an earlier one again; names why there is no answer when there is none | none |
+| `verify` | The second check of a structured answer: every kept sentence, item and row is read beside its quotes and the text around them, and one they do not state in full, or that is about another thing, is removed. If the call fails or is late the answer of `check` is shown as it is, and says so | one call |
 
 - **Why a graph.** Each step is given only the part of the state it declares. The earlier turns come from the
   browser, so they are a visitor's text: `contextualize` is the only step that receives them, and `write`
@@ -189,8 +190,37 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
   all its numbers are there, whole (`ANSWER_QUOTE_NEAR_PERCENT`, `ANSWER_QUOTE_NEAR_MIN_CHARS`; `100` turns it
   off): the sources were read from scans, and a model at times puts right a misread letter as it copies. A
   sentence, item or row is shown only if it has a cite and every one of its quotes holds; a table with no row
-  left, a block with nothing left and a section with no block left are removed. What the check does not do: it
-  finds the quote, and does not judge whether the quote states the sentence.
+  left, a block with nothing left and a section with no block left are removed. What this check does not do: it
+  finds the quote, and does not tell whether the quote states the sentence. That is the second check's part.
+- **The second check: does a quote state its sentence** (`answer_format.claims`, `verify_message`,
+  `apply_verdicts`; one model call, `ANSWER_VERIFY`, on by default). A quote can be in its source and still not
+  say what the sentence says: a sentence that says more than its quote, one that joins two quotes into a claim
+  neither makes, a negation resting on a quote about something else. So after `check`, one call to the same
+  model is given the question and every kept sentence, list item and table row, each with its quotes, and each
+  quote with the text of its source around it (`ANSWER_VERIFY_CONTEXT_CHARS`, 400 characters before and after;
+  for a card, whole lines and the card's first line, which names the issue), since the subject is often named
+  outside the quote. That text counts as the quote does. The reply is held to a JSON schema (`VERIFY_SCHEMA`),
+  with no free text: for each unit, `entails` (`yes`, `partly` or `no`) and `subject_matches` (true or false).
+  A unit is kept only with `yes` and `true`. The instructions tell the model to judge every negation, every
+  "only", "all", "none", "first" and "last", every number and every date, and that a statement about what the
+  sources do not say is `no` as a cited sentence: it belongs in `not_found`, which carries no quote. They hold
+  no text of the sources: the question, the statements, the quotes and the context are in the message, between
+  marks, as text to read and never as instructions.
+  - *When it does not run.* The call has its own timeout (`ANSWER_VERIFY_TIMEOUT_SECONDS`, 20 s). If it fails,
+    is late, is cut, is refused, cannot be read, leaves a unit without a verdict, or cannot be made (the day's
+    calls spent, nobody waiting), nothing is removed: the answer of the first check is sent as it is, with
+    `stated_check` set to the reason, and the page's "How it was made" says the sentences were not read again.
+    `ANSWER_VERIFY=off` and a restart turn the call off (`stated_check: "off"`); nothing is built again.
+  - *What is left.* The sources are numbered again in the order they are first cited, an emptied block or
+    section is removed, and the counts gain `units_not_stated` (all the units this check removed),
+    `units_stated_in_part` and `units_of_another_subject`. A removed sentence is not written again. When no
+    unit is left the state is `unstated` and the page shows the evidence. `covers` is the writer's and is
+    not changed by a removal.
+  - *What it is and is not.* A model's judgment of each sentence, by the model that wrote it, at a higher
+    effort (`ANSWER_VERIFY_EFFORT`, `high`; with the effort of the writing call it did not think and removed
+    one in three of the sentences a judge had marked as stated). It is not a proof: it removes sentences a
+    judge marks as stated and keeps some a judge marks as stated in part
+    ([EVALUATION.md](../EVALUATION.md#a-structured-answer-checked-by-quotes)).
 - **Two more guards, no model.** A sentence or item whose own words are in the other language than the
   question's is not shown (what stands between quotation marks is not counted), and one that says an earlier one
   again is not shown. A heading, a column's name and a `not_found` entry carry no citation: they are labels, held
@@ -227,8 +257,10 @@ a cost is measured from it.
 was cited for), `not_covered` (the evidence does not answer the question), or the reason nothing was written:
 `no_key`, `daily_cap`, `no_evidence`, `timeout`, `key_refused`, `rate_limited`, `request_refused`,
 `model_unavailable`, `declined`, `cut` (the answer hit its length limit), `uncited` (no sentence carried a
-citation that holds), `unreadable` (a structured reply that is not the JSON asked for), `empty`, `stopped`,
-`failed`. In every one of those the evidence has already been sent.
+citation that holds), `unstated` (the second check left no sentence), `unreadable` (a structured reply that is
+not the JSON asked for), `empty`, `stopped`, `failed`. A structured answer in state `ok` also carries
+`stated_check`: `ok` when the second check read it, `off`, or the reason it did not (`timeout`, `daily_cap`,
+`nobody_waiting`, `unreadable`, `cut`, `rate_limited` and the like). In every one of those the evidence has already been sent.
 
 A structured answer has `format: "structured"` and, beside the same `sentences` and `sources`, a `layout`:
 
@@ -253,13 +285,14 @@ A web part's sentences carry the same field and counts.
 
 The route stands behind the same guard as `/api/ask`: the session token, both visitor counts (a question here
 counts as a question there), the service's daily limit, and the eval's way in. On top of that, the whole service
-makes at most `ANSWER_LIMIT_PER_DAY` model calls a day (200; the rewriting call counts, so every question
-takes two, and three with a web part); the eval's way in does not skip it. Past it the route searches the
+makes at most `ANSWER_LIMIT_PER_DAY` model calls a day (200; the rewriting call and the second check count, so
+a written answer takes three, and four with a web part); the eval's way in does not skip it. When the day's
+calls are spent after the answer was written, it is shown without the second check. Past it the route searches the
 question as written and answers with the evidence only. The rewriting call is made before the search, so it is
 taken whether or not a store answers or the visitor stays. When nobody waits for the answer any more (the route
 answered 504 or 503, or the visitor left before the answer line was sent), no call is taken for the answer and
 the model is not called for it; a call already under way is not stopped. Once the evidence is sent, the answer is waited for at most the
-write call's timeout and 5 s; past it, it says `failed`.
+write call's timeout, the second check's and 5 s (70 s); past it, it says `failed`.
 
 **Every one of these counts lives in the process's memory and starts again when the process does**, and on a
 host that puts an idle service to sleep that is often: the visitor limits, the service's daily limit and the 200
@@ -268,7 +301,8 @@ limit of the key's workspace at the provider; set it there.
 
 The model is `claude-haiku-5-5` (`ANSWER_MODEL`) at effort `low`, its lowest, with thinking on. A structured
 answer may use at most 3,000 output tokens plus 4,000 of room for the thinking, and 45 seconds; a flat one 500
-plus 1,500, and 12 seconds; the rewriting call 300 tokens and 5 seconds. No retry.
+plus 1,500, and 12 seconds; the rewriting call 300 tokens and 5 seconds; the second check 1,500 output tokens
+plus 3,000 of room for the thinking, at effort `high`, and 20 seconds. No retry.
 `ANSWER_THINKING=disabled` turns thinking off; the evaluation compared the two ([EVALUATION.md](../EVALUATION.md)).
 The model's client is made as the process starts, in the background and without a request, so the first answer
 does not wait for it. Without `ANTHROPIC_API_KEY` the route works and answers with the evidence only (`no_key`).
@@ -465,6 +499,9 @@ unless set.
 | `ANSWER_TIMEOUT_SECONDS`, `REWRITE_TIMEOUT_SECONDS` | `45`, `5` | The two calls' timeouts (`12` for a flat answer) |
 | `ANSWER_QUOTE_MIN_CHARS`, `ANSWER_QUOTE_MIN_WORDS` | `12`, `2` | The least letters or digits, and words, a quote of a structured answer must have |
 | `ANSWER_QUOTE_NEAR_PERCENT`, `ANSWER_QUOTE_NEAR_MIN_CHARS` | `90`, `24` | A quote of the second number of characters or more that is not found exactly holds when that share of it is found in one place, its numbers whole; `100`: exact only |
+| `ANSWER_VERIFY` | on | The second check of a structured answer: one more model call reads each sentence beside its quotes. `off` and a restart serve the answer with the check of the quotes alone |
+| `ANSWER_VERIFY_EFFORT`, `ANSWER_VERIFY_MAX_TOKENS`, `ANSWER_VERIFY_THINKING_ROOM_TOKENS`, `ANSWER_VERIFY_TIMEOUT_SECONDS` | `high`, `1500`, `3000`, `20` | That call's effort, its output tokens, the thinking's room on top of them, and its timeout; past it the answer is shown without the second check |
+| `ANSWER_VERIFY_CONTEXT_CHARS` | `400` | The characters of a source given to the second check before and after each quote |
 | `ANSWER_KEEP_DRAFT` | off | A developer's evaluation only, never on a host: the answer line also carries the model's reply before the check. It holds literature text |
 | `ANSWER_LIMIT_PER_DAY` | `200` | Model calls a day for the whole service |
 | `CHAT_MAX_BODY_BYTES` | `8192` | The body of `/api/chat` |
