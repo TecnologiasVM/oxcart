@@ -86,7 +86,7 @@ export const LABELS = {
     privLine: "Your question goes to outside services. The server does not store it.",
     privMore: "Details",
     privFull:
-      "Your conversations are kept in this browser only; the server does not store your questions. Until it restarts it holds in memory the numbers computed from the last 256 texts it searched by meaning (their vectors; a question and its translation are two), with no text, and it writes nothing to disk. To answer, your question and, for a follow-up, the turns it follows are first sent to Anthropic (to put the question in the other of Spanish and English, and to make a follow-up stand alone); the question and that translation are sent to OpenAI (to search by meaning); then your question and the evidence shown are sent to Anthropic (to write the answer). On your first question, Cloudflare (Turnstile) checks that you are a person.",
+      "Your conversations are kept in this browser only; the server does not store your questions. Until it restarts it holds in memory the numbers computed from the last 256 texts it searched by meaning (their vectors; a question and its translation are two), with no text, and it writes nothing to disk. To answer, your question and, for a follow-up, the turns it follows are first sent to Anthropic (to put the question in the other of Spanish and English, and to make a follow-up stand alone); the question and that translation are sent to OpenAI (to search by meaning); then your question and the evidence shown are sent to the model that writes the answer (at OpenAI; at Anthropic when that one is not set, is not available or has written its answers for the day); and your question and the answer, with the text around the words it quotes, are sent to Anthropic (to read each sentence beside its quotes). On your first question, Cloudflare (Turnstile) checks that you are a person.",
     privPictures: "Pictures are loaded by your browser from a separate host at Cloudflare, which sees your browser's address as any web server does.",
     // added to the paragraph in a build that asks for the web part (NEXT_PUBLIC_WEB)
     privWeb: "When our sources cover only part of a question, or none of it, the question is also sent to Tavily (to search the web).",
@@ -97,7 +97,7 @@ export const LABELS = {
     evalLink: "How it works and how it was evaluated",
     answerBy: "Answer · written by AI",
     noteOnce:
-      "Everything here is written by an AI model (Claude) from the sources shown with it, told to use only them. It can be wrong: check it against its sources.",
+      "Everything here is written by an AI model from the sources shown with it, told to use only them. It can be wrong: check it against its sources.",
     askNow: "Ask it now",
     evBtn: "Evidence",
     evBtnFound: "What was found",
@@ -151,6 +151,12 @@ export const LABELS = {
     stepRewritten: "Query rewriting",
     stepSearched: "Searched",
     stepWritten: "Written",
+    writtenBy: (model: string) => `Written by ${model}.`,
+    secondWrote: {
+      not_available: "The model that writes first was not available this time, so the second one wrote this answer.",
+      daily_count: "The model that writes first had written its answers for today, so the second one wrote this answer.",
+    } as Record<string, string>,
+    callModel: "model",
     stepChecked: "Citations checked",
     embedding: "embedding",
     catalogueT: "catalogue",
@@ -291,7 +297,7 @@ export const LABELS = {
     privLine: "Su pregunta va a servicios externos. El servidor no la guarda.",
     privMore: "Detalles",
     privFull:
-      "Sus conversaciones se guardan solo en este navegador; el servidor no almacena sus preguntas. Hasta que se reinicia mantiene en memoria los números calculados de los últimos 256 textos que buscó por significado (sus vectores; una pregunta y su traducción son dos), sin texto, y no escribe nada en disco. Para responder, su pregunta y, en una pregunta de seguimiento, los turnos a los que sigue se envían primero a Anthropic (para poner la pregunta en el otro de los dos idiomas, español e inglés, y para que una pregunta de seguimiento se entienda sola); la pregunta y esa traducción se envían a OpenAI (para buscar por significado); luego su pregunta y la evidencia mostrada se envían a Anthropic (para redactar la respuesta). En su primera pregunta, Cloudflare (Turnstile) comprueba que es una persona.",
+      "Sus conversaciones se guardan solo en este navegador; el servidor no almacena sus preguntas. Hasta que se reinicia mantiene en memoria los números calculados de los últimos 256 textos que buscó por significado (sus vectores; una pregunta y su traducción son dos), sin texto, y no escribe nada en disco. Para responder, su pregunta y, en una pregunta de seguimiento, los turnos a los que sigue se envían primero a Anthropic (para poner la pregunta en el otro de los dos idiomas, español e inglés, y para que una pregunta de seguimiento se entienda sola); la pregunta y esa traducción se envían a OpenAI (para buscar por significado); luego su pregunta y la evidencia mostrada se envían al modelo que redacta la respuesta (en OpenAI; en Anthropic cuando ese no está configurado, no está disponible o ya redactó sus respuestas del día); y su pregunta y la respuesta, con el texto que rodea las palabras que cita, se envían a Anthropic (para leer cada frase junto a sus citas). En su primera pregunta, Cloudflare (Turnstile) comprueba que es una persona.",
     privPictures: "Las imágenes las carga su navegador desde un servidor aparte en Cloudflare, que ve la dirección de su navegador como cualquier servidor web.",
     privWeb: "Cuando nuestras fuentes cubren solo una parte de una pregunta, o nada, la pregunta también se envía a Tavily (para buscar en la web).",
     how: "Cómo funciona",
@@ -301,7 +307,7 @@ export const LABELS = {
     evalLink: "Cómo funciona y cómo se evaluó",
     answerBy: "Respuesta · redactada por IA",
     noteOnce:
-      "Todo lo que aparece aquí lo redacta un modelo de IA (Claude) a partir de las fuentes que se muestran, con la instrucción de usar solo ellas. Puede equivocarse: compruébelo con sus fuentes.",
+      "Todo lo que aparece aquí lo redacta un modelo de IA a partir de las fuentes que se muestran, con la instrucción de usar solo ellas. Puede equivocarse: compruébelo con sus fuentes.",
     askNow: "Preguntarla ahora",
     evBtn: "Evidencia",
     evBtnFound: "Lo que se encontró",
@@ -355,6 +361,12 @@ export const LABELS = {
     stepRewritten: "Reescritura de la pregunta",
     stepSearched: "Buscada",
     stepWritten: "Redactada",
+    writtenBy: (model: string) => `Redactada por ${model}.`,
+    secondWrote: {
+      not_available: "El modelo que redacta primero no estaba disponible esta vez, así que el segundo redactó esta respuesta.",
+      daily_count: "El modelo que redacta primero ya había redactado sus respuestas de hoy, así que el segundo redactó esta respuesta.",
+    } as Record<string, string>,
+    callModel: "modelo",
     stepChecked: "Citas comprobadas",
     embedding: "embedding",
     catalogueT: "catálogo",

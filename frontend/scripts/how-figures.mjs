@@ -27,7 +27,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The run the page's results are read from: one published file of `python -m eval.chat_arm table --publish`.
-const RUN = "answers_v12-stated.json";
+const RUN = "answers_v12-first.json";
 // The same questions asked the same day with the code as it was before the literature was searched in both
 // languages (main at 1dc9c10): one text, one search.
 const BEFORE = "answers_v11-before.json";
@@ -111,7 +111,18 @@ function results(file) {
   // every question asked in the run, the follow-ups too, as EVALUATION.md counts sentences for the runs through the host
   const counts = rows.map((r) => r.counts).filter(Boolean);
   const sum = (key) => counts.reduce((a, c) => a + c[key], 0);
-  const cost = (calls) => calls.reduce((a, c) => a + c.input_tokens * usd.input + c.output_tokens * usd.output, 0) / 1e6;
+  // a call of the first writer names its model and has that model's price; every other call is the answer model's
+  const first = run.first_writer ?? null;
+  const firstUsd = run.first_writer_usd_per_mtok ?? null;
+  if (first && !firstUsd) fail(`${file} names a first writer and holds no price for it`);
+  const priceOf = (c) => {
+    if (!c.model) return usd;
+    if (c.model !== first) fail(`${file}: a call of the model ${c.model}, which the file has no price for`);
+    return firstUsd;
+  };
+  const cost = (calls) => calls.reduce((a, c) => a + c.input_tokens * priceOf(c).input + c.output_tokens * priceOf(c).output, 0) / 1e6;
+  const writers = run.summary?.writers ?? null;
+  const writeFirst = run.summary?.calls?.write_first ?? null;
   const costs = single.filter((r) => r.calls?.length).map((r) => cost(r.calls));
   const stated = run.summary?.stated ?? null;
   const marks = rows.flatMap((r) => (Array.isArray(r.supported) ? r.supported : []));
@@ -154,6 +165,14 @@ function results(file) {
       : null,
     citations: { not_hold: sum("citations_that_do_not_hold"), of: sum("citations") },
     cost: costs.length ? { mean: round(mean(costs), 5), max: round(Math.max(...costs), 5) } : null,
+    // two writers in order, when the run had them: the first one's model, how many of the run's answers each
+    // wrote (every row), and the mean cost and the seconds of the first one's writing call
+    first_writer: first && writers && writeFirst
+      ? {
+          model: first, wrote: writers.first, second_wrote: writers.second, of: writers.first + writers.second,
+          usd: writeFirst.usd_mean, median_s: writeFirst.median_seconds, p95_s: writeFirst.p95_seconds,
+        }
+      : null,
     // the query rewriting call of a question: its mean cost and its median seconds, when the run's summary holds them
     rewrite: run.summary?.calls?.rewrite?.n
       ? { usd: run.summary.calls.rewrite.usd_mean, median_s: run.summary.calls.rewrite.median_seconds }

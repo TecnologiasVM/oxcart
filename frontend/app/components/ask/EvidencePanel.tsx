@@ -20,6 +20,7 @@ import type { AskAnswer, IssueCard, ModelCall } from "@/lib/ask";
 import type { Turn } from "@/lib/conversation";
 import { actLine, dateLabel, formatDate, sourceTitle } from "@/lib/evidence-text";
 import { figureFailed, figureSrc, figuresOf, ratio, useFigureFailures } from "@/lib/figures";
+import { modelName } from "@/lib/model-name";
 import type { Labels, Lang } from "@/lib/i18n";
 import { answered, figuresId, PANEL_ID, sourceId, Warn } from "./parts";
 
@@ -528,11 +529,28 @@ function CallLine({ call, t }: { call?: ModelCall; t: Labels }) {
   return (
     <dl className="ev-kv">
       <div><dt>{t.call}</dt><dd>{call.purpose}</dd></div>
+      {call.model && <div><dt>{t.callModel}</dt><dd>{modelName(call.model)}</dd></div>}
       <div><dt>{t.state}</dt><dd>{call.state}</dd></div>
       <div><dt>s</dt><dd>{call.seconds}</dd></div>
       <div><dt>{t.tokensIn}</dt><dd>{call.input_tokens}</dd></div>
       <div><dt>{t.tokensOut}</dt><dd>{call.output_tokens}</dd></div>
     </dl>
+  );
+}
+
+/**
+ * Who wrote the answer, when the backend says it (two writers in order): the model's name and, when it was the
+ * second one, why. Then every call that was made to write: with two writers, a first one that failed and the
+ * second one's.
+ */
+function Writing({ turn, t }: { turn: Turn; t: Labels }) {
+  const writer = turn.written?.writer;
+  return (
+    <>
+      {writer && <p data-testid="written-by">{t.writtenBy(modelName(writer.model))}</p>}
+      {writer?.second && <p data-testid="second-wrote">{t.secondWrote[writer.why ?? "not_available"] ?? t.secondWrote.not_available}</p>}
+      {(turn.calls ?? []).filter((c) => c.purpose === "write").map((c, i) => <CallLine key={i} call={c} t={t} />)}
+    </>
   );
 }
 
@@ -577,7 +595,7 @@ function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
         {ok && (
           <li>
             <h4>{t.stepWritten}</h4>
-            <CallLine call={call("write")} t={t} />
+            <Writing turn={turn} t={t} />
           </li>
         )}
         {ok && counts && (
@@ -602,7 +620,7 @@ function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
             <h4>{t.stepWritten}</h4>
             <p>{written.state === "not_covered" ? t.notWritten : written.state === "unstated" ? t.writtenUnstated : t.writtenNone}</p>
             <dl className="ev-kv"><div><dt>{t.state}</dt><dd>{written.state}</dd></div></dl>
-            <CallLine call={call("write")} t={t} />
+            <Writing turn={turn} t={t} />
           </li>
         )}
       </ol>

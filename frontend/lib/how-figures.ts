@@ -21,6 +21,9 @@ export type HowFigures = {
     sentences: { removed: number; written: number };
     /** The second check of a structured answer (a model reads each sentence beside its quotes), when the run had it. */
     second_check: { read: number; removed: number; answers_not_read: number; answers_left_empty: number; usd: number | null; median_s: number | null; p95_s: number | null } | null;
+    // two writers in order, when the run had them: the first one's model, how many rows each wrote, and the
+    // mean cost and the seconds of the first one's writing call
+    first_writer: { model: string; wrote: number; second_wrote: number; of: number; usd: number; median_s: number; p95_s: number } | null;
     /** The judge's mark of each shown sentence: stated by the sources it cites, in part, or not. */
     shown_sentences: { yes: number; partly: number; no: number } & Of | null;
     citations: { not_hold: number } & Of;

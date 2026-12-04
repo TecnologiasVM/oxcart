@@ -302,7 +302,7 @@ export async function mock(page: Page, options: Mock = {}) {
 }
 
 /** Conversations already kept in this browser, in the stored shape. */
-export type SeedTurn = { question: string; written?: object; evidence?: object; rewritten?: boolean; stored?: boolean };
+export type SeedTurn = { question: string; written?: object; evidence?: object; rewritten?: boolean; stored?: boolean; calls?: object[] };
 export type SeedConversation = { id: string; at?: string; turns: SeedTurn[] };
 export const EARLIER = "2026-11-20T10:00:00.000Z";
 export async function seedMany(page: Page, conversations: SeedConversation[], current: string) {
@@ -312,7 +312,7 @@ export async function seedMany(page: Page, conversations: SeedConversation[], cu
       question: turn.question,
       at: c.at ?? EARLIER,
       answer: turn.evidence ?? { ...ANSWER, question: turn.question },
-      ...(turn.written ? { written: turn.written, calls: CALLS } : {}),
+      ...(turn.written ? { written: turn.written, calls: turn.calls ?? CALLS } : {}),
       ...(turn.rewritten ? { rewritten: true } : {}),
       ...(turn.stored ? { stored: true, storedDate: "2026-11-19" } : {}),
     }));

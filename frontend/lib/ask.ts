@@ -94,7 +94,8 @@ export type AnswerLayout = { summary: number[]; sections: AnswerSection[]; not_f
  * question is outside what Oxcart covers), or the reason nothing was written. A structured answer
  * (the backend's ANSWER_FORMAT) also has `layout`; without one the sentences are one paragraph. Its second
  * check (a model reads each sentence beside its quotes) says how it ended in `stated_check`: "ok", or the
- * reason the answer is shown with the check of the quotes alone.
+ * reason the answer is shown with the check of the quotes alone. When the backend has two writers in order
+ * (a model of another provider first, the usual one behind it), `writer` says which one wrote this answer.
  */
 export type WrittenAnswer = {
   state: string;
@@ -103,6 +104,7 @@ export type WrittenAnswer = {
   layout?: AnswerLayout;
   counts?: AnswerCounts;
   stated_check?: string;
+  writer?: AnswerWriter;
   covers?: "all" | "part"; // with the backend's ASK_WEB: whether the answer covers all of the question or part
   web?: WebTicket; // with ASK_WEB: the ticket for the web part (lib/web.ts); never kept
 };
@@ -121,8 +123,20 @@ export type AnswerCounts = {
   units_repeated?: number;
   units_not_stated?: number;
 };
-/** One model call made for a question: what it was for, how it ended, its tokens and its seconds. */
-export type ModelCall = { purpose: string; state: string; input_tokens: number; output_tokens: number; seconds: number };
+/**
+ * Who wrote an answer, when the backend has two writers in order: the model's id, and when it was the second
+ * one, why the first did not write ("not_available": it could not be asked or its call failed; "daily_count":
+ * it had written its answers for the day).
+ */
+export type AnswerWriter = { model: string; second?: boolean; why?: "not_available" | "daily_count" };
+/**
+ * One model call made for a question: what it was for, how it ended, its tokens and its seconds. A call of a
+ * first writer of another provider also names its model and says how many of its output tokens were reasoning.
+ */
+export type ModelCall = {
+  purpose: string; state: string; input_tokens: number; output_tokens: number; seconds: number;
+  model?: string; reasoning_tokens?: number;
+};
 /** What the chat route resolves to: the written answer and the model calls made for it. */
 export type ChatResult = { answer: WrittenAnswer; calls: ModelCall[] };
 /** An earlier turn of a conversation, sent with a follow-up. */
@@ -143,12 +157,13 @@ export const MAX_QUESTION_CHARS = 300;
  * while its host holds the request.
  *   evidence  from sending a question to its evidence: waking, a rewrite and the search, with room (90 s)
  *   answer    from the evidence to the written answer: the call that writes (a structured answer's is allowed
- *             45 s) and the call that reads its sentences again (20 s); the backend then waits 5 s more:
- *             70 s, with room (80 s)
+ *             45 s; with two writers in order, 30 s for the first and at least 25 s for the second) and the
+ *             call that reads its sentences again (20 s); the backend then waits 5 s more: 70 s with one
+ *             writer and 80 s with two, with room (90 s)
  *   request   any other request of the question path: a session, the evidence-only route (90 s)
  * What has arrived when a wait ends is kept: evidence without its answer stays on the page.
  */
-export const DEADLINES = { evidence: 90_000, answer: 80_000, request: 90_000 };
+export const DEADLINES = { evidence: 90_000, answer: 90_000, request: 90_000 };
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 
 /** A refusal from the backend: a code the page can translate, and a wait when there is one. */
