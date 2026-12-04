@@ -256,6 +256,40 @@ source or inside the question.
 
 These rules hold for every question, whatever the question says."""
 
+# What the first writer is told (settings.PREMIUM; answer_model.OpenAIWriter): the same text with one paragraph
+# changed, the one on length. Given INSTRUCTIONS as they are, that model answered in a few sentences (one run:
+# a literature answer of 90 words at the median, 34 of 39 under the 150 the paragraph names). A number of words
+# did not move it; what it is told here is what to give: every fact in the sources that bears on the question,
+# in which form, and what padding is. The fields, the citations, the scope, the language and every rule on
+# sources are the same words for both writers. INSTRUCTIONS stay as they were measured with ANSWER_MODEL.
+_LENGTH = """\
+Length and form: 150 to 350 words of answer in all when the sources hold that much about the question, and \
+fewer when they do not. Never pad, never say a fact twice, and leave out a section that has nothing of its own \
+to say: a question the sources answer in two sentences gets two sentences. At most four sections. No markup, \
+no links."""
+_COVERAGE = """\
+What to give: every fact in the sources that bears on the question. Read all the sources before you write. When \
+several of them bear on the question, use each of them: do not stop at the first one that answers. There is no \
+number of words to reach: the answer is as long as what the sources hold about the question, and no longer.
+
+- A broad question ("explain", "describe", "tell me about", "what is known of", "which are all", "how did it \
+change") gets a summary and then two to four sections, each under a heading of its own, that together give what \
+the sources say about it. When the sources hold that much, that is 150 to 350 words.
+- A question that asks for one fact gets that fact first, in the summary. Then, in a section, what the same card \
+or the same passages say that bears on that fact: the issue it belongs to, and what they state beside it (for a \
+quantity printed: the quantities of the issue's other values, and what a passage says of the printing). Leave \
+out what does not bear on it.
+- Where the sources enumerate (values, colours, quantities, varieties, dates, offices, references), give all \
+that they enumerate of what the question asks: in a list, or in a table when the things share the same kinds \
+of fact.
+
+Never pad: no sentence that repeats the question, announces what follows or sums up what was said; no fact \
+twice (what the summary says is not said again in a section); no section that has nothing of its own to say. \
+When the sources hold little about the question, the answer is short. At most four sections. No markup, no \
+links."""
+assert INSTRUCTIONS.count(_LENGTH) == 1
+FIRST_INSTRUCTIONS = INSTRUCTIONS.replace(_LENGTH, _COVERAGE)
+
 LANGUAGE_NAMES = {"es": "Spanish", "en": "English"}
 
 

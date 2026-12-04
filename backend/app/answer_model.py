@@ -18,7 +18,8 @@ and one more with ASK_WEB on:
 **The writer is behind an interface.** ``answer_format.Writer`` is what the graph asks of whatever writes a
 structured answer: a question and the sources in, the reply as data and its token counts out. Two classes have
 it: ``ClaudeModel`` and ``OpenAIWriter``. What the writer is told, the reply's shape and the check of its quotes
-are in ``answer_format`` and name no provider, so both are given the same instructions and the same text.
+are in ``answer_format`` and name no provider: both are given the same sources and the same rules. One
+paragraph of the instructions, on how much to write, has a text of its own for the first writer.
 
 **Two writers, in order** (``WritersInOrder``; settings.PREMIUM). Only the call that writes a structured answer
 can go to the other provider: ``rewrite``, ``verify`` and ``web`` are always Claude's. When a first writer is
@@ -492,11 +493,14 @@ class OpenAIWriter:
     read 2026-12-04):
 
         model               settings.PREMIUM_MODEL. No model's id is written in this code.
-        instructions        answer_format.INSTRUCTIONS, the same text Claude is given.
+        instructions        answer_format.FIRST_INSTRUCTIONS: the text Claude is given, with its paragraph on
+                            length changed for one on what to give (answer_format says why).
         input               answer_format.message(...): the sources between marks, the language, the question.
         text.format         {"type": "json_schema", "strict": true, "schema": answer_format.ANSWER_SCHEMA}: the
                             reply is held to the same shape. Strict mode asks what the schema already is: every
                             object closed, every field required, no union at the root.
+        text.verbosity      settings.PREMIUM_VERBOSITY ("low", "medium", "high"): the API's setting for how
+                            much the model writes. Not sent when the setting is empty.
         reasoning.effort    settings.PREMIUM_EFFORT.
         max_output_tokens   the reply's room and the reasoning's: reasoning tokens count inside this limit.
         store               false: OpenAI keeps the response for later retrieval unless told not to.
@@ -550,10 +554,11 @@ class OpenAIWriter:
     def request_body(self, question: str, lang: str, sources: list) -> dict:
         return {
             "model": settings.PREMIUM_MODEL,
-            "instructions": answer_format.INSTRUCTIONS,
+            "instructions": answer_format.FIRST_INSTRUCTIONS,
             "input": answer_format.message(question, lang, sources),
             "text": {"format": {"type": "json_schema", "name": self.FORMAT_NAME, "strict": True,
-                                "schema": answer_format.ANSWER_SCHEMA}},
+                                "schema": answer_format.ANSWER_SCHEMA},
+                     **({"verbosity": settings.PREMIUM_VERBOSITY} if settings.PREMIUM_VERBOSITY else {})},
             "reasoning": {"effort": settings.PREMIUM_EFFORT},
             "max_output_tokens": settings.ANSWER_MAX_TOKENS + settings.PREMIUM_REASONING_ROOM_TOKENS,
             "store": False,

@@ -157,13 +157,13 @@ export const MAX_QUESTION_CHARS = 300;
  * while its host holds the request.
  *   evidence  from sending a question to its evidence: waking, a rewrite and the search, with room (90 s)
  *   answer    from the evidence to the written answer: the call that writes (a structured answer's is allowed
- *             45 s; with two writers in order, 30 s for the first and at least 25 s for the second) and the
+ *             45 s; with two writers in order, 60 s for the first and at least 25 s for the second) and the
  *             call that reads its sentences again (20 s); the backend then waits 5 s more: 70 s with one
- *             writer and 80 s with two, with room (90 s)
+ *             writer and 110 s with two, with room (120 s)
  *   request   any other request of the question path: a session, the evidence-only route (90 s)
  * What has arrived when a wait ends is kept: evidence without its answer stays on the page.
  */
-export const DEADLINES = { evidence: 90_000, answer: 90_000, request: 90_000 };
+export const DEADLINES = { evidence: 90_000, answer: 120_000, request: 90_000 };
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 
 /** A refusal from the backend: a code the page can translate, and a wait when there is one. */
