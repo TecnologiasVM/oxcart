@@ -61,6 +61,61 @@ export const WRITTEN = {
 };
 export const CALLS = [{ purpose: "write", state: "ok", input_tokens: 4321, output_tokens: 123, seconds: 1.25 }];
 
+/*
+ * A structured answer for ANSWER, as the backend's check sends it (ANSWER_FORMAT): every shown unit is one of
+ * `sentences`, and `layout` arranges them by index. A summary, a section with a paragraph, a list and a note,
+ * a section with a table of two rows, and one thing the sources do not say. Its sources have their ids.
+ */
+export const STRUCTURED = {
+  state: "ok",
+  format: "structured",
+  sentences: [
+    { text: "The test issue was placed on sale on 20 September 1889.", cites: [1] },
+    { text: "A test document says the same.", cites: [2] },
+    { text: "The issue has two made-up stamps.", cites: [1] },
+    { text: "The first made-up stamp is blue.", cites: [1] },
+    { text: "The second made-up stamp is red.", cites: [1, 2] },
+    { text: "The two made-up sources give different days.", cites: [2] },
+    { text: "Stamp: T1; Value: 5 c; Colour: blue; Quantity: 1000", cites: [1] },
+    { text: "Stamp: T2; Value: 10 c; Colour: red; Quantity: 500", cites: [1] },
+  ],
+  layout: {
+    summary: [0, 1],
+    sections: [
+      {
+        heading: "A made-up heading",
+        blocks: [
+          { type: "paragraph", sentences: [2] },
+          { type: "list", items: [3, 4] },
+          { type: "callout", kind: "contradiction", sentences: [5] },
+        ],
+      },
+      {
+        heading: "The made-up stamps",
+        blocks: [
+          {
+            type: "table",
+            columns: ["Stamp", "Value", "Colour", "Quantity"],
+            rows: [
+              { cells: ["T1", "5 c", "blue", "1000"], sentence: 6 },
+              { cells: ["T2", "10 c", "red", "500"], sentence: 7 },
+            ],
+          },
+        ],
+      },
+    ],
+    not_found: ["Who designed the made-up stamps"],
+  },
+  sources: [
+    { n: 1, id: "C1", kind: "issue", index: 0, title: "Catalogue card: A test issue", quotes: ["placed on sale: 1889-09-20"] },
+    { n: 2, id: "L1", kind: "passage", index: 0, title: "A TEST DOCUMENT, page 12", quotes: ["A passage that answers the question."] },
+  ],
+  counts: {
+    sentences: 10, sentences_without_citation: 1, citations: 11, citations_that_do_not_hold: 1,
+    units_in_another_language: 1, units_repeated: 0,
+  },
+};
+
 /* Long sentences with several marks each, so lines wrap on a phone and on a wide screen. */
 export const LONG = {
   state: "ok",

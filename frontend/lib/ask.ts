@@ -23,6 +23,7 @@ export type Passage = {
   chunk_type?: string | null;
   text: string;
   clipped: boolean;
+  read_chars?: number; // set when the model that writes was given more of the passage than `text` shows: how many characters
   score: number | null;
   lang?: "es" | "en" | null; // the passage's own language, told by its words; only when both languages were searched
   found?: string[]; // which of the two searches returned it: "question", "translation" or both
@@ -70,27 +71,55 @@ export type AskAnswer = {
 
 /** One sentence of a written answer, with the numbers of the sources it cites. */
 export type AnswerSentence = { text: string; cites: number[] };
-/** A card or passage of the evidence that the answer cites, and the text it was cited for. */
-export type AnswerSource = { n: number; kind: "issue" | "passage"; index: number; title: string; quotes: string[] };
+/**
+ * A card or passage of the evidence that the answer cites, and the text it was cited for. A structured
+ * answer's source also has its id: "C1" the first card, "L3" the third passage, as the evidence lists them.
+ */
+export type AnswerSource = { n: number; id?: string; kind: "issue" | "passage"; index: number; title: string; quotes: string[] };
+/**
+ * How a structured answer arranges its sentences: every number is an index into the answer's `sentences`.
+ * A table row is one of them too (its text there is "column: cell; column: cell"); the row's cells are here.
+ */
+export type CalloutKind = "contradiction" | "caution" | "open_question";
+export type AnswerBlock =
+  | { type: "paragraph"; sentences: number[] }
+  | { type: "list"; items: number[] }
+  | { type: "table"; columns: string[]; rows: { cells: string[]; sentence: number }[] }
+  | { type: "callout"; kind: CalloutKind; sentences: number[] };
+export type AnswerSection = { heading: string; blocks: AnswerBlock[] };
+export type AnswerLayout = { summary: number[]; sections: AnswerSection[]; not_found: string[] };
 /**
  * The written answer. `state` is "ok" (with sentences and sources), "not_covered" (the
  * evidence does not answer the question), "out_of_scope" (with the backend's ASK_WEB: the
- * question is outside what Oxcart covers), or the reason nothing was written.
+ * question is outside what Oxcart covers), or the reason nothing was written. A structured answer
+ * (the backend's ANSWER_FORMAT) also has `layout`; without one the sentences are one paragraph. Its second
+ * check (a model reads each sentence beside its quotes) says how it ended in `stated_check`: "ok", or the
+ * reason the answer is shown with the check of the quotes alone.
  */
 export type WrittenAnswer = {
   state: string;
   sentences?: AnswerSentence[];
   sources?: AnswerSource[];
+  layout?: AnswerLayout;
   counts?: AnswerCounts;
+  stated_check?: string;
   covers?: "all" | "part"; // with the backend's ASK_WEB: whether the answer covers all of the question or part
   web?: WebTicket; // with ASK_WEB: the ticket for the web part (lib/web.ts); never kept
 };
-/** What the check of the citations found: sentences written and removed, citations given and not holding. */
+/**
+ * What the check of the citations found: sentences written and removed, citations given and not holding.
+ * A structured answer's check also says how many it removed for being in another language than the
+ * question's and for repeating an earlier one (list items and table rows count as sentences), and its
+ * second check how many it removed because their quotes did not state them in full.
+ */
 export type AnswerCounts = {
   sentences: number;
   sentences_without_citation: number;
   citations: number;
   citations_that_do_not_hold: number;
+  units_in_another_language?: number;
+  units_repeated?: number;
+  units_not_stated?: number;
 };
 /** One model call made for a question: what it was for, how it ended, its tokens and its seconds. */
 export type ModelCall = { purpose: string; state: string; input_tokens: number; output_tokens: number; seconds: number };
@@ -113,11 +142,13 @@ export const MAX_QUESTION_CHARS = 300;
  * model call at 12 s (ANSWER_TIMEOUT_SECONDS, no retry), and a service asleep takes about half a minute to wake
  * while its host holds the request.
  *   evidence  from sending a question to its evidence: waking, a rewrite and the search, with room (90 s)
- *   answer    from the evidence to the written answer: one model call, with room (45 s)
+ *   answer    from the evidence to the written answer: the call that writes (a structured answer's is allowed
+ *             45 s) and the call that reads its sentences again (20 s); the backend then waits 5 s more:
+ *             70 s, with room (80 s)
  *   request   any other request of the question path: a session, the evidence-only route (90 s)
  * What has arrived when a wait ends is kept: evidence without its answer stays on the page.
  */
-export const DEADLINES = { evidence: 90_000, answer: 45_000, request: 90_000 };
+export const DEADLINES = { evidence: 90_000, answer: 80_000, request: 90_000 };
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 
 /** A refusal from the backend: a code the page can translate, and a wait when there is one. */
@@ -191,6 +222,61 @@ function clean(answer: AskAnswer): AskAnswer {
   const both = keepSearches(searches);
   return { ...rest, issues: stripVectors(answer.issues ?? []), passages, ...(both ? { searches: both } : {}) };
 }
+
+const CALLOUTS: CalloutKind[] = ["contradiction", "caution", "open_question"];
+const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+const isTexts = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+
+/**
+ * A structured answer's layout, kept only when the page can draw all of it: every index names one of the
+ * answer's `count` sentences, every block is one of the four kinds, every row has one cell per column.
+ * Anything else gives null, and the answer is then drawn as its sentences in one paragraph: no text is lost.
+ */
+export function keepLayout(value: unknown, count: number): AnswerLayout | null {
+  const index = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < count;
+  const indexes = (v: unknown): v is number[] => Array.isArray(v) && v.every(index);
+  if (!isRecord(value) || !indexes(value.summary) || !Array.isArray(value.sections) || !isTexts(value.not_found)) return null;
+  const sections: AnswerSection[] = [];
+  for (const section of value.sections) {
+    if (!isRecord(section) || typeof section.heading !== "string" || !Array.isArray(section.blocks)) return null;
+    const blocks: AnswerBlock[] = [];
+    for (const block of section.blocks) {
+      if (!isRecord(block)) return null;
+      if (block.type === "paragraph" && indexes(block.sentences)) blocks.push({ type: "paragraph", sentences: block.sentences });
+      else if (block.type === "list" && indexes(block.items)) blocks.push({ type: "list", items: block.items });
+      else if (block.type === "callout" && CALLOUTS.includes(block.kind as CalloutKind) && indexes(block.sentences)) blocks.push({ type: "callout", kind: block.kind as CalloutKind, sentences: block.sentences });
+      else if (block.type === "table" && isTexts(block.columns) && Array.isArray(block.rows)) {
+        const columns = block.columns;
+        const rows = block.rows.filter(isRecord).map((row) => ({ cells: row.cells, sentence: row.sentence }));
+        if (rows.length !== block.rows.length || !rows.every((row) => isTexts(row.cells) && row.cells.length === columns.length && index(row.sentence))) return null;
+        blocks.push({ type: "table", columns, rows: rows as { cells: string[]; sentence: number }[] });
+      } else return null;
+    }
+    sections.push({ heading: section.heading, blocks });
+  }
+  return { summary: value.summary, sections, not_found: value.not_found };
+}
+
+/** A written answer as the page keeps it: a layout it cannot draw is left out, and a source's id that is not one. */
+export function tidyWritten(written: WrittenAnswer): WrittenAnswer {
+  const { layout, ...rest } = written;
+  const kept = layout === undefined ? null : keepLayout(layout, Array.isArray(written.sentences) ? written.sentences.length : 0);
+  const sources = Array.isArray(written.sources)
+    ? written.sources.map((source) => {
+        const { id, ...other } = source;
+        return typeof id === "string" && /^[CLW]\d{1,2}$/.test(id) ? { ...other, id } : other;
+      })
+    : written.sources;
+  return { ...rest, ...(sources !== undefined ? { sources } : {}), ...(kept ? { layout: kept } : {}) };
+}
+
+/** What a source's mark says: its id in a structured answer ("L3"), its number otherwise. */
+export const markOf = (source: Pick<AnswerSource, "n" | "id">): string => source.id ?? String(source.n);
+/** The same, from a source's number. */
+export const markLabel = (sources: AnswerSource[] | undefined, n: number): string => {
+  const source = (sources ?? []).find((s) => s.n === n);
+  return source ? markOf(source) : String(n);
+};
 
 /** The two searched texts, kept only when they are what the backend sends: two entries, each a text and a language. */
 function keepSearches(value: unknown): Search[] | null {
@@ -296,7 +382,7 @@ export async function chat(
       timer = setTimeout(() => controller.abort(), DEADLINES.answer);
       onEvidence(clean(data.evidence), Boolean(data.rewritten));
     } else if (data.type === "answer" && data.answer) {
-      written = data.answer;
+      written = tidyWritten(data.answer);
       calls = Array.isArray(data.calls) ? data.calls : [];
     }
   };

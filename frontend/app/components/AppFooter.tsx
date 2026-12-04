@@ -13,7 +13,7 @@ export function AppFooter() {
       <div className="container">
         <div className="site-foot__bar">
           <span className="mono muted" lang="en">
-            Oxcart · open-source research demo · short answers written from the evidence it shows
+            Oxcart · open-source research demo · answers written from the evidence it shows
           </span>
           <span className="site-foot__links" lang="en">
             <a className="mono muted" href={HOW_URL}>

@@ -1,6 +1,7 @@
 """The written answer, as a graph (LangGraph).
 
-    START ──> contextualize ──> retrieve ──> write ──> check ──> END
+    START ──> contextualize ──> retrieve ──> write ──> check ──> verify ──> END
+                                    │                     └──(nothing to read again)──> END
                                     └──(no store answered)──> END
 
     contextualize   query rewriting, for every question: a follow-up ("and its perforation?")      one model call
@@ -10,8 +11,19 @@
     retrieve        the question path: embedding, catalogue lookup, and the literature searched    no model
                     once per language: the question's own passages kept, a few of the other
                     language added, the list ordered by reciprocal rank fusion.
-    write           a short answer from the shown evidence, with citations.                        one model call
+    write           the answer from the shown evidence, with citations.                            one model call
     check           keeps what is cited, drops what is not, names why there is no answer.          no model
+    verify          a structured answer only: reads each kept sentence beside its quotes and        one model call
+                    drops one that its quotes do not state, or that is about another thing.
+
+**Two formats of answer** (settings.ANSWER_FORMAT). "structured": the writer replies with one JSON object
+(a summary, sections with paragraphs, lists, tables and callouts, what was not found) in which every
+sentence, item and row quotes the words of the source it rests on; ``check`` hands it to
+``answer_format.check``, which looks for every quote in its source and whose note says what is kept; then
+``verify`` asks the model, once for the answer, whether each kept unit is stated by its quotes (the same
+note; settings.ANSWER_VERIFY). When that call cannot be made, fails or is late, the answer of ``check`` is
+shown and says that it was not read again (``stated_check``). "flat":
+plain sentences cited with the API's own citations, the answer served until v1.1; the rule for it is below.
 
 When the first step cannot run (no key, the day's allowance spent) or its call fails or is late, the
 question is searched as it was typed, in its own language only, as before that step ran for every question.
@@ -29,9 +41,9 @@ nothing between two requests: no visitor's text stays in this process's memory, 
 nothing is lost when the service sleeps.
 
 **What is not here.** No step grades the evidence and none retrieves a second time; there
-is no scope router. The model has no tools.
+is no scope router. The model has no tools. A sentence that ``verify`` drops is not written again.
 
-**The rule for text without a citation.** The answer is cut into sentences. A sentence is
+**The rule for text without a citation (the flat format).** The answer is cut into sentences. A sentence is
 shown only if a citation that holds is attached to it. A citation holds when it names a
 shown card or passage and the text it cites is in that card or passage. It is attached to
 the sentence its piece of the answer lies in. One case apart: a piece that is nothing but
@@ -57,7 +69,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from typing_extensions import TypedDict
 
-from app import settings
+from app import answer_format, settings
 from app.answer_model import NOT_COVERED, OUT_OF_SCOPE, PART_ONLY, UNCHANGED, Reply
 from app.graph_link import Unavailable
 
@@ -74,9 +86,11 @@ class ChatState(TypedDict, total=False):
     rewritten: bool
     also: dict                  # the searched question in the other language: {"question": .., "lang": "es" | "en"}
     evidence: dict              # what POST /api/ask returns for search_question
+    read: list                  # what the model is given of each shown passage, in their order: in no response
     error: str                  # set when no store answered
     draft: dict                 # the model's reply, before the check
     answer: dict                # what the page gets
+    quoted: list                # a structured answer's quotes, a list for each shown unit: in no response
     calls: Annotated[list, operator.add]     # one entry per model call: what for, its state, tokens, seconds
 
 
@@ -93,23 +107,37 @@ class Asked(TypedDict, total=False):
     also: dict
 
 
-class Found(TypedDict):
+class Found(TypedDict, total=False):
     """All that ``write`` is given: no earlier turn, and not the follow-up as it was typed."""
     search_question: str
     evidence: dict
+    read: list
 
 
-class Written(TypedDict):
+class Written(TypedDict, total=False):
     """All that ``check`` is given."""
     evidence: dict
+    read: list
     draft: dict
+
+
+class Checked(TypedDict, total=False):
+    """All that ``verify`` is given: the answer of ``check``, its quotes, and the sources they are from."""
+    search_question: str
+    evidence: dict
+    read: list
+    answer: dict
+    quoted: list
 
 
 @dataclass
 class Deps:
     """What a run needs from the process. Tests pass fakes."""
-    retrieve: Callable[..., dict]       # (question, also) -> ask_service.answer for this process's stores
-    model: Any                          # answer_model.ClaudeModel, or a fake with the same three members
+    # (question, also) -> ask_service.gather for this process's stores: the evidence, and beside it what the
+    # model is given of each passage. A function that returns the evidence alone (ask_service.answer) is taken too:
+    # the model is then given what is shown.
+    retrieve: Callable[..., Any]
+    model: Any                          # answer_model.ClaudeModel, or a fake with the same members
     take: Callable[[], bool]            # one model call from the day's allowance; False when it is spent
     # Set by the route when nobody waits for the answer any more (it gave up, refused, or the visitor left):
     # no step then takes a call from the allowance or calls the model.
@@ -117,6 +145,8 @@ class Deps:
     # Set by the route once the evidence line is sent and the visitor is still there. ``write`` waits for it (or
     # for ``gone``) before it takes a call. None: no route stands in front, nothing is waited for.
     evidence_sent: Optional[threading.Event] = None
+    # Who writes a structured answer (answer_format.Writer). None: ``model`` does, as it does everything else.
+    writer: Any = None
 
 
 def _somebody_waits(deps: Deps) -> bool:
@@ -150,6 +180,7 @@ stamp stamps issue issued issues printed printer overprint overprints first many
 # The words of a card's lines, by language. Titles, names and values stay as the catalogue writes them.
 _CARD_WORDS = {
     "en": {"issue": "Issue", "on": "on", "in": "in", "of": "of", "printed": "printed by", "perforation": "perforation",
+           "section": "catalogue section", "status": "catalogue status",
            "authorized": "authorized by", "stamp": "stamp", "value": "value", "colour": "colour", "quantity": "quantity",
            "scott": "Scott catalogue number", "variety": "variety",
            "dates": {"placed_on_sale": "placed on sale", "probable_first_circulation": "probable first circulation",
@@ -157,6 +188,7 @@ _CARD_WORDS = {
            "months": ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                       "November", "December")},
     "es": {"issue": "Emisión", "on": "el", "in": "en", "of": "del", "printed": "impresa por", "perforation": "perforación",
+           "section": "sección del catálogo", "status": "estado en el catálogo",
            "authorized": "autorizada por", "stamp": "sello", "value": "valor", "colour": "color", "quantity": "cantidad",
            "scott": "número del catálogo Scott", "variety": "variedad",
            "dates": {"placed_on_sale": "puesta a la venta", "probable_first_circulation": "primera circulación probable",
@@ -223,16 +255,39 @@ def _act_named(act: dict, lang: str) -> list:
     return [part for part in (kind, ident) if part]
 
 
+_A_NUMBER = re.compile(r"A\d", re.IGNORECASE)
+SURFACE_MAIL = "Surface Mail"
+
+
+def section_of(card: dict) -> str:
+    """The catalogue's section of an issue, as the catalogue's data has it ("Airmail", "Postage Due"), when it
+    can be said. It is left unsaid where the data disagrees with itself: the graph files 132 issues under
+    "Surface Mail" whose every stamp is numbered A and a number (the numbering of nearly every issue it files
+    under "Airmail"). Which of the two is right is not this code's to decide, so such a card says neither."""
+    section = " ".join(str(card.get("section") or "").split())
+    numbers = [str(stamp.get("catalog_no") or "") for stamp in card.get("stamps") or []]
+    if section == SURFACE_MAIL and numbers and all(_A_NUMBER.match(number) for number in numbers):
+        return ""
+    return section
+
+
 def card_lines(issue: dict, lang: str = "en") -> list:
     """A catalogue card as fact lines, one fact per line, in the language of the question.
 
     The model cites a line and at times sets it inside its own sentence. So a line is a phrase
     that can stand there ("placed on sale on 1 May 1940", "puesta a la venta el 1 de mayo de 1940"),
     not a label, a colon and a value; a date is in words, not in the form 1940-05-01; and the words
-    are in the language the answer will be in."""
+    are in the language the answer will be in.
+
+    A card carries its own meaning: the catalogue's section of the issue (``section_of``) and, for each stamp,
+    its perforation and its status, as the catalogue's data names them ("regular", "postal tax", "souvenir
+    sheet"). No legend of the number prefixes is given: the data holds none, and the prefixes do not follow
+    its sections (the note of ``section_of``), so one written here would be an invented one."""
     words = _CARD_WORDS[lang]
     card = issue.get("card") or {}
     lines = [f"{words['issue']}: {issue.get('title') or issue.get('issue_id')} ({issue.get('issue_id')})"]
+    if section_of(card):
+        lines.append(f"{words['section']}: {section_of(card)}")
     for key, value in (card.get("dates") or {}).items():
         if value:
             word, date = date_in_words(value, lang)
@@ -251,7 +306,9 @@ def card_lines(issue: dict, lang: str = "en") -> list:
             lines.append(f"{words['authorized']} " + ", ".join(parts))
     for stamp in (card.get("stamps") or [])[:STAMPS_ON_A_CARD]:
         value = " ".join(str(stamp[k]) for k in ("value", "unit") if stamp.get(k) not in (None, ""))
-        facts = [(words["value"], value), (words["colour"], stamp.get("color")), (words["quantity"], stamp.get("quantity"))]
+        status = str(stamp.get("status") or "").replace("_", " ").strip()
+        facts = [(words["value"], value), (words["colour"], stamp.get("color")), (words["quantity"], stamp.get("quantity")),
+                 (words["perforation"], stamp.get("perforation")), (words["status"], status)]
         told = "; ".join(f"{name} {fact}" for name, fact in facts if fact not in (None, ""))
         number = f"{words['stamp']} {stamp.get('catalog_no')}"
         lines.append(f"{number}: {told}" if told else number)
@@ -265,10 +322,11 @@ def card_lines(issue: dict, lang: str = "en") -> list:
     return lines
 
 
-def sources_of(evidence: dict) -> list:
+def sources_of(evidence: dict, read: Optional[list] = None) -> list:
     """The shown cards and passages, in the order the model is given them. A passage with
     no text (a figure only) is not a source. A card's lines are in the language of the question the
-    evidence was found for, the same in ``write`` and in ``check``."""
+    evidence was found for, the same in ``write`` and in ``check``. ``read`` is what the model is given of each
+    passage when that is more than a response shows (ask_service.gather); without it, what is shown."""
     sources = []
     lang = question_language(evidence.get("question") or "")
     for index, issue in enumerate(evidence.get("issues") or []):
@@ -280,7 +338,8 @@ def sources_of(evidence: dict) -> list:
                         **({"document_title": f"Card of the Mena catalogue: {name}"} if settings.ASK_WEB else {})})
     for index, passage in enumerate(evidence.get("passages") or []):
         if (passage.get("text") or "").strip():
-            sources.append({"kind": "passage", "index": index, "text": passage["text"],
+            given = read[index] if read and index < len(read) and (read[index] or "").strip() else passage["text"]
+            sources.append({"kind": "passage", "index": index, "text": given,
                             "title": f"{passage.get('doc_id')}, page {passage.get('page')}"})
     return sources
 
@@ -424,14 +483,16 @@ def _second_text(also: Any, searched: str) -> Optional[dict]:
 def retrieve(state: Asked, runtime: Runtime[Deps]) -> dict:
     question = state.get("search_question") or state["question"]
     try:
-        return {"search_question": question, "evidence": runtime.context.retrieve(question, state.get("also"))}
+        found = runtime.context.retrieve(question, state.get("also"))
+        evidence, read = found if isinstance(found, tuple) else (found, [])
+        return {"search_question": question, "evidence": evidence, "read": read}
     except Unavailable:
         return {"search_question": question, "error": "stores_unavailable"}
 
 
 def write(state: Found, runtime: Runtime[Deps]) -> dict:
     deps = runtime.context
-    sources = sources_of(state["evidence"])
+    sources = sources_of(state["evidence"], state.get("read"))
     if not sources:
         return {"draft": {"state": "no_evidence"}}
     if not deps.model.configured:
@@ -440,7 +501,13 @@ def write(state: Found, runtime: Runtime[Deps]) -> dict:
         return {"draft": {"state": "nobody_waiting"}}
     if not deps.take():
         return {"draft": {"state": "daily_cap"}}
-    reply = deps.model.write(state["search_question"], sources)
+    question = state["search_question"]
+    if settings.STRUCTURED:
+        lang = question_language(state["evidence"].get("question") or question)      # the language of the cards' lines
+        reply = (deps.writer or deps.model).write_structured(question, lang, sources)
+        return {"draft": {"state": reply.state, "data": reply.data, "question": question, "lang": lang},
+                "calls": [_call("write", reply)]}
+    reply = deps.model.write(question, sources)
     return {"draft": {"state": reply.state, "blocks": reply.blocks}, "calls": [_call("write", reply)]}
 
 
@@ -448,7 +515,15 @@ def check(state: Written) -> dict:
     draft = state["draft"]
     if draft["state"] != "ok":
         return {"answer": {"state": draft["state"]}}
-    sources = sources_of(state["evidence"])
+    sources = sources_of(state["evidence"], state.get("read"))
+    if "data" in draft:                 # a structured answer: every quote is looked for in its source
+        quoted: list = []
+        answer = answer_format.check(draft["data"], sources, draft.get("question") or "", draft.get("lang") or "en", quoted)
+        if settings.ANSWER_KEEP_DRAFT:          # a developer's evaluation only (settings.py)
+            answer["draft"] = draft["data"]
+        if answer["state"] == "ok" and not settings.ANSWER_VERIFY:
+            answer["stated_check"] = "off"      # the second check is turned off: the answer says it was not read again
+        return {"answer": answer, "quoted": quoted}
     blocks = draft.get("blocks") or []
     whole = "".join(block["text"] for block in blocks)
     if not whole.strip():
@@ -472,6 +547,33 @@ def check(state: Written) -> dict:
         return {"answer": {"state": "uncited", "counts": counts}}
     return {"answer": {"state": "ok", "sentences": sentences, "sources": used, "counts": counts,
                        **({"covers": covers} if covers else {})}}
+
+
+def verify(state: Checked, runtime: Runtime[Deps]) -> dict:
+    """The second check of a structured answer: one model call for the answer (answer_format's note). Whatever
+    keeps it from giving a verdict for every unit, the answer of ``check`` is shown, with the reason in
+    ``stated_check``: nothing is removed on a reply that cannot be read."""
+    deps = runtime.context
+    answer = state["answer"]
+
+    def not_read(why: str, calls: Optional[list] = None) -> dict:
+        return {"answer": {**answer, "stated_check": why}, **({"calls": calls} if calls else {})}
+
+    if deps.gone.is_set():
+        return not_read("nobody_waiting")
+    if not deps.take():
+        return not_read("daily_cap")
+    quoted = state.get("quoted") or []
+    claimed = answer_format.claims(answer, quoted, sources_of(state["evidence"], state.get("read")))
+    reply = deps.model.verify(state.get("search_question") or "", claimed)
+    calls = [_call("verify", reply)]
+    if reply.state != "ok":
+        return not_read(reply.state, calls)
+    try:
+        return {"answer": answer_format.apply_verdicts(answer, quoted, reply.data, keep_removed=settings.ANSWER_KEEP_DRAFT),
+                "calls": calls}
+    except ValueError:
+        return not_read("unreadable", calls)
 
 
 def cited_sentences(blocks: list, sources: list, markers: tuple = ()) -> tuple[list, list, dict]:
@@ -542,17 +644,25 @@ def _after_retrieve(state: ChatState) -> Literal["write", "__end__"]:
     return END if state.get("error") else "write"
 
 
+def _after_check(state: ChatState) -> Literal["verify", "__end__"]:
+    """Only a structured answer that is shown is read again, and only with the setting on."""
+    answer = state.get("answer") or {}
+    return "verify" if settings.ANSWER_VERIFY and answer.get("format") == "structured" and answer.get("state") == "ok" else END
+
+
 def build():
     graph = StateGraph(ChatState, context_schema=Deps)
     graph.add_node("contextualize", contextualize)
     graph.add_node("retrieve", retrieve)
     graph.add_node("write", write)
     graph.add_node("check", check)
+    graph.add_node("verify", verify)
     graph.add_edge(START, "contextualize")              # every question, a conversation's first one too
     graph.add_edge("contextualize", "retrieve")
     graph.add_conditional_edges("retrieve", _after_retrieve)
     graph.add_edge("write", "check")
-    graph.add_edge("check", END)
+    graph.add_conditional_edges("check", _after_check)
+    graph.add_edge("verify", END)
     return graph.compile()          # no checkpointer: see the module's note
 
 

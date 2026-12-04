@@ -8,6 +8,7 @@
  *
  * The same content is also returned as a tree, for the list view (and for small screens).
  */
+import { markOf } from "./ask";
 import type { AskAnswer, Issue, WrittenAnswer } from "./ask";
 import { actLine, sourceTitle } from "./evidence-text";
 import type { Lang } from "./i18n";
@@ -36,6 +37,7 @@ export type GNode = {
   h: number;
   lines: string[];
   mark?: number;
+  label?: string; // what the mark says: the source's id in a structured answer ("L3"), its number otherwise
   mono?: string;
   name: string; // what a screen reader says for it
   // what Enter or a click on it does: a cited source opens at Sources, a card found and not
@@ -45,8 +47,8 @@ export type GNode = {
 export type GEdge = { key: string; d: string; cites: boolean; found: boolean };
 export type GLabel = { key: string; x: number; y: number; text: string; head: boolean };
 
-export type TreeIssue = { mark?: number; title: string; id: string; printers: string[]; acts: string[]; stamps: string[] };
-export type TreeSource = { kind: "issue"; issue: TreeIssue } | { kind: "doc"; mark: number; title: string };
+export type TreeIssue = { mark?: number; label?: string; title: string; id: string; printers: string[]; acts: string[]; stamps: string[] };
+export type TreeSource = { kind: "issue"; issue: TreeIssue } | { kind: "doc"; mark: number; label: string; title: string };
 export type Tree = { answer: boolean; cited: TreeSource[]; found: TreeIssue[]; foundLabel: string };
 
 export type AnswerGraph = {
@@ -74,6 +76,10 @@ export type Measure = (text: string) => number;
 export const ESTIMATE: Measure = (text) => text.length * 9.5;
 const INSET = 12; // a node's text starts this far inside its box, and keeps as much free on the right
 const MARK_W = 30; // the source's mark stands before the text of a cited node
+/** The width of a mark's box in the drawing: two characters fit the first width, a third takes more. */
+export const markBox = (label: string | undefined) => (label && label.length > 2 ? 32 : 24);
+/** How far a cited node's text stands in for its mark. */
+export const markRoom = (label: string | undefined) => MARK_W + markBox(label) - 24;
 
 /** Break text into lines no wider than `room`, at spaces; a word wider than a whole line is broken inside. */
 export function wrap(text: string, room: number, measure: Measure = ESTIMATE): string[] {
@@ -100,10 +106,11 @@ export function wrap(text: string, room: number, measure: Measure = ESTIMATE): s
 
 const cut = (text: string, chars: number) => (text.length > chars ? `${text.slice(0, Math.max(1, chars - 1))}…` : text);
 
-function treeIssue(issue: Issue, lang: Lang, mark?: number): TreeIssue {
+function treeIssue(issue: Issue, lang: Lang, mark?: number, label?: string): TreeIssue {
   const card = issue.card ?? {};
   return {
     mark,
+    label,
     title: issue.title || issue.issue_id,
     id: issue.issue_id,
     printers: (card.printers ?? []).filter(Boolean),
@@ -116,7 +123,7 @@ export function answerGraph(evidence: AskAnswer, written: WrittenAnswer | undefi
   const ok = written?.state === "ok" && (written.sources ?? []).length > 0;
   const g = ok ? WITH_ANSWER : FOUND_ONLY;
   // the room for text inside a node: its width less the inset on both sides, and the mark when it has one
-  const room = (w: number, mark?: number) => w - 2 * INSET - (mark !== undefined ? MARK_W : 0);
+  const room = (w: number, mark?: number, label?: string) => w - 2 * INSET - (mark !== undefined ? markRoom(label) : 0);
   const nodes: GNode[] = [];
   const edges: GEdge[] = [];
   const labels: GLabel[] = [];
@@ -133,14 +140,14 @@ export function answerGraph(evidence: AskAnswer, written: WrittenAnswer | undefi
   };
 
   /** An issue with its printers, acts and stamps. Returns its height and the middle of its node. */
-  const issueBlock = (issue: Issue, index: number, key: string, top: number, found: boolean, mark?: number) => {
-    const item = treeIssue(issue, words.lang, mark);
+  const issueBlock = (issue: Issue, index: number, key: string, top: number, found: boolean, mark?: number, label?: string) => {
+    const item = treeIssue(issue, words.lang, mark, label);
     const kids: { rel: string; lines?: string[]; chips?: string[]; names: string[] }[] = [];
     for (const p of item.printers) kids.push({ rel: words.gPrinter, lines: wrap(p, room(g.WC), measure), names: [`${item.title}, ${words.gPrinter}: ${p}`] });
     for (const a of item.acts) kids.push({ rel: words.gAct, lines: wrap(a, room(g.WC), measure), names: [`${item.title}, ${words.gAct}: ${a}`] });
     if (item.stamps.length) kids.push({ rel: words.gStamps, chips: item.stamps, names: item.stamps.map((s) => `${item.title}, ${words.gStamp} ${s}`) });
 
-    const titleLines = wrap(item.title, room(g.WS, mark), measure);
+    const titleLines = wrap(item.title, room(g.WS, mark, label), measure);
     const titleH = PAD * 2 + LH * titleLines.length + LH - 2;
     let ky = top;
     const kidMids: number[] = [];
@@ -168,10 +175,10 @@ export function answerGraph(evidence: AskAnswer, written: WrittenAnswer | undefi
     const blockH = kids.length ? Math.max(titleH, ky - top - 12) : titleH;
     const sy = kids.length ? top + (blockH - titleH) / 2 : top;
     const name = mark
-      ? `${words.source} ${mark}: ${item.title} (${item.id})`
+      ? `${words.source} ${label ?? mark}: ${item.title} (${item.id})`
       : `${found && ok ? words.gFound : words.gFoundOnly}: ${item.title} (${item.id})`;
     const target = mark !== undefined ? { tab: "sources" as const, n: mark } : { tab: "found" as const, index };
-    node({ key, kind: "issue", found, x: g.XS, y: sy, w: g.WS, lines: titleLines, mark, mono: cut(item.id, Math.floor((g.WS - 24) / MONO_CHAR)), name, target });
+    node({ key, kind: "issue", found, x: g.XS, y: sy, w: g.WS, lines: titleLines, mark, label, mono: cut(item.id, Math.floor((g.WS - 24) / MONO_CHAR)), name, target });
     const mid = sy + titleH / 2;
     kidMids.forEach((km, k) => edge(`${key}-e-${k}`, g.XS + g.WS, mid, g.XC - 6, km, false, found));
     return { h: blockH, mid, item };
@@ -187,16 +194,17 @@ export function answerGraph(evidence: AskAnswer, written: WrittenAnswer | undefi
       const issue = source.kind === "issue" ? evidence.issues[source.index] : undefined;
       if (issue) {
         citedIssues.add(source.index);
-        const block = issueBlock(issue, source.index, `src-${source.n}`, y, false, source.n);
+        const block = issueBlock(issue, source.index, `src-${source.n}`, y, false, source.n, markOf(source));
         mids.push(block.mid);
         tree.cited.push({ kind: "issue", issue: block.item });
         y += block.h + 22;
       } else {
         const title = sourceTitle(source, evidence, words);
-        const lines = wrap(title, room(g.WS, source.n), measure);
-        const h = node({ key: `src-${source.n}`, kind: "doc", found: false, x: g.XS, y, w: g.WS, lines, mark: source.n, name: `${words.source} ${source.n}: ${title}`, target: { tab: "sources", n: source.n } });
+        const label = markOf(source);
+        const lines = wrap(title, room(g.WS, source.n, label), measure);
+        const h = node({ key: `src-${source.n}`, kind: "doc", found: false, x: g.XS, y, w: g.WS, lines, mark: source.n, label, name: `${words.source} ${label}: ${title}`, target: { tab: "sources", n: source.n } });
         mids.push(y + h / 2);
-        tree.cited.push({ kind: "doc", mark: source.n, title });
+        tree.cited.push({ kind: "doc", mark: source.n, label, title });
         y += h + 22;
       }
     }

@@ -11,6 +11,7 @@
  * yet (a new conversation), and then the page opens on its first screen. The first version
  * (key `oxcart-chat-v1`: a bare list of turns, newest first) is read once and carried over.
  */
+import { tidyWritten } from "./ask";
 import type { AskAnswer, ModelCall, ThreadTurn, WrittenAnswer } from "./ask";
 import { keepWeb, withoutTicket } from "./web";
 import type { WebPart } from "./web";
@@ -65,7 +66,7 @@ function validWritten(w: unknown): WrittenAnswer | undefined {
   if (!isObject(w) || !isText(w.state)) return undefined;
   if (w.sentences !== undefined && !(Array.isArray(w.sentences) && w.sentences.every((x) => isObject(x) && isText(x.text) && Array.isArray(x.cites)))) return undefined;
   if (w.sources !== undefined && !(Array.isArray(w.sources) && w.sources.every((x) => isObject(x) && typeof x.n === "number" && isText(x.title)))) return undefined;
-  return withoutTicket(w as WrittenAnswer);
+  return withoutTicket(tidyWritten(w as WrittenAnswer));     // a layout the page cannot draw is not kept
 }
 
 /**

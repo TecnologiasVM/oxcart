@@ -1,6 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { inlineScriptHashes, policy } from "../scripts/headers.mjs";
-import { ANSWER, FIGURES_HOST, WRITTEN, ask, box, lines, mock, newest, panel, serveFigures } from "./helpers";
+import { ANSWER, FIGURES_HOST, STRUCTURED, WRITTEN, ask, box, lines, mock, newest, panel, serveFigures } from "./helpers";
 
 /*
  * The hosted site's content security policy, ENFORCED, on both pages of the build under test.
@@ -107,4 +107,17 @@ test("both pages work under the hosted policy, enforced: nothing is blocked alon
   // only the two added scripts were reported in the console
   expect(console_.filter((m) => !/inline/i.test(m))).toEqual([]);
   expect(console_).toHaveLength(2);
+});
+
+test("a structured answer is drawn under the hosted policy, enforced: nothing is blocked", async ({ page, baseURL }) => {
+  const base = new URL(baseURL!).origin;
+  await enforce(page, base);
+  await mock(page, { written: STRUCTURED });
+  await page.goto("/");
+  await ask(page, "A made-up question?");
+  await expect(newest(page).getByTestId("answer-table")).toBeVisible();
+  await expect(newest(page).getByTestId("answer-callout")).toBeVisible();
+  await newest(page).getByTestId("answer-row").first().getByTestId("source-mark").click();
+  await expect(panel(page)).toBeVisible();
+  expect(await violations(page)).toEqual([]);
 });

@@ -52,4 +52,4 @@ def test_the_last_words_of_a_passage_can_be_reached():
 
 def test_the_setting_chooses_which_excerpt_the_question_path_shows(monkeypatch):
     from app import settings
-    assert settings.ASK_EXCERPT == "start"                             # the served default until the numbers choose
+    assert settings.ASK_EXCERPT == "nearest"                           # the default since v1.2 (ASK_EXCERPT=start: the first characters)

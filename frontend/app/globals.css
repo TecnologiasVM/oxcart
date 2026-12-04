@@ -2602,6 +2602,103 @@ html:has(main.how) .masthead__bar {
 .a--old .a__text {
   font-size: 20px;
 }
+/* a structured answer: the summary keeps the large face above; its sections are set smaller under it */
+.a__sec {
+  margin-top: 22px;
+}
+.a__h {
+  margin: 0 0 8px;
+  font-family: var(--font-sans);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.a__p,
+.a__list {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.55;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.a__sec > * + * {
+  margin-top: 12px;
+}
+.a__list {
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+}
+/* a table never widens the page: its own region scrolls sideways, and shows its focus */
+.a__table {
+  max-width: 100%;
+  overflow-x: auto;
+  position: relative; /* the hidden name of the marks' column is placed inside it, so it scrolls with the table */
+}
+.a__table:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}
+.a__table table {
+  border-collapse: collapse;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.a__table th,
+.a__table td {
+  padding: 8px 14px 8px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-hairline-strong);
+  min-width: 96px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+.a__table th {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+  border-bottom: 1.5px solid var(--color-ink);
+}
+.a__table .a__rowmarks {
+  min-width: 0;
+  padding-right: 0;
+  white-space: nowrap;
+}
+.a__table .a__rowmarks .mark {
+  margin: 0 4px 0 0;
+  vertical-align: 0;
+}
+/* a note the answer sets apart: said in words above it, never by its colour alone */
+.a__call {
+  padding: 10px 14px 12px;
+  border: 1.5px solid var(--color-ink);
+  background: var(--color-paper-2);
+}
+.a__call .label {
+  margin-bottom: 4px;
+  color: var(--color-ink);
+}
+.a__nf {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--color-hairline-strong);
+}
+.a__nf ul {
+  margin: 6px 0 0;
+  padding-left: 22px;
+  font-size: 18px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.a--old .a__p,
+.a--old .a__list {
+  font-size: 18px;
+}
 .a__wait {
   margin-top: 8px;
 }

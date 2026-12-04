@@ -22,6 +22,13 @@ STANDALONE = "What is the perforation of the made-up issue?"
 EARLIER = "zorblat"          # a word that only the earlier turns hold
 THREAD = [{"question": f"Tell me about the {EARLIER} issue", "answer": f"The {EARLIER} issue has one stamp."}]
 
+@pytest.fixture(autouse=True)
+def the_flat_answer(monkeypatch):
+    """This file's tests are of the flat answer, cited with the API's own citations (ANSWER_FORMAT=flat): it
+    is still served when that setting says so. The structured answer has its own file, test_structured.py."""
+    monkeypatch.setattr(settings, "STRUCTURED", False)
+
+
 
 class FakeModel:
     """Stands where answer_model.ClaudeModel does."""
@@ -112,8 +119,11 @@ def test_the_evidence_is_what_the_question_path_returns(chat_client):
     headers = session_of(client)
     plain = client.post("/api/ask", json={"question": "What is it?"}, headers=headers).json()
     evidence = lines_of(ask(client, "What is it?", headers=headers))[0]["evidence"]
-    for part in ("question", "mode", "issues", "passages"):
+    for part in ("question", "mode", "issues"):
         assert evidence[part] == plain[part]
+    # the same passages and the same shown text; with an answer to write, a passage of which the model is given
+    # more than is shown says how much (test_structured.py)
+    assert [{k: v for k, v in p.items() if k != "read_chars"} for p in evidence["passages"]] == plain["passages"]
 
 
 def test_a_follow_up_is_rewritten_and_only_that_step_reads_the_earlier_turns(chat_client, model, fakes):
@@ -131,8 +141,9 @@ def test_a_follow_up_is_rewritten_and_only_that_step_reads_the_earlier_turns(cha
 def test_each_step_is_given_only_what_it_declares():
     assert set(answer_graph.FollowUp.__annotations__) == {"question", "thread"}
     assert set(answer_graph.Asked.__annotations__) == {"question", "search_question", "also"}
-    assert set(answer_graph.Found.__annotations__) == {"search_question", "evidence"}
-    assert set(answer_graph.Written.__annotations__) == {"evidence", "draft"}
+    assert set(answer_graph.Found.__annotations__) == {"search_question", "evidence", "read"}
+    assert set(answer_graph.Written.__annotations__) == {"evidence", "read", "draft"}
+    assert set(answer_graph.Checked.__annotations__) == {"search_question", "evidence", "read", "answer", "quoted"}
     seen = {}
 
     class Spy(FakeModel):
@@ -161,7 +172,7 @@ def test_each_step_is_given_only_what_it_declares():
     graph.add_edge("check", answer_graph.END)
     deps = answer_graph.Deps(retrieve=retrieve, model=Spy(), take=lambda: True)
     result = graph.compile().invoke({"question": "And then?", "thread": THREAD}, context=deps)
-    assert seen["write"] == ["evidence", "search_question"]
+    assert seen["write"] == ["evidence", "read", "search_question"]       # ``read``: the passages' text as the model is given it
     assert result["answer"] == {"state": "not_covered"}
 
 

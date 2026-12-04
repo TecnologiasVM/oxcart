@@ -27,7 +27,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The run the page's results are read from: one published file of `python -m eval.chat_arm table --publish`.
-const RUN = "answers_v11-keep5-1.json";
+const RUN = "answers_v12-stated.json";
 // The same questions asked the same day with the code as it was before the literature was searched in both
 // languages (main at 1dc9c10): one text, one search.
 const BEFORE = "answers_v11-before.json";
@@ -113,6 +113,8 @@ function results(file) {
   const sum = (key) => counts.reduce((a, c) => a + c[key], 0);
   const cost = (calls) => calls.reduce((a, c) => a + c.input_tokens * usd.input + c.output_tokens * usd.output, 0) / 1e6;
   const costs = single.filter((r) => r.calls?.length).map((r) => cost(r.calls));
+  const stated = run.summary?.stated ?? null;
+  const marks = rows.flatMap((r) => (Array.isArray(r.supported) ? r.supported : []));
   const retrieval = run.summary?.retrieval ?? null;
   const waits = run.summary?.waits ?? null;
   return {
@@ -134,6 +136,22 @@ function results(file) {
     // with the web on: the questions outside the scope whose answer carried a ticket for a web search
     web_tickets_outside_scope: ticketedOutOfScope(oos, scopeTypes()),
     sentences: { removed: sum("sentences_without_citation"), written: sum("sentences") },
+    // the second check of a structured answer, when the run had it: what it read and removed, its call's mean
+    // cost and its seconds
+    second_check: stated?.answers_read
+      ? {
+          read: stated.units_read, removed: stated.units_removed,
+          answers_not_read: Object.values(stated.answers_not_read ?? {}).reduce((a, n) => a + n, 0),
+          answers_left_empty: stated.answers_left_with_no_sentence,
+          usd: run.summary?.calls?.verify?.usd_mean ?? null,
+          median_s: run.summary?.calls?.verify?.median_seconds ?? null,
+          p95_s: run.summary?.calls?.verify?.p95_seconds ?? null,
+        }
+      : null,
+    // the judge's mark of every shown sentence it read
+    shown_sentences: marks.length
+      ? { yes: count(marks, (m) => m === "yes"), partly: count(marks, (m) => m === "partly"), no: count(marks, (m) => m === "no"), of: marks.length }
+      : null,
     citations: { not_hold: sum("citations_that_do_not_hold"), of: sum("citations") },
     cost: costs.length ? { mean: round(mean(costs), 5), max: round(Math.max(...costs), 5) } : null,
     // the query rewriting call of a question: its mean cost and its median seconds, when the run's summary holds them
@@ -240,11 +258,11 @@ function sealed() {
 
 // ------------------------------------------------------------------ settings and code
 function setting(source, name) {
-  const int = new RegExp(`^${name}: int = _int\\("${name}", (\\d+)\\)`, "m").exec(source);
+  const int = new RegExp(`^${name}: int = (?:min\\(\\d+, max\\(\\d+, )?_int\\("${name}", (\\d+)\\)`, "m").exec(source);
   if (int) return Number(int[1]);
   const fixed = new RegExp(`^${name}: int = (\\d+)\\s*$`, "m").exec(source);
   if (fixed) return Number(fixed[1]);
-  const str = new RegExp(`^${name}: str = "([^"]+)"`, "m").exec(source);
+  const str = new RegExp(`^${name}: str = (?:_str\\("${name}", )?"([^"]+)"`, "m").exec(source);
   if (str) return str[1];
   return fail(`${name} not found in backend/app/settings.py`);
 }
@@ -262,6 +280,17 @@ function limits() {
     passages: setting(s, "ASK_PASSAGES"),
     // added from the other language's search at most, when a question is searched in both
     passages_other_language: setting(s, "ASK_PASSAGES_OTHER_LANGUAGE"),
+    // of a passage: what the model that writes is given (the first passages of the list, the others) and what a
+    // response shows
+    writer_reads: { first: setting(s, "ASK_TOP_PASSAGES"), chars_first: setting(s, "ASK_TEXT_LIMIT_TOP"), chars_others: setting(s, "ASK_TEXT_LIMIT") },
+    passage_shown_chars: setting(s, "ASK_SHOWN_CHARS"),
+    // the check of a structured answer's quotes
+    quote: {
+      min_chars: setting(s, "ANSWER_QUOTE_MIN_CHARS"), min_words: setting(s, "ANSWER_QUOTE_MIN_WORDS"),
+      near_percent: setting(s, "ANSWER_QUOTE_NEAR_PERCENT"), near_min_chars: setting(s, "ANSWER_QUOTE_NEAR_MIN_CHARS"),
+    },
+    // the second check of a structured answer: what it is given around a quote, and how long its call may take
+    second_check: { context_chars: setting(s, "ANSWER_VERIFY_CONTEXT_CHARS"), timeout_s: setting(s, "ANSWER_VERIFY_TIMEOUT_SECONDS") },
     web_searches_a_month: setting(s, "WEB_SEARCHES_AT_MONTH_START") + setting(s, "WEB_SEARCHES_OVER_THE_MONTH"),
     vectors_in_memory: Number(cache[1]),
     models: { writer: setting(s, "ANSWER_MODEL"), embedding: setting(s, "EMBEDDING_MODEL") },

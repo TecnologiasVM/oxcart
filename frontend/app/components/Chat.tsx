@@ -6,7 +6,7 @@
  * - No account. The conversation is a thread of turns (question, written answer,
  *   evidence), oldest first, kept in this browser's local storage (lib/conversation.ts);
  *   the server keeps none of it. "Clear conversation" empties it.
- * - A question gets its evidence first and, a moment later, a short answer written from
+ * - A question gets its evidence first and, a moment later, an answer written from
  *   that evidence, each sentence with the sources it cites. When no answer can be written
  *   the turn says why in one line, and the evidence is still one step away.
  * - The box at the foot of the thread asks more about the newest answer: that follow-up is

@@ -412,6 +412,13 @@ def excerpt(text: str, question: str, limit: int) -> tuple[str, bool]:
     text = (text or "").strip()
     if len(text) <= limit:
         return text, False
+    best_start = _best_start(text, question, limit)
+    stretch = text[best_start:best_start + limit].strip()
+    return ("…" if best_start > 0 else "") + stretch + ("…" if best_start + limit < len(text) else ""), True
+
+
+def _best_start(text: str, question: str, limit: int) -> int:
+    """Where the stretch of ``limit`` characters that ``excerpt`` describes starts, in a text longer than that."""
     wanted = _terms(question)
     starts = [0] + [m.start() for m in re.finditer(r"(?<=\s)\S", text) if m.start() + limit <= len(text)]
     starts = starts[:: max(1, len(starts) // _WINDOWS)] + [len(text) - limit]
@@ -425,8 +432,42 @@ def excerpt(text: str, question: str, limit: int) -> tuple[str, bool]:
             while last + 1 < len(shared) and shared[last + 1] == best:
                 last += 1
             best_start = starts[(first + last) // 2]
-    stretch = text[best_start:best_start + limit].strip()
-    return ("…" if best_start > 0 else "") + stretch + ("…" if best_start + limit < len(text) else ""), True
+    return best_start
+
+
+# A figure's caption: a line that starts with "Fig.", "Figure" or "Figura" (or "Figs.") and a number
+# ("Fig. 10. A cover with the oval postmark ..."). A caption says what a picture of the page
+# shows, in few words, and is often the one place a census or an attribution is stated.
+_CAPTION = re.compile(r"(?im)^[ \t]*fig(?:ure|ura)?s?\.?[ \t]*\d[^\n]*")
+CAPTION_CHARS = 240         # of one caption line, at most
+CAPTION_SHARE = 0.3         # of a passage's limit, at most, for the caption lines that lie outside the stretch
+
+
+def cut(text: str, question: str, limit: int, nearest: bool = True) -> tuple[str, bool]:
+    """What is shown of a passage, and given to the model: at most ``limit`` characters of it.
+
+    The stretch is ``excerpt``'s (``nearest``) or the passage's start. A caption line is never the first thing
+    cut: the caption lines that lie outside the stretch are kept with it, in the passage's own order, and the
+    stretch gives up the room they take (at most CAPTION_SHARE of the limit). Where text was left out between
+    two shown pieces, "…" stands on a line of its own; nothing is added, and no word changes place."""
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text, False
+    captions = [(m.start(), min(m.end(), m.start() + CAPTION_CHARS)) for m in _CAPTION.finditer(text)]
+    start = _best_start(text, question, limit) if nearest else 0
+    room = limit
+    outside = [(a, b) for a, b in captions if b <= start or a >= start + limit]
+    if outside:
+        room = limit - min(int(limit * CAPTION_SHARE), sum(b - a + 3 for a, b in outside))
+        start = _best_start(text, question, room) if nearest else 0
+    pieces, left = [(start, start + room)], limit - room
+    for a, b in captions:
+        if (b <= start or a >= start + room) and b - a + 3 <= left:
+            pieces.append((a, b))
+            left -= b - a + 3
+    pieces.sort()
+    shown = "\n…\n".join(text[a:b].strip() for a, b in pieces)
+    return ("…" if pieces[0][0] > 0 else "") + shown + ("…" if pieces[-1][1] < len(text) else ""), True
 
 
 def _without_vectors(value: Any) -> Any:
@@ -540,7 +581,22 @@ def answer(question: str, deps: AskDeps, also: Optional[dict] = None) -> dict:
 
     ``also`` is the question in the other language, {"question": str, "lang": "es" | "en"}: the literature is
     then searched once per text and the two lists are fused (the module's note). The answer says so in
-    ``searches``: both texts, each with its language and whether its search answered."""
+    ``searches``: both texts, each with its language and whether its search answered.
+
+    What is returned is what a response shows: of a passage, at most ASK_SHOWN_CHARS characters."""
+    return _evidence(question, deps, also, None)
+
+
+def gather(question: str, deps: AskDeps, also: Optional[dict] = None) -> tuple[dict, list]:
+    """The same evidence, and beside it what the model that writes is given of each passage: one text per
+    shown passage, in their order, cut by the evidence budget (settings.py). The longer texts are returned
+    apart so that they are in no response: a route sends the first value and never the second. A passage
+    of which more was read than is shown says so in ``read_chars``."""
+    read: list = []
+    return _evidence(question, deps, also, read), read
+
+
+def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional[list]) -> dict:
     started = time.time()
     timings: dict[str, int] = {}
     second = " ".join(str((also or {}).get("question") or "").split())
@@ -614,14 +670,23 @@ def answer(question: str, deps: AskDeps, also: Optional[dict] = None) -> dict:
     by_lang = {searches[0]["lang"]: question, searches[1]["lang"]: second} if searches else None
     shown = []
     with_figures = figures.on()
-    for p in (passages or [])[: shown_at_most if searches else keep]:
+    for rank, p in enumerate((passages or [])[: shown_at_most if searches else keep]):
         whole = tidy(p.get("text", ""))
-        if settings.ASK_EXCERPT == "nearest":
-            text, clipped = excerpt(whole, wanted_for(whole, by_lang) if by_lang else question, settings.ASK_TEXT_LIMIT)
+        wanted, nearest = wanted_for(whole, by_lang) if by_lang else question, settings.ASK_EXCERPT == "nearest"
+        # the evidence budget: the first passages of the list get more room than the others (settings.py)
+        limit = settings.ASK_TEXT_LIMIT_TOP if rank < settings.ASK_TOP_PASSAGES else settings.ASK_TEXT_LIMIT
+        given, given_clipped = cut(whole, wanted, limit, nearest=nearest)
+        # what a response shows of it: never more than ASK_SHOWN_CHARS, and never more than the model is given
+        if settings.ASK_SHOWN_CHARS < limit:
+            text, clipped = cut(whole, wanted, settings.ASK_SHOWN_CHARS, nearest=nearest)
         else:
-            text, clipped = clip(whole, settings.ASK_TEXT_LIMIT)
+            text, clipped = given, given_clipped
         entry = {"doc_id": p.get("doc_id"), "page": p.get("page"), "chunk_type": p.get("chunk_type"),
                  "text": text, "clipped": clipped, "score": p.get("score")}
+        if read is not None:
+            read.append(given)
+            if len(given) > len(text):          # the model reads more of it than is shown: said, with how much
+                entry["read_chars"] = len(given)
         if searches:
             # the passage's own language, by its words (None: it cannot be told), and which search found it
             entry["lang"] = language.of_passage(whole)

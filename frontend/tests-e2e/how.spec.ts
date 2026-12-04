@@ -134,6 +134,23 @@ test("the diagram says what the list says, and has a text alternative", async ({
   await expect(steps.nth(1)).toContainText(`up to ${L.passages_other_language} passages of the other language's search are added`);
   await expect(svg.locator('g[data-node="ev"]')).toContainText(`up to ${L.issues} cards and ${L.passages + L.passages_other_language} passages`);
   await expect(steps.nth(1)).toContainText("A passage is shown in its own language; nothing is translated.");
+  // steps 3 and 4: the answer written with quotes, and the check of the quotes, with the settings' own numbers
+  const reads = L.writer_reads;
+  const en = (x: number) => new Intl.NumberFormat("en").format(x);
+  await expect(steps.nth(2).locator("h3")).toContainText("Written with quotes");
+  await expect(steps.nth(2)).toContainText(
+    `up to ${en(reads.chars_first)} characters of the first ${reads.first} passages and ${en(reads.chars_others)} of the others, where the page shows ${en(L.passage_shown_chars)} of each`);
+  await expect(steps.nth(3).locator("h3")).toContainText("Checked twice");
+  await expect(steps.nth(3)).toContainText(`at least ${L.quote.min_chars} letters or digits and ${L.quote.min_words} words`);
+  await expect(steps.nth(3)).toContainText(`a quote of ${L.quote.near_min_chars} characters or more also holds when ${L.quote.near_percent} in 100 of its characters`);
+  // the second half of the check: a model reads each sentence beside its quotes, and the page says what that is worth
+  await expect(steps.nth(3)).toContainText("it does not tell whether the quote states the sentence");
+  await expect(steps.nth(3)).toContainText(`each quote with about ${L.second_check.context_chars} characters of its source before and after it`);
+  await expect(steps.nth(3)).toContainText("This second reading is a model's judgment, not a proof.");
+  await expect(steps.nth(3)).toContainText("the answer is shown with the first check alone");
+  await expect(svg.locator('g[data-node="s4"]')).toContainText("and must state its sentence");
+  await expect(svg.locator('g[data-node="ans"]')).toContainText("only sentences their quotes state");
+  await expect(page.getByTestId("how")).not.toContainText(/citations on|a short answer/);
   await expect(page.locator(".how__lead")).toContainText("query rewriting");
   await expect(page.locator(".how__lead")).toContainText("multi-query retrieval");
   await expect(page.locator(".how__lead")).toContainText("reciprocal rank fusion (RRF)");
@@ -206,6 +223,18 @@ test("the figures are the generated file's: the results, the sealed set first am
   if (run.literature.asks != null) await expect(results.locator('[data-result="literature"]')).toContainText(`${run.literature.asks} of ${run.literature.of} give what the question asks`);
   else await expect(results).not.toContainText("give what the question asks");
   await expect(results.locator('[data-result="page"]')).toHaveCount(run.page_found ? 1 : 0);
+  // the sentences removed, by the first check and by the second when the run had it; and the judge's mark of the shown ones
+  const second = run.second_check;
+  await expect(results.locator('[data-result="sentences"] .ledger__n')).toHaveText(`${run.sentences.removed + (second?.removed ?? 0)} of ${run.sentences.written}`);
+  if (second) await expect(results.locator('[data-result="sentences"]')).toContainText(`${second.removed}: read again by the model, its quotes did not state it in full.`);
+  else await expect(results.locator('[data-result="sentences"]')).not.toContainText("read again by the model");
+  await expect(results.locator('[data-result="shown"]')).toHaveCount(run.shown_sentences ? 1 : 0);
+  if (run.shown_sentences) {
+    const sh = run.shown_sentences;
+    await expect(results.locator('[data-result="shown"] .ledger__n')).toHaveText(`${sh.yes} of ${sh.of}`);
+    await expect(results.locator('[data-result="shown"]')).toContainText(`Stated in part: ${sh.partly}. Not stated: ${sh.no}.`);
+  }
+  if (second?.usd != null) await expect(page.getByTestId("costs").locator("li").first()).toContainText("Three model calls a question");
   await expect(page.getByTestId("costs").locator("li")).toHaveCount((run.cost ? 1 : 0) + (run.waits ? 2 : 0));
   const [a, b] = FIGURES.sealed.runs;
   const limits = page.getByTestId("limits");

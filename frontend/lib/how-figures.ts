@@ -19,6 +19,10 @@ export type HowFigures = {
     out_of_scope: { no_answer: number } & Of;
     web_tickets_outside_scope: { ticketed: number } & Of;
     sentences: { removed: number; written: number };
+    /** The second check of a structured answer (a model reads each sentence beside its quotes), when the run had it. */
+    second_check: { read: number; removed: number; answers_not_read: number; answers_left_empty: number; usd: number | null; median_s: number | null; p95_s: number | null } | null;
+    /** The judge's mark of each shown sentence: stated by the sources it cites, in part, or not. */
+    shown_sentences: { yes: number; partly: number; no: number } & Of | null;
     citations: { not_hold: number } & Of;
     cost: { mean: number; max: number } | null;
     rewrite: { usd: number; median_s: number } | null;
@@ -45,6 +49,14 @@ export type HowFigures = {
     issues: number;
     passages: number;
     passages_other_language: number;
+    /** Of a passage: what the model that writes is given (the first passages of the list, the others). */
+    writer_reads: { first: number; chars_first: number; chars_others: number };
+    /** Of a passage: what a response shows. */
+    passage_shown_chars: number;
+    /** The check of a structured answer's quotes. */
+    quote: { min_chars: number; min_words: number; near_percent: number; near_min_chars: number };
+    /** The second check: the characters of a source given before and after a quote, and the seconds its call may take. */
+    second_check: { context_chars: number; timeout_s: number };
     web_searches_a_month: number;
     vectors_in_memory: number;
     models: { writer: string; embedding: string };

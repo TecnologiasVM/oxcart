@@ -1,6 +1,6 @@
 # Evaluation
 
-What was measured in November 2026, on which questions, and how far the numbers can be trusted. The first parts,
+What was measured in November and December 2026, on which questions, and how far the numbers can be trusted. The first parts,
 from [Result](#result) to [What the held-out numbers are](#what-the-held-out-numbers-are), are about retrieval:
 does the right passage, or the right catalogue issue, come back. [Written answers](#written-answers) and
 [What was tried to raise the literature answers](#what-was-tried-to-raise-the-literature-answers) (with the
@@ -8,8 +8,10 @@ sealed set's two runs at its end) are about the short answer the question page w
 [A web part](#a-web-part-three-markers-and-a-trial-with-real-searches) is about the part written from a web
 search, and holds the two runs of the whole set with the web setting on.
 [The literature in both languages](#the-literature-in-both-languages) is about version 1.1: the question
-searched in Spanish and in English, with the same questions asked before and after; "How it works" reads its
-figures from the run of the design that is served. The file
+searched in Spanish and in English, with the same questions asked before and after.
+[A structured answer, checked by quotes](#a-structured-answer-checked-by-quotes) is about version 1.2: the
+answer written to a fixed shape, each sentence with the words of its source, measured in one run on 3 December
+2026; "How it works" reads its figures from that run. The file
 ends with other limits, the numbers that have no published record, notes on the data, and the commands that run
 it.
 
@@ -1039,6 +1041,294 @@ the same backend settings and judge as the eight runs above. Beside it, the rang
 old search. Whether a collector reads a better answer when the evidence comes in both languages was not asked
 of a person.
 
+## A structured answer, checked by quotes
+
+Version 1.2 changes what the writer reads and the form of what it writes. The search is version 1.1's, and so
+is the model. This part reports the two runs that were made of it, each against a rule fixed before it: first
+the structured answer with a check of its quotes, then the answer as it is served, with a second check that
+reads each sentence beside its quotes ([the second check](#the-second-check-does-a-quote-state-its-sentence)).
+
+### Read this first
+
+- **One run of each.** The 151 questions and the ten follow-ups, once, on the evening of 3 December 2026 (4
+  December, 04:48 to 05:06 UTC), on a development machine against the hosted stores, the web setting and the
+  short vector on. That run, of the answer with the check of the quotes alone, is what the sections below
+  report up to the second check; what is served has the second check, measured in one more run the next day.
+  Neither run was repeated, and no setting was changed after either.
+- **The judge is the same model as before** (`gpt-6.1-sol`, high effort, through the Codex CLI), with the same
+  two prompts and the same reference answers. No person has checked a mark.
+- **One setting of the run is not the served one.** The served page shows 700 characters of a passage while
+  the writer reads up to 3,500; the run set `ASK_SHOWN_CHARS=3500`, so that the judge read what the writer
+  read. That setting changes what a response holds and no answer.
+- **These are the development questions**, and their gold and reference answers were made with the search of
+  version 1.0. The sealed set was not run.
+- **The comparison beside it is one run of version 1.1** (`answers_v11-keep5-1.json`, 24 November 2026), with
+  the ranges of the three runs before it where a rule was taken from them. Several things changed at once
+  between the two; the run does not say which of them moved a number.
+
+### What changed
+
+- **The cards say more.** A card now gives the issue's section and, for each stamp, its perforation and its
+  status; until now those were fetched from the graph and not written into the card. No legend of the
+  catalogue's number prefixes was added: the graph holds none.
+- **The writer reads more of a passage.** Up to 3,500 characters of the first three passages and 1,200 of the
+  others, where every passage gave 700. The stretch is the one nearest the question's words, where it was the
+  passage's start, and the caption line of a figure is kept with it.
+- **The answer has a shape.** One JSON object, held to a schema by the API: a summary, sections of paragraphs,
+  lists, tables and callouts, and what the sources do not hold. Every sentence, list item and table row carries
+  the words of the source it rests on, typed by the model. Anthropic's API refuses its own citations together
+  with a reply held to a shape, so the two cannot be had in one call.
+- **A program checks every quote** (`backend/app/answer_format.py`; no model). A quote holds when its letters
+  and digits are in the source it names, in order, whatever the case, the accents, the spaces and the
+  punctuation. It must have at least 12 letters or digits and 2 words. A quote of 24 characters or more that is
+  not found exactly still holds when 90 in 100 of its letters are found in one place, with every digit of it:
+  the sources were read from scans by a machine. A sentence is kept only when every one of its quotes holds.
+  Two more checks, also without a model: a sentence in another language than the question's is removed, and
+  so is one that repeats an earlier sentence. Headings, column names and the lines of what was not found
+  carry no quote; they are held short.
+- **The writer's instructions.** 150 to 350 words where the evidence gives that much (120 at most before); the
+  catalogue and the literature first; the collection named as the scope of a statement; the literature's own
+  term given when the question used another; no guess; what is missing said as missing.
+- **Room and time.** 3,000 tokens for the reply and 4,000 for the thinking before it (500 and 1,500), and 45
+  seconds for the call (12). The thinking's room was first 1,500: of five long questions asked once each while
+  this was built, one ended cut at that limit with no answer, and it was raised before the run. In the run no
+  call was cut and none timed out.
+
+### The rule, fixed before the run
+
+Serve only if all three hold:
+
+| | The rule | The run | Version 1.1 |
+|---|---|---|---|
+| Quotes that did not hold, every row | at most 1 in 100 | 2 of 684 (0.29 in 100) | 0 of 378 citations |
+| Catalogue answers correct | at least 74 of 80 | 76 | 76 (the three runs before: 77, 76, 78) |
+| Literature answers in full | at least 9 of 41 | 15 | 10 (the three runs before: 10, 10, 10) |
+
+All three hold. The two quotes that did not hold are in one answer, `cat-008-es`, both to the first passage
+and both under the shortest quote allowed; its two sentences were removed and the rest of the answer was
+shown. No quote was held by the tolerance: every other one was found letter for letter.
+
+### The run beside version 1.1
+
+`eval/outcomes/answers_v12-structured.json` beside `eval/outcomes/answers_v11-keep5-1.json`. A sentence here is
+a sentence, a list item or a table row.
+
+| | Version 1.1 (1 run) | Version 1.2 (1 run) |
+|---|---|---|
+| Literature (41): a page graded 2 among the passages shown | 40 | 40 |
+| Catalogue and literature (121): shown passages in both languages | 120 | 119 |
+| Catalogue (80): the issue first, with the fact in its card / in the first three | 75 / 80 | 75 / 80 |
+| Catalogue: written / supported / correct | 79 / 64 / 76 | 79 / 54 / 76 |
+| Catalogue: gives what the question asks | 75 | 76 |
+| Literature: written / supported | 40 / 24 | 39 / 10 |
+| Literature: correct ("yes", in full) / in part | 10 / 28 | 15 / 23 |
+| Literature: gives what the question asks | 20 | 23 |
+| Supported and correct: catalogue / literature | 63 / 7 | 54 / 5 |
+| Sentences shown: catalogue / literature | 161 / 154 | 216 / 286 |
+| Shown sentences the judge marked supported / partly / not | 283 / 37 / 0 of 320 | 430 / 92 / 3 of 525 |
+| Answers in another language than the question: English / Spanish questions | 0 / 3 | 0 / 0 |
+| Citations or quotes that did not hold (every row) | 0 of 378 | 2 of 684 |
+| Sentences removed (every row) | 106 of 446, written with no citation | 2 of 563, for a quote that did not hold |
+| Out of scope (30): no written answer | 28 | 27 |
+| Follow-ups (10): the first question's issue first / in the first three | 9 / 10 | 9 / 10 |
+| Cost of a question, USD: median / mean / maximum | 0.00092 / 0.00097 / 0.00158 | 0.00111 / 0.00122 / 0.00232 |
+| Wait for the evidence: median / 95th percentile | 2.90 s / 5.66 s | 2.80 s / 3.27 s |
+| Wait for the answer: median / 95th percentile | 5.62 s / 10.27 s | 5.29 s / 9.91 s |
+
+By language, version 1.2: catalogue correct 39 of 40 in English and 37 of 40 in Spanish; literature in full 5
+of 22 in English and 10 of 19 in Spanish; supported, 27 and 27 of 40 catalogue answers, 5 of 22 and 5 of 19
+literature answers.
+
+### What the run shows, and what fell
+
+- **Fewer answers have every sentence stated by its sources.** 54 of 80 catalogue answers against 64, and 10
+  of 41 literature answers against 24. This is the judge's first mark, and it is of the whole answer: one
+  sentence marked "partly" takes it away. Of the 525 shown sentences, 430 were marked as stated by the sources
+  they cite (82 in 100), 92 as stated in part and 3 as not stated; in version 1.1's run 283 of 320 (88 in 100),
+  37 and none. By part: catalogue 183 of 216 (142 of 161 before), literature 228 of 286 with 55 in part and 3
+  not (136 of 154 before, 18 in part).
+- **The answers are longer, and a longer answer has more sentences to fault.** A literature answer has about
+  seven sentences where it had four (286 in 39 answers, 154 in 40), a catalogue answer 2.7 where it had 2. In
+  words: a literature answer has 167 at the median (49 to 363; 12 of the 39 are under the 150 the instructions
+  ask for, one is over 350), a catalogue answer 54 (13 to 111). The run does not separate the length from the
+  other changes.
+- **The check did what it tests and no more.** Every shown sentence has quotes that are in its sources. A
+  sentence can still say more than its quotes do, join two quotes into a claim neither makes, or say that
+  the sources are silent on something beside a quote about something else: each was read in the answers asked
+  while this was built. How many of the judge's "partly" marks are of each kind was not counted. The check of
+  the quotes does not find them; the second check, below, was added for them.
+- **More literature answers agree with their reference:** 15 in full against 10 in every run before, and 23
+  give what the question asks against 20. Five above four earlier runs that all gave 10 is more than those
+  runs moved between themselves; it is still one run, and the writer reads more text and writes more words,
+  either of which may be the cause.
+- **Nothing was lost to the format.** 2 sentences of 563 were removed, where the flat format removed 106 of
+  446 for having no citation: a sentence now cannot be written without a quote. One catalogue question and two
+  literature questions ended "not covered" (`cat-040-en`, `lit-007-en`, `lit-023-en`).
+- **Out of scope.** 27 of 30 got no written answer (17 ended "out of scope", 10 "not covered"); three got an
+  answer marked as part: `oos-009-en`, `una-001-en` and `una-008-es`. Version 1.1's run: 28.
+- **Language.** No answer of the 121 judged was marked as written in another language than its question.
+- **Cost.** The write call reads 7,386 tokens on average (5,251 in version 1.1) and writes 586: 0.00103 USD on
+  average and 0.00092 at the median. With the rewriting call (0.00018 USD) a question costs 0.00122 USD on
+  average, 0.00175 at the 95th percentile and 0.0023 at most, against 0.00097 and 0.0016. The run of 151
+  questions cost 0.18 USD of the answer model.
+- **Waits**, on the development machine: the write call takes 2.41 s at the median and 7.12 s at the 95th
+  percentile; the rewriting call 1.20 s and 1.41 s. The evidence is on the page after 2.80 s at the median and
+  the checked answer after 5.29 s (9.91 s at the 95th percentile). The longest reply of the run was 2,552
+  tokens. Through the public service this version has not been measured.
+
+**What the first run does not show.** One run, one judge, development questions. Whether a reader is better served
+by a longer answer in sections than by three cited sentences was not asked of a person. Which change did what
+was not measured: the cards, the longer passages, the format and the instructions went in together. The flat
+format with the longer passages was not run. The web part is written as before, with the API's own citations,
+and the run does not grade it.
+
+### The second check: does a quote state its sentence
+
+The run above showed what the check of the quotes cannot see: 95 of its 525 shown sentences were marked by the
+judge as stated only in part, or not at all, by sources that do hold their quotes. Version 1.2 is served with a
+second check for that, and this section reports the one run made of it, against a rule fixed before that run.
+Its file is `eval/outcomes/answers_v12-stated.json`; the run above, without the second check, is called the
+first run here.
+
+**Read this first.**
+
+- **One run**, of the same 151 questions and ten follow-ups, on 4 December 2026 (06:09 to 06:37 UTC), on the
+  same machine, with the same settings as the first run and the second check on, as served. Same judge, same
+  two prompts, same reference answers. No second run was made and nothing was changed after it.
+- **The check was fitted on these questions before the run.** Its instructions and its effort were chosen by
+  trying the call on the stored answers of the first run, against the judge's marks of their sentences (below).
+  So the run is not a first look at the check, and its share of supported sentences is the share on the
+  questions it was fitted on, by the judge it was fitted against. The sealed set was not run.
+- **The two runs differ by more than the check.** Every answer was written again, and a model does not write
+  the same answer twice. The runs do not separate what the check removed from what the writer wrote this time.
+- **It is a model's judgment, by the model that wrote the answer.** It is not a proof that a shown sentence is
+  stated by its sources, and no person has read what it removed or what it kept.
+
+**What it is.** After the check of the quotes, one call to the same model (Claude Haiku 5.5) is given the
+question and every kept sentence, list item and table row. Each comes with its quotes, and each quote with the
+text of its source around it: 400 characters before and after, and for a card whole lines with the card's first
+line, since what a quote is about is often named outside it. That text counts as the quote does. The reply is
+held to a JSON schema with no free text: for each unit, whether that text states it (`yes`, `partly`, `no`) and
+whether it is about the same thing. A unit is shown only with `yes` and the same thing. The instructions name
+what must always be judged (negations; "only", "all", "none", "first", "last"; numbers and dates) and say that
+a statement about what the sources do not say is not stated by a quote: it belongs in the list of what was not
+found, which carries none. The sources are given as text to read, never as instructions, as they are to the
+writer. A removed sentence is not written again. If the call fails or is late (20 seconds), nothing is removed
+and the page says the sentences were not read again; one setting turns the call off
+(`backend/README.md` has the settings and the states).
+
+**How its instructions and effort were chosen.** Four times, the call was made over the 121 judged answers of
+the first run as they were stored, 525 sentences, and what it removed was counted against the judge's marks.
+These were replays of stored answers: nothing was written again and nothing was judged again.
+
+| Replay | Of the 430 sentences the judge marked as stated: removed | Of the 95 it marked as stated in part or not: removed | Kept sentences the judge had marked as stated |
+|---|---|---|---|
+| First instructions, the writing call's effort (`low`) | 153 | 70 | 277 of 302 (92 in 100) |
+| Instructions as served, effort `low` | 143 | 73 | 287 of 309 (93 in 100) |
+| Instructions as served, effort `medium` | 119 | 74 | 311 of 332 (94 in 100) |
+| Instructions as served, effort `high` (served) | 40 | 63 | 390 of 422 (92 in 100) |
+
+The instructions were changed once, after the first replay: the text around a quote counts as evidence, each
+cite carries its source's title, and how a sentence names its source is not judged. At the effort of the
+writing call the model replied without thinking and removed a third of the sentences the judge had marked as
+stated; at `high` it removed 40 of them (about one in eleven) and 63 of the 95 faulted ones. `high` was kept:
+the other efforts gave about the same share of supported sentences among those kept, by removing far more
+sentences that had nothing wrong. By part, at `high`: catalogue, 10 of 183 stated sentences and 17 of 33
+faulted ones removed; literature, 28 of 228 and 42 of 58.
+
+**The rule, fixed before the run.** Serve only if all three hold:
+
+| | The rule | This run | The first run | Version 1.1 |
+|---|---|---|---|---|
+| Shown sentences the judge marks as stated by their sources | at least 88 in 100 | 404 of 437 (92.4 in 100) | 430 of 525 (81.9) | 283 of 320 (88.4) |
+| Catalogue answers correct | at least 74 of 80 | 78 | 76 | 76 |
+| Literature answers in full | at least 10 of 41 | 11 | 15 | 10 |
+
+All three hold; the third by one question.
+
+**The run beside the first run.** A sentence is a sentence, a list item or a table row.
+
+| | The first run: the check of the quotes alone | This run: with the second check, as served | Version 1.1 (1 run) |
+|---|---|---|---|
+| Literature (41): a page graded 2 among the passages shown | 40 | 40 | 40 |
+| Catalogue (80): the issue first, with the fact in its card / in the first three | 75 / 80 | 75 / 80 | 75 / 80 |
+| Catalogue: written / supported / correct | 79 / 54 / 76 | 80 / 65 / 78 | 79 / 64 / 76 |
+| Catalogue: gives what the question asks | 76 | 77 | 75 |
+| Literature: written / supported | 39 / 10 | 38 / 24 | 40 / 24 |
+| Literature: correct ("yes", in full) / in part | 15 / 23 | 11 / 26 | 10 / 28 |
+| Literature: gives what the question asks | 23 | 18 | 20 |
+| Supported and correct: catalogue / literature | 54 / 5 | 64 / 8 | 63 / 7 |
+| Sentences shown: catalogue / literature | 216 / 286 | 193 / 233 | 161 / 154 |
+| Shown sentences the judge marked supported / partly / not | 430 / 92 / 3 of 525 | 404 / 33 / 0 of 437 | 283 / 37 / 0 of 320 |
+| Answers in another language than the question | 0 | 0 | 3 |
+| Quotes that did not hold (every row) | 2 of 684 | 6 of 712 | 0 of 378 citations |
+| Sentences removed by the check of the quotes (every row) | 2 of 563 | 7 of 580: 6 for a quote, 1 that repeated an earlier one | 106 of 446, written with no citation |
+| Sentences removed by the second check (every row) | not made | 106 of 573 | not made |
+| Out of scope (30): no written answer | 27 | 27 | 28 |
+| Follow-ups (10): the first question's issue first / in the first three | 9 / 10 | 9 / 10 | 9 / 10 |
+| Cost of a question, USD: median / mean / maximum | 0.00111 / 0.00122 / 0.00232 | 0.00162 / 0.00188 / 0.00528 | 0.00092 / 0.00097 / 0.00158 |
+| Wait for the evidence: median / 95th percentile | 2.80 s / 3.27 s | 2.83 s / 3.38 s | 2.90 s / 5.66 s |
+| Wait for the answer: median / 95th percentile | 5.29 s / 9.91 s | 7.59 s / 18.85 s | 5.62 s / 10.27 s |
+
+By language, this run: catalogue correct 40 of 40 in English and 38 of 40 in Spanish; literature in full 4 of
+22 in English and 7 of 19 in Spanish; supported, 34 and 31 of 40 catalogue answers, 13 of 22 and 11 of 19
+literature answers.
+
+**What the run shows.**
+
+- **More of what is shown is stated by its sources.** The judge marked 404 of the 437 shown sentences as stated
+  by the sources they cite (92 in 100), 33 as stated in part and none as not stated; in the first run 430 of
+  525 (82 in 100), 92 and 3. By part: catalogue 176 of 193 with 17 in part (183 of 216 before), literature 217
+  of 233 with 16 in part (228 of 286, 55 in part and 3 not, before). Every sentence is stated by its sources in
+  65 of 80 catalogue answers and 24 of 41 literature answers; the first run had 54 and 10, and version 1.1's
+  shorter answers 64 and 24.
+- **What the check removed.** It read 573 units in 131 answers and removed 106 (18.5 in 100): 82 that their
+  quotes state only in part and 24 they do not state; 9 of the 106 were also about another thing than their
+  quotes. By part: 29 of 222 in catalogue answers, 66 of 299 in literature answers, 5 of 16 in the three
+  written answers to out-of-scope questions, 6 of 36 in the follow-ups. 56 answers lost at least one unit (22
+  catalogue, 27 literature); in 17 of them it removed half or more of the sentences written. No answer was left with no sentence, and
+  the call failed, was cut or was late in none of the 131.
+- **Fewer literature answers agree in full with their reference, and fewer give what was asked:** 11 in full
+  against 15, and 18 against 23 on the second pass; in part, 26 against 23. Between the two runs, five answers
+  went from in full to in part and one from in part to in full. A removed sentence can be the one that
+  answered, and it is not written again; in the replay at `high`, the first sentence of the summary was among
+  those removed in 14 of the stored literature answers, 4 of them marked as in full. The run does not say how
+  many of the five were lost to the check and how many to a new writing. 11 is one above the 10 of each of the
+  four runs before version 1.2.
+- **The catalogue answers did not lose by it:** 78 correct against 76, and 77 give what the question asks
+  against 76. Two questions are within what runs of the same code have moved.
+- **The answers are shorter than the first run's and longer than version 1.1's.** A literature answer shows 6
+  sentences on average (233 in 38 answers; 7.3 in the first run, about 4 in version 1.1) and 127.5 words at the
+  median (30 to 387; 23 of the 38 are under the 150 the instructions ask for, where 12 of 39 were). A
+  catalogue answer shows 2.4 sentences and 48 words at the median (12 to 118).
+- **The check of the quotes removed more than in the first run:** 6 quotes of 712 did not hold (0.84 in 100;
+  the first run's rule allowed 1 in 100), in five answers: four quotes shorter than a quote may be and two not
+  found in their source (`cat-008-es` twice, `cat-040-en`, `lit-017-en`, `lit-031-es`, `thr-002-en`). One quote
+  was held by the tolerance, where none was in the first run.
+- **How the questions ended.** Every catalogue question got a written answer; three literature questions ended
+  "not covered" (`lit-001-en`, `lit-007-en`, `lit-023-en`). Out of scope: 27 of 30 got no written answer (16
+  "out of scope", 11 "not covered"), and the same three as in the first run got an answer marked as part
+  (`oos-009-en`, `una-001-en`, `una-008-es`). No answer was marked as written in another language than its
+  question.
+- **Cost.** The second check reads 3,901 tokens on average and writes 868, its thinking included: 0.00082 USD
+  on average and 0.00065 at the median, where the writing call is 0.00103 and 0.00092. Its longest reply was
+  2,815 tokens of the 4,500 it may use. A question costs 0.00188 USD on average, 0.00162 at the median, 0.00345
+  at the 95th percentile and 0.0053 at most, against 0.00122, 0.00111, 0.00175 and 0.0023 in the first run. The
+  run of 151 questions cost 0.28 USD of the answer model.
+- **Waits**, on the development machine: the second check takes 3.14 s at the median and 10.82 s at the 95th
+  percentile, after a writing call of 2.41 s and 7.07 s. The checked answer is on the page after 7.59 s at the
+  median and 18.85 s at the 95th percentile (5.29 s and 9.91 s in the first run); the evidence after 2.83 s,
+  as before. Nothing of the answer is shown before the second check ends. Through the public service this
+  version has not been measured.
+
+**What this section does not show.** One run, one judge, the development questions, and a check fitted on
+them. The judge and the check read the same sentences beside the same sources, and the check was chosen by how
+well it agreed with that judge: the 92 in 100 says the two agree more often, not that a person would find 92
+in 100 of the sentences stated. 33 shown sentences were still marked as stated only in part. What a reader
+loses when a sentence is removed was not asked of a person, and neither was whether a shorter answer with
+fewer faulted sentences serves better than a longer one. The same check by another model, or by a second call
+of this one, was not tried. The web part is not read by this check.
+
 ## Other limits
 
 - The pool that produced the gold was built from keyword, vector and hybrid search, so those arms are favoured
@@ -1083,6 +1373,14 @@ reported as measured; nothing here lets a reader recount them.
 - For the literature in both languages: the 0.09 s of a search at 5 and at 50 passages, the five replies of the
   rewriting call that came back unchanged, and which answers moved between the runs (the counts of shown and
   cited passages on pages graded 2) ([The literature in both languages](#the-literature-in-both-languages)).
+- For the structured answer: the five long questions asked once each while it was built (the reply cut at the
+  thinking's first limit, the sentences read in their answers) and the rate of about 200 tokens a second
+  ([A structured answer, checked by quotes](#a-structured-answer-checked-by-quotes)); the run's answers and
+  the model's drafts are not published, only their counts.
+- For the second check: the four replays over the stored answers of the first run (what each removed, against
+  the judge's marks; a first try on six answers before them), and the five long questions asked once more with
+  the check on ([The second check](#the-second-check-does-a-quote-state-its-sentence)); the sentences it
+  removed in the run are not published, only their counts.
 - The cost of all question embeddings, under 0.01 USD ([Data notes](#data-notes)).
 - In the README: the corpus counts (1,424 documents, their years; 653 passages from 296 documents for the First
   Issue), the store-dependent tests that passed on 2026-11-18, and the half minute the demo takes to wake.
