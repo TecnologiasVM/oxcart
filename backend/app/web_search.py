@@ -359,7 +359,7 @@ class WebSearch:
         """{"results": the pages kept, "note": what ran and what it gave}. ``also`` is the question's
         other-language text, for the gate only: the query is the question."""
         started = time.monotonic()
-        seconds = float(settings.WEB_SEARCH_TIMEOUT_SECONDS)
+        seconds = float(settings.WEB_ANSWER_SEARCH_TIMEOUT_SECONDS)
 
         def ended(outcome: dict) -> dict:
             outcome["note"]["seconds"] = round(time.monotonic() - started, 3)
@@ -435,7 +435,7 @@ class Question:
         "nobody_waiting" when the answer is no longer wanted."""
         if not self._started:
             return no_web("not_started")
-        deadline = time.monotonic() + settings.WEB_SEARCH_TIMEOUT_SECONDS + WAIT_MARGIN_SECONDS
+        deadline = time.monotonic() + settings.WEB_ANSWER_SEARCH_TIMEOUT_SECONDS + WAIT_MARGIN_SECONDS
         while not self._done.wait(0.02):
             if gone is not None and gone.is_set():
                 return no_web("nobody_waiting")

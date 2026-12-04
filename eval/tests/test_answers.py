@@ -377,3 +377,96 @@ def test_the_form_of_the_shown_answers_is_counted_by_part():
     }
     assert chat_arm.form_counts([{"id": "q-7", "part": "catalogue", "answer": {"state": "ok", "sentences": []}}]) == {}   # a flat answer
 
+
+
+# --------------------------------------------------------------------------- the web inside the answer
+def _web_row(qid, part, note, sentences=(), sources=(), counts=None, state="ok", blocks=()):
+    row = _row(qid, part)
+    row["answer"] = {"state": state, "web_search": note,
+                     **({"sentences": list(sentences), "sources": list(sources),
+                         "counts": {"sentences": len(sentences), "sentences_without_citation": 0, "citations": len(sentences),
+                                    "citations_that_do_not_hold": 0, **(counts or {})},
+                         "layout": {"summary": [], "not_found": [], "sections": [{"heading": "", "blocks": list(blocks)}]}} if state == "ok" else {})}
+    return row
+
+
+def _note(search="advanced", why=None, returned=5, read=2, credits=2, seconds=2.0, **dropped):
+    return {"search": search, "why": why, "returned": returned, "read": read, "credits": credits, "seconds": seconds,
+            "dropped": {"unusable": 0, "site": 0, "gate": 0, **dropped}}
+
+
+WEB_PAGE = {"n": 2, "id": "W1", "kind": "web", "index": 0, "title": "A made-up page", "quotes": ["made-up words of the page"],
+            "host": "society.example", "url": "https://society.example/a-made-up-address", "tier": "specialist",
+            "text": "The made-up text of a made-up page."}
+CARD = {"n": 1, "id": "C1", "kind": "issue", "index": 0, "title": "Catalogue card: A made-up issue", "quotes": ["a made-up line"]}
+WEB_RUN = [
+    _web_row("cat-1", "catalogue", _note(site=1, gate=2),
+             sentences=[{"text": "From the card.", "cites": [1]}, {"text": "From the page.", "cites": [2]}, {"text": "From both.", "cites": [1, 2]}],
+             sources=[CARD, WEB_PAGE], counts={"units_citing_web": 5, "units_citing_web_not_stated": 1},
+             blocks=[{"type": "callout", "kind": "contradiction", "sentences": [2]}, {"type": "callout", "kind": "caution", "sentences": [0]},
+                     {"type": "callout", "kind": "contradiction", "sentences": [0]}]),
+    _web_row("lit-1", "literature", _note(search="basic", credits=1, read=1, seconds=4.0),
+             sentences=[{"text": "From the card.", "cites": [1]}], sources=[CARD], counts={"units_citing_web": 1}),
+    _web_row("lit-2", "literature", _note(why="timeout", returned=0, read=0, seconds=8.0),
+             sentences=[{"text": "From the card.", "cites": [1]}], sources=[CARD]),
+    _web_row("oos-1", "out_of_scope", _note(search=None, why="out_of_scope", returned=0, read=0, credits=0, seconds=0.0), state="out_of_scope"),
+    _row("lit-9", "literature"),                     # a row of a backend without the web: not counted
+]
+
+
+def test_the_web_inside_the_answer_is_counted_without_a_page_a_host_or_an_address():
+    grades = {"cat-1": {"sentences": [{"n": 1, "supported": "yes"}, {"n": 2, "supported": "yes"}, {"n": 3, "supported": "partly"}]}}
+    web = chat_arm.web_counts(WEB_RUN, grades)
+    assert web["questions"] == 4
+    assert web["searches"] == {"advanced": 2, "basic": 1, "none": 1}
+    assert web["no_page_why"] == {"timeout": 1, "out_of_scope": 1} and web["failed_or_late"] == 1
+    assert web["pages"] == {"returned": 10, "read": 3, "dropped_site": 1, "dropped_gate": 2, "dropped_unusable": 0}
+    assert web["credits"] == 5 and web["seconds"]["n"] == 3
+    assert web["answers"] == {"catalogue": {"shown": 1, "citing_a_web_page": 1, "given_a_web_page": 1},
+                              "literature": {"shown": 2, "citing_a_web_page": 0, "given_a_web_page": 1}}
+    # six units were written with a web cite: two are shown, the second check removed one, the first check the other three
+    assert web["sentences"] == {"written": 6, "removed_by_the_first_check": 3, "removed_by_the_second_check": 1, "shown": 2}
+    assert web["contradictions"] == {"notes": 2, "citing_a_web_page": 1, "answers": 1}
+    # the judge's marks of the two shown sentences that cite the page, and of no other
+    assert web["judged"] == {"sentences": 2, "yes": 1, "partly": 1, "no": 0}
+    assert "judged" not in chat_arm.web_counts(WEB_RUN) and chat_arm.web_counts([_row("lit-9", "literature")]) == {}
+    assert chat_arm.web_sentences(WEB_RUN[0]["answer"]) == [1, 2] and chat_arm.web_sentences({"state": "not_covered"}) == []
+    for made_up in ("society.example", "made-up page", "made-up text", "made-up-address"):
+        assert made_up not in json.dumps(web)
+
+
+def test_a_published_row_says_what_the_web_search_did_and_never_what_it_found(tmp_path, monkeypatch, capsys):
+    label = "made-up-web"
+    (tmp_path / "chat" / label).mkdir(parents=True)
+    (tmp_path / "chat" / label / "answers.jsonl").write_text("\n".join(json.dumps(r) for r in WEB_RUN) + "\n", encoding="utf-8")
+    monkeypatch.setattr(chat_arm, "OUT", tmp_path / "chat")
+    monkeypatch.setattr(chat_arm, "OUTCOMES", tmp_path / "outcomes")
+    monkeypatch.setattr(chat_arm.ask_arm, "load", lambda name: {"questions_literature.jsonl": LIT_Q,
+                                                                 "questions_catalogue.jsonl": CAT_Q}.get(name, []))
+    monkeypatch.setattr(chat_arm.stores, "REPO", tmp_path)
+    chat_arm.table(type("Args", (), {"label": label, "grades": None, "asked": None, "judge": "", "publish": True})())
+    printed = capsys.readouterr().out
+    assert "## The web inside the answer" in printed and "credits used 5" in printed
+    assert "sentences written with a web cite 6; removed by the check of the quotes and the guards 3, by the second check 1; shown 2" in printed
+    text = (tmp_path / "outcomes" / f"answers_{label}.json").read_text(encoding="utf-8")
+    published = json.loads(text)
+    first, last = published["rows"][0], published["rows"][-1]
+    assert first["web_search"] == _note(site=1, gate=2) and first["web_sentences"] == [1, 2]
+    assert published["rows"][3]["web_search"]["why"] == "out_of_scope" and published["rows"][3]["web_sentences"] == []
+    assert "web_search" not in last and "web_sentences" not in last
+    assert published["summary"]["web"]["credits"] == 5
+    for made_up in ("society.example", "A made-up page", "made-up text", "made-up words", "made-up-address"):
+        assert made_up not in text and made_up not in printed
+
+
+def test_the_judge_reads_of_a_web_page_the_text_the_writer_was_given(tmp_path, monkeypatch):
+    row = dict(WEB_RUN[0], id="cat-1")
+    row["evidence"] = {"issues": [{"issue_id": "X", "card": {"a": "a made-up card"}}], "passages": [{"doc_id": "D", "page": 1, "text": "A passage that is not the page."}]}
+    monkeypatch.setattr(answer_judge.chat_arm, "_load", lambda label: [row])
+    monkeypatch.setattr(answer_judge, "_questions", lambda: {"cat-1": {"id": "cat-1", "question": "A made-up question?", "fact": "printer",
+                                                                      "gold": {"value": ["A printer"], "params": {}}}})
+    out = tmp_path / "local-data" / "judge"
+    answer_judge.prepare(type("Args", (), {"dir": str(out), "label": "x", "references": None})())
+    given = json.loads((out / "inputs" / "cat-1.json").read_text(encoding="utf-8"))
+    assert [s["text"] for s in given["sources"]] == [json.dumps({"a": "a made-up card"}), "The made-up text of a made-up page."]
+    assert given["sources"][1]["title"] == "A made-up page" and "society.example" not in json.dumps(given)

@@ -354,6 +354,10 @@ WEB_CHUNKS_PER_SOURCE: int = min(3, max(1, _int("WEB_CHUNKS_PER_SOURCE", 3)))
 # Of a page's text, what is kept, given to the writer and held for the checks. An advanced search returns up
 # to three pieces of about 800 characters; this holds them whole.
 WEB_READ_CHARS: int = _int("WEB_READ_CHARS", 2600)
+# How long this search is waited for. The stores are not held up by it and the evidence is shown without it:
+# only the writer waits, and only when the search is slower than the stores. Six searches made while this
+# was built (2026-12-04) took 1.7 to 3.4 s at "basic" and 2.8 to 4.5 s at "advanced".
+WEB_ANSWER_SEARCH_TIMEOUT_SECONDS: int = _int("WEB_ANSWER_SEARCH_TIMEOUT_SECONDS", 8)
 # The web box of the version before (POST /api/chat/web, app/web_step.py; "The web step", below) stays for
 # one release behind this setting: WEB_BOX on (with ASK_WEB on) serves it in place of the web inside the
 # answer. The flat format has no sources of its own to add a page to: with it, the box is what ASK_WEB serves.

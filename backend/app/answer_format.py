@@ -46,6 +46,10 @@ quotes holds. A quote holds when:
   and its numbers are all there, whole and in order (a model at times puts right a letter the scan misread; a
   number is never forgiven). The counts say how many quotes held only this way.
 
+With a web page among the sources the counts also say how many units were written with a W cite
+(``units_citing_web``) and, after the second check, how many of those it removed
+(``units_citing_web_not_stated``); without one, neither is there.
+
 Then the guards, none of which calls a model: a unit whose prose is in the other language than the
 question's is not shown (what stands between quotation marks is not counted); a unit that repeats an
 earlier one is not shown; a row must have one cell per column; a table with no row left, a block with
@@ -582,6 +586,8 @@ def check(data: Any, sources: list, question: str, lang: str, quoted: Optional[l
               "quotes_not_found": 0, "quotes_too_short": 0, "quotes_of_no_source": 0, "quotes_held_within_tolerance": 0,
               "units_in_another_language": 0, "units_repeated": 0, "rows_of_another_width": 0,
               "labels_removed": 0, "sections_removed": 0, "words": 0, "failed": []}
+    if any(source["kind"] == "web" for source in sources):
+        counts["units_citing_web"] = 0      # only when a web page is among the sources: units written with a W cite
     numbers: dict = {}          # source id -> the number the page prints
     used: list = []
     sentences: list = []        # every shown unit, in reading order
@@ -597,6 +603,8 @@ def check(data: Any, sources: list, question: str, lang: str, quoted: Optional[l
         counts["sentences"] += 1
         cites = [c for c in (raw.get("cites") if isinstance(raw.get("cites"), list) else []) if isinstance(c, dict)][:MAX_CITES]
         counts["citations"] += len(cites)
+        if "units_citing_web" in counts and any(str(c.get("src") or "").strip().upper().startswith("W") for c in cites):
+            counts["units_citing_web"] += 1
         holding = []
         for cite in cites:
             sid, quote = str(cite.get("src") or "").strip().upper(), str(cite.get("quote") or "")
@@ -901,6 +909,8 @@ def apply_verdicts(answer: dict, quoted: list, data: Any, keep_removed: bool = F
         raise ValueError("not a verdict for every unit")
 
     counts = {**answer["counts"], "units_not_stated": 0, "units_stated_in_part": 0, "units_of_another_subject": 0}
+    if "units_citing_web" in counts:        # of the units this check removes, those that cited a web page
+        counts["units_citing_web_not_stated"] = 0
     keep, removed = [], []
     for index in range(total):
         verdict = by_n[index + 1]
@@ -910,6 +920,8 @@ def apply_verdicts(answer: dict, quoted: list, data: Any, keep_removed: bool = F
         counts["units_not_stated"] += 1
         counts["units_stated_in_part"] += verdict["entails"] == "partly"
         counts["units_of_another_subject"] += not verdict["subject_matches"]
+        if "units_citing_web_not_stated" in counts and any(sid.startswith("W") for sid, _ in quoted[index]):
+            counts["units_citing_web_not_stated"] += 1
         removed.append({"text": answer["sentences"][index]["text"], "entails": verdict["entails"],
                         "subject_matches": verdict["subject_matches"]})
     extra = {"removed": removed} if keep_removed else {}

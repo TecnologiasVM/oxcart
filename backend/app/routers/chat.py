@@ -157,7 +157,7 @@ def answer_wait_seconds() -> float:
         calls += settings.ANSWER_VERIFY_TIMEOUT_SECONDS
     waited = calls * (answer_model.MAX_RETRIES + 1) + ANSWER_WAIT_MARGIN_SECONDS
     if settings.WEB_IN_ANSWER:      # the web search is waited for before the writer is called, at most this long
-        waited += settings.WEB_SEARCH_TIMEOUT_SECONDS + web_search.WAIT_MARGIN_SECONDS
+        waited += settings.WEB_ANSWER_SEARCH_TIMEOUT_SECONDS + web_search.WAIT_MARGIN_SECONDS
     return waited
 
 

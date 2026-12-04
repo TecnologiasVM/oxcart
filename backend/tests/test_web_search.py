@@ -221,7 +221,7 @@ def test_the_credits_are_the_services_own_number_or_the_depths_price():
 def test_the_paid_key_searches_first_with_the_query_built_by_rule(web_on, service):
     found = searching(service).find(QUESTION, "¿Cuál fue la tarifa?")
     assert service.calls == [{"key": PAID, "query": f"{QUESTION} Costa Rica philately", "depth": "advanced",
-                              "leave_out": ["ebay.com", "video.example"], "timeout": pytest.approx(6.0, abs=0.5)}]
+                              "leave_out": ["ebay.com", "video.example"], "timeout": pytest.approx(settings.WEB_ANSWER_SEARCH_TIMEOUT_SECONDS, abs=0.5)}]
     assert [page["host"] for page in found["results"]] == ["society.example"]
     note = found["note"]
     assert {k: note[k] for k in ("search", "why", "returned", "read", "dropped", "credits")} == {
@@ -322,7 +322,7 @@ def test_a_question_out_of_scope_is_not_searched_and_one_in_scope_or_unknown_is(
 
 
 def test_a_search_that_does_not_end_is_not_waited_for_past_its_time(web_on, monkeypatch):
-    monkeypatch.setattr(settings, "WEB_SEARCH_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(settings, "WEB_ANSWER_SEARCH_TIMEOUT_SECONDS", 0.05)
     monkeypatch.setattr(web_search, "WAIT_MARGIN_SECONDS", 0.05)
     held = threading.Event()
 
@@ -421,6 +421,11 @@ def test_a_w_quote_is_looked_for_in_the_stored_text_of_its_page():
                                   "quotes": ["was 25 centavos in 1934"], "host": "society.example",
                                   "url": "https://society.example/rates", "tier": "specialist", "text": PAGE_TEXT}]
     assert answer["counts"]["quotes_not_found"] == 2 and answer["counts"]["quotes_of_no_source"] == 1
+    # every unit written with a web cite is counted, shown or not; with no web page among the sources, none is
+    assert answer["counts"]["units_citing_web"] == 4
+    alone = answer_format.check(reply(summary=[unit("The 5 c stamp is light blue.", cite("C1", "stamp A1: value 5 c; colour light blue"))]),
+                                SOURCES, QUESTION, "en")
+    assert "units_citing_web" not in alone["counts"]
 
 
 def test_what_the_second_check_removes_takes_its_web_page_with_it():
@@ -437,6 +442,9 @@ def test_what_the_second_check_removes_takes_its_web_page_with_it():
     left = answer_format.apply_verdicts(answer, quoted, {"verdicts": [{"n": 1, "entails": "yes", "subject_matches": True},
                                                                      {"n": 2, "entails": "partly", "subject_matches": True}]})
     assert [s["id"] for s in left["sources"]] == ["C1"] and "host" not in left["sources"][0]
+    # of the units the second check removes, those that cited a web page are counted
+    assert kept["counts"]["units_citing_web_not_stated"] == 0 and left["counts"]["units_citing_web_not_stated"] == 1
+    assert left["counts"]["units_citing_web"] == 1
 
 
 # ---------------------------------------------------------------- the rewriting step's word on the scope
@@ -609,4 +617,4 @@ def test_the_answer_is_waited_for_as_long_as_the_search_and_the_calls_can_take(m
     from app.routers import chat
     before = chat.answer_wait_seconds()
     monkeypatch.setattr(settings, "WEB_IN_ANSWER", True)
-    assert chat.answer_wait_seconds() == before + settings.WEB_SEARCH_TIMEOUT_SECONDS + web_search.WAIT_MARGIN_SECONDS
+    assert chat.answer_wait_seconds() == before + settings.WEB_ANSWER_SEARCH_TIMEOUT_SECONDS + web_search.WAIT_MARGIN_SECONDS
