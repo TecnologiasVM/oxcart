@@ -167,7 +167,7 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
         raise ApiError(429, reason, MESSAGES[reason], wait)
 
     state = request.app.state
-    deps = answer_graph.Deps(retrieve=lambda q, also=None: ask_service.answer(q, state.ask, also),
+    deps = answer_graph.Deps(retrieve=lambda q, also=None: ask_service.gather(q, state.ask, also),
                              model=state.answer_model, take=state.answer_allowance.take,
                              evidence_sent=threading.Event())
     asked = {"question": question,

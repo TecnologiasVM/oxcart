@@ -66,6 +66,10 @@ def _flag(name: str) -> bool:
     return os.getenv(name, "").strip().lower() in ("1", "true", "yes", "on")
 
 
+def _str(name: str, default: str) -> str:
+    return os.getenv(name, "").strip() or default
+
+
 def _int(name: str, default: int) -> int:
     try:
         return int(os.getenv(name, "") or default)
@@ -101,10 +105,27 @@ ASK_PASSAGES: int = _int("ASK_PASSAGES", 5)
 # in EVALUATION.md: joined at five, a page that answered a question could leave the five.
 ASK_PASSAGES_OTHER_LANGUAGE: int = _int("ASK_PASSAGES_OTHER_LANGUAGE", 2)
 ASK_ISSUES: int = _int("ASK_ISSUES", 3)
-ASK_TEXT_LIMIT: int = _int("ASK_TEXT_LIMIT", 700)
-# Which part of a passage longer than the limit is shown: "start" (its first characters) or "nearest"
-# (the stretch that shares the most words with the question). The model is given what is shown.
-ASK_EXCERPT: str = "nearest" if os.getenv("ASK_EXCERPT", "").strip().lower() == "nearest" else "start"
+# The evidence budget: how much of a passage the model that writes is given. The first ASK_TOP_PASSAGES
+# passages of the list get up to ASK_TEXT_LIMIT_TOP characters each, the others ASK_TEXT_LIMIT. Until v1.1
+# every passage got 700 characters. What the evaluation's trials found (EVALUATION.md, "What was tried to raise
+# the literature answers"): more text of the passages the search finds changed nothing by itself; with pages
+# known to answer, more of their text did. So a longer budget helps only where a passage that answers is among
+# those found, and a fact past its 700th character was otherwise never read. To serve what v1.1 served:
+# ASK_TEXT_LIMIT=700 ASK_TOP_PASSAGES=0 ASK_EXCERPT=start.
+ASK_TEXT_LIMIT: int = _int("ASK_TEXT_LIMIT", 1200)
+ASK_TEXT_LIMIT_TOP: int = _int("ASK_TEXT_LIMIT_TOP", 3500)
+ASK_TOP_PASSAGES: int = _int("ASK_TOP_PASSAGES", 3)
+# How much of a passage a response SHOWS: at most this many characters, and never more than the model was
+# given. It stays at v1.1's 700: showing more of a publication on a public page is a decision about the
+# publications, not a technical one, and nobody has taken it. So the model may read more of a passage than the
+# page shows; the passage then says how much was read (``read_chars``), and the quotes an answer was checked
+# against are shown with it. A developer's evaluation sets this to ASK_TEXT_LIMIT_TOP, so that the judge reads
+# what the writer read.
+ASK_SHOWN_CHARS: int = _int("ASK_SHOWN_CHARS", 700)
+# Which part of a passage longer than its limit is shown: "nearest" (the stretch that shares the most words
+# with the question; the default since v1.2) or "start" (its first characters). Either way a figure's
+# caption line ("Fig. 10. ...") that lies outside the stretch is kept with it: see ask_service.excerpt.
+ASK_EXCERPT: str = "start" if os.getenv("ASK_EXCERPT", "").strip().lower() == "start" else "nearest"
 # The catalogue lookup also asks the second, short vector index of the issues (their title, years and
 # section). Off until the graph holds it: scripts/issue_short_vectors.py writes it and can take it away.
 ASK_SHORT_VECTOR: bool = _flag("ASK_SHORT_VECTOR")
@@ -185,19 +206,50 @@ def figures_base_ok(base: str) -> bool:
 # A short answer written from the evidence, by one language model called from this process.
 # Without ANTHROPIC_API_KEY the route still answers: with the evidence, and no written answer.
 ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "").strip()
-ANSWER_MODEL: str = "claude-haiku-5-5"
+# The model that writes (and rewrites). Read from the environment; the default is the model every
+# published number was measured with.
+ANSWER_MODEL: str = _str("ANSWER_MODEL", "claude-haiku-5-5")
+# The answer's format (app/answer_format.py):
+#   "structured"  the model replies with one JSON object (a summary, sections with paragraphs, lists, tables
+#                 and callouts, what was not found) in which every sentence, list item and table row quotes
+#                 the words of the source it rests on; a program looks for each quote in its source.
+#   "flat"        the answer served until v1.1: plain sentences, cited with the API's own citations.
+# The two cannot be combined in one call: the API refuses citations together with a fixed reply shape.
+# Switching is this one value and a restart; nothing is built again.
+ANSWER_FORMAT: str = "flat" if os.getenv("ANSWER_FORMAT", "").strip().lower() == "flat" else "structured"
+STRUCTURED: bool = ANSWER_FORMAT == "structured"
 # Effort "low", the lowest, with thinking on. The evaluation compared thinking on and off
 # (EVALUATION.md): off, the model copied the cited text into its answers and half of the
 # literature answers were cut at the output limit. ANSWER_THINKING=disabled turns it off.
 # With thinking on, the thinking shares the output budget, so it gets room of its own.
 ANSWER_EFFORT: str = os.getenv("ANSWER_EFFORT", "low").strip().lower() or "low"
 ANSWER_THINKING: str = "disabled" if os.getenv("ANSWER_THINKING", "").strip().lower() == "disabled" else "adaptive"
-ANSWER_MAX_TOKENS: int = _int("ANSWER_MAX_TOKENS", 500)
-ANSWER_THINKING_ROOM_TOKENS: int = _int("ANSWER_THINKING_ROOM_TOKENS", 1500)
+# A flat answer is at most 120 words (500 tokens are room to spare). A structured one is up to about 350
+# words, and the model also writes out every quote and the JSON around them: 3,000 tokens.
+ANSWER_MAX_TOKENS: int = _int("ANSWER_MAX_TOKENS", 3000 if STRUCTURED else 500)
+# The thinking's room: 1,500 for a flat answer. For a structured one 4,000: with 1,500, one of five long
+# questions asked while this was built ended "cut", its 4,500 tokens spent before the reply was whole.
+ANSWER_THINKING_ROOM_TOKENS: int = _int("ANSWER_THINKING_ROOM_TOKENS", 4000 if STRUCTURED else 1500)
 # The rewrite call's reply holds at most two questions (ASK_MAX_QUESTION_CHARS each): the one that stands
 # alone and its other-language text.
 REWRITE_MAX_TOKENS: int = _int("REWRITE_MAX_TOKENS", 300)
-ANSWER_TIMEOUT_SECONDS: int = _int("ANSWER_TIMEOUT_SECONDS", 12)
+# One call, not streamed: the whole reply is waited for. A structured reply is several times longer to write:
+# about 200 tokens a second were measured, so its 7,000 tokens at most take about 35 seconds.
+ANSWER_TIMEOUT_SECONDS: int = _int("ANSWER_TIMEOUT_SECONDS", 45 if STRUCTURED else 12)
+# The check of a structured answer's quotes (app/answer_format.py). A quote holds when its letters and digits
+# are found in the cited source in the same order, whatever the case, the accents, the spaces and the
+# punctuation. It must have at least ANSWER_QUOTE_MIN_CHARS letters or digits and ANSWER_QUOTE_MIN_WORDS words:
+# one word cannot carry a sentence. A quote of ANSWER_QUOTE_NEAR_MIN_CHARS or more that is not found exactly
+# still holds when at least ANSWER_QUOTE_NEAR_PERCENT in a hundred of its letters are found in one place of the
+# source, in order, and every digit of it is there: the sources were read from scans by a machine, and a model
+# at times puts right a misread letter as it copies. 100 turns that off.
+ANSWER_QUOTE_MIN_CHARS: int = _int("ANSWER_QUOTE_MIN_CHARS", 12)
+ANSWER_QUOTE_MIN_WORDS: int = _int("ANSWER_QUOTE_MIN_WORDS", 2)
+ANSWER_QUOTE_NEAR_PERCENT: int = min(100, max(50, _int("ANSWER_QUOTE_NEAR_PERCENT", 90)))
+ANSWER_QUOTE_NEAR_MIN_CHARS: int = _int("ANSWER_QUOTE_NEAR_MIN_CHARS", 24)
+# For the evaluation on a developer's machine only, never on a host: the answer line also carries the
+# model's reply as it was before the check ("draft"), so a failing quote can be read. It holds literature text.
+ANSWER_KEEP_DRAFT: bool = _flag("ANSWER_KEEP_DRAFT")
 REWRITE_TIMEOUT_SECONDS: int = _int("REWRITE_TIMEOUT_SECONDS", 5)
 # Model calls a day for the whole service (kept in this process's memory). Every call counts,
 # the rewrite of a follow-up too. Past it the route answers with the evidence only.

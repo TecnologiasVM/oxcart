@@ -225,7 +225,9 @@ def test_the_answer_says_which_mode_produced_each_block(client, fakes):
     assert fakes.seen["embed"] == "a question"                       # sent as asked, whitespace tidied, no prefix
     assert fakes.seen["lookup"] == ("a question", fakes.vector) and fakes.seen["search"] == ("a question", fakes.vector)
     assert len(body["passages"]) == settings.ASK_PASSAGES == 5
-    assert all(len(p["text"]) <= settings.ASK_TEXT_LIMIT + 1 and p["clipped"] for p in body["passages"])
+    # what is shown of a passage stays at 700 characters, whatever the model that writes is given (test_structured.py)
+    assert settings.ASK_SHOWN_CHARS == 700
+    assert all(len(p["text"]) <= settings.ASK_SHOWN_CHARS + 1 and p["clipped"] for p in body["passages"])
     assert set(body["passages"][0]) == {"doc_id", "page", "chunk_type", "text", "clipped", "score"}
     from_the_stores = [body["issues"], body["passages"]]
     assert not [k for k in keys_of(from_the_stores) if "embed" in k.lower() or "vector" in k.lower()]   # no vectors leave

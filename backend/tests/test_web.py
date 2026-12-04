@@ -26,6 +26,13 @@ RESULTS = [
 ACCOUNT_USED = 937           # a number of the account no log may hold
 LATE_IN_A_MONTH = datetime(2026, 11, 30, 23, tzinfo=timezone.utc).timestamp()        # 948 searches allowed
 
+@pytest.fixture(autouse=True)
+def the_flat_answer(monkeypatch):
+    """This file's tests are of the flat answer, cited with the API's own citations (ANSWER_FORMAT=flat): it
+    is still served when that setting says so. The structured answer has its own file, test_structured.py."""
+    monkeypatch.setattr(settings, "STRUCTURED", False)
+
+
 
 def at(*parts):
     return datetime(*parts, tzinfo=timezone.utc).timestamp()
