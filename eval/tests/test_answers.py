@@ -177,6 +177,40 @@ def test_the_published_file_has_the_summary_and_no_text(tmp_path, monkeypatch):
         assert made_up not in text
 
 
+def test_the_citations_that_did_not_hold_are_counted_and_each_one_is_listed_without_its_text(tmp_path, monkeypatch, capsys):
+    structured = dict(RUN[0], answer={
+        "state": "ok", "format": "structured", "sentences": [{"text": "A made-up sentence.", "cites": [1]}],
+        "draft": {"summary": [{"text": "A made-up draft sentence.", "cites": [{"src": "L2", "quote": "a made-up quote"}]}]},
+        "counts": {"sentences": 4, "sentences_without_citation": 2, "citations": 5, "citations_that_do_not_hold": 2,
+                   "units_in_another_language": 1, "units_repeated": 0,
+                   "failed": [{"at": "summary.1", "src": "L2", "why": "not_found"},
+                              {"at": "sections.0.blocks.1.0", "src": "C9", "why": "no_source"}]}})
+    rows = [structured] + RUN[1:]
+    counts = chat_arm.citation_counts(rows)
+    assert (counts["format"], counts["given"], counts["not_holding"]) == ("structured", 9, 2)      # a row with no counts adds none
+    assert counts["failed"] == [{"id": "lit-1", "at": "summary.1", "src": "L2", "why": "not_found"},
+                                {"id": "lit-1", "at": "sections.0.blocks.1.0", "src": "C9", "why": "no_source"}]
+    assert counts["units"] == {"written": 8, "without_a_citation_that_holds": 2, "in_another_language": 1, "repeated": 0}
+    assert chat_arm.citation_counts(RUN)["format"] == "flat" and chat_arm.citation_counts(RUN)["failed"] == []
+    assert chat_arm.call_summary(rows, "write")["usd_median"] == pytest.approx(chat_arm.cost(RUN[0]["calls"]))
+    # the table says them, and the published file holds them and no text: not the draft either
+    label = "made-up-structured"
+    (tmp_path / "chat" / label).mkdir(parents=True)
+    (tmp_path / "chat" / label / "answers.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    monkeypatch.setattr(chat_arm, "OUT", tmp_path / "chat")
+    monkeypatch.setattr(chat_arm, "OUTCOMES", tmp_path / "outcomes")
+    monkeypatch.setattr(chat_arm.ask_arm, "load", lambda name: {"questions_literature.jsonl": LIT_Q,
+                                                                 "questions_catalogue.jsonl": CAT_Q}.get(name, []))
+    monkeypatch.setattr(chat_arm.stores, "REPO", tmp_path)
+    chat_arm.table(type("Args", (), {"label": label, "grades": None, "asked": None, "judge": "", "publish": True})())
+    said = capsys.readouterr().out
+    assert "2 of 9 citations did not hold (22.22 in 100)" in said and "sections.0.blocks.1.0" in said
+    text = (tmp_path / "outcomes" / f"answers_{label}.json").read_text(encoding="utf-8")
+    assert json.loads(text)["summary"]["citations"]["failed"] == counts["failed"]
+    for made_up in ("A made-up draft sentence.", "a made-up quote", "A made-up sentence."):
+        assert made_up not in text
+
+
 def test_each_published_row_says_whether_its_answer_carried_a_web_ticket_and_never_the_ticket(tmp_path, monkeypatch):
     label = "made-up-tickets"
     rows = [dict(RUN[0], answer=dict(RUN[0]["answer"], web={"ticket": "a-made-up-ticket-value", "expires_in": 120})),

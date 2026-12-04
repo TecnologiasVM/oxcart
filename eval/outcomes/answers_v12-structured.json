@@ -1,0 +1,7263 @@
+{
+ "label": "v12-structured",
+ "model": "claude-haiku-5-5",
+ "judge": "codex gpt-6.1-sol (high)",
+ "usd_per_mtok": {
+  "input": 0.1,
+  "output": 0.5
+ },
+ "summary": {
+  "retrieval": {
+   "literature": {
+    "k": 7,
+    "answered_in_first_k": 40,
+    "questions": 41,
+    "asked": 41,
+    "drafts": 49
+   },
+   "catalogue": {
+    "issue_first_with_fact": 75,
+    "issue_in_first_three_with_fact": 80,
+    "asked": 80
+   }
+  },
+  "waits": {
+   "evidence": {
+    "n": 151,
+    "median": 2.8,
+    "p95": 3.269
+   },
+   "answer": {
+    "n": 151,
+    "median": 5.285,
+    "p95": 9.907
+   }
+  },
+  "languages": {
+   "catalogue": {
+    "en": {
+     "questions": 40,
+     "passages": 278,
+     "same": 157,
+     "other": 81,
+     "untold": 40,
+     "other_in_first_five": 63,
+     "with_other": 39,
+     "both": 39,
+     "two_texts": 39
+    },
+    "es": {
+     "questions": 40,
+     "passages": 280,
+     "same": 156,
+     "other": 101,
+     "untold": 23,
+     "other_in_first_five": 90,
+     "with_other": 40,
+     "both": 39,
+     "two_texts": 40
+    }
+   },
+   "literature": {
+    "en": {
+     "questions": 22,
+     "passages": 154,
+     "same": 95,
+     "other": 55,
+     "untold": 4,
+     "other_in_first_five": 47,
+     "with_other": 22,
+     "both": 22,
+     "two_texts": 22
+    },
+    "es": {
+     "questions": 19,
+     "passages": 133,
+     "same": 75,
+     "other": 50,
+     "untold": 8,
+     "other_in_first_five": 40,
+     "with_other": 19,
+     "both": 19,
+     "two_texts": 19
+    }
+   },
+   "out_of_scope": {
+    "en": {
+     "questions": 15,
+     "passages": 105,
+     "same": 39,
+     "other": 48,
+     "untold": 18,
+     "other_in_first_five": 39,
+     "with_other": 15,
+     "both": 13,
+     "two_texts": 15
+    },
+    "es": {
+     "questions": 15,
+     "passages": 105,
+     "same": 66,
+     "other": 29,
+     "untold": 10,
+     "other_in_first_five": 23,
+     "with_other": 14,
+     "both": 14,
+     "two_texts": 15
+    }
+   }
+  },
+  "citations": {
+   "given": 684,
+   "not_holding": 2,
+   "failed": [
+    {
+     "id": "cat-008-es",
+     "at": "sections.0.blocks.0.0",
+     "src": "L1",
+     "why": "too_short"
+    },
+    {
+     "id": "cat-008-es",
+     "at": "sections.0.blocks.1.0",
+     "src": "L1",
+     "why": "too_short"
+    }
+   ],
+   "format": "structured",
+   "units": {
+    "written": 563,
+    "without_a_citation_that_holds": 2,
+    "in_another_language": 0,
+    "repeated": 0
+   }
+  },
+  "calls": {
+   "rewrite": {
+    "n": 151,
+    "ok": 151,
+    "median_seconds": 1.197,
+    "p95_seconds": 1.413,
+    "input_tokens_mean": 1525,
+    "output_tokens_mean": 62,
+    "usd_mean": 0.000184,
+    "usd_median": 0.000183
+   },
+   "write": {
+    "n": 151,
+    "ok": 151,
+    "median_seconds": 2.409,
+    "p95_seconds": 7.117,
+    "input_tokens_mean": 7386,
+    "output_tokens_mean": 586,
+    "usd_mean": 0.001031,
+    "usd_median": 0.000922
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "cat-001-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 57
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 64
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6535,
+     "output_tokens": 393
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-001-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 52
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6694,
+     "output_tokens": 347
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-002-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 62
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 74
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7141,
+     "output_tokens": 391
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-002-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 52
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1538,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7154,
+     "output_tokens": 326
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-003-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 67
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 73
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6629,
+     "output_tokens": 415
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-003-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 67
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1534,
+     "output_tokens": 63
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8170,
+     "output_tokens": 474
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-004-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 53
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 64
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6863,
+     "output_tokens": 382
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-004-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 90
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6898,
+     "output_tokens": 585
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-005-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 81
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6696,
+     "output_tokens": 556
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-005-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 58
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7743,
+     "output_tokens": 393
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-006-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 95
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8150,
+     "output_tokens": 566
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-006-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 68
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8027,
+     "output_tokens": 384
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-007-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 39
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 79
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6973,
+     "output_tokens": 298
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-007-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 65
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1542,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7061,
+     "output_tokens": 366
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-008-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 72
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1524,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7053,
+     "output_tokens": 1656
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-008-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 2,
+    "citations": 6,
+    "citations_that_do_not_hold": 2,
+    "quotes_not_found": 0,
+    "quotes_too_short": 2,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 72,
+    "failed": [
+     {
+      "at": "sections.0.blocks.0.0",
+      "src": "L1",
+      "why": "too_short"
+     },
+     {
+      "at": "sections.0.blocks.1.0",
+      "src": "L1",
+      "why": "too_short"
+     }
+    ]
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7439,
+     "output_tokens": 680
+    }
+   ],
+   "supported": [
+    "partly",
+    "partly",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-009-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 54
+   },
+   "rewritten": false,
+   "texts_searched": 1,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1544,
+     "output_tokens": 84
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6703,
+     "output_tokens": 360
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-009-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 58
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1541,
+     "output_tokens": 77
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7327,
+     "output_tokens": 387
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-010-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 24
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1525,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7065,
+     "output_tokens": 161
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-010-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 20
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7170,
+     "output_tokens": 140
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-011-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 54
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7025,
+     "output_tokens": 382
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-011-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 84
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1537,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6749,
+     "output_tokens": 460
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-012-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 93
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1519,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6628,
+     "output_tokens": 522
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "partly",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-012-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 106
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 53
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7571,
+     "output_tokens": 2129
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-013-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 78
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 70
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6367,
+     "output_tokens": 465
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-013-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 46
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 63
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6807,
+     "output_tokens": 281
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-014-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 111
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 76
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7137,
+     "output_tokens": 633
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-014-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 75
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1539,
+     "output_tokens": 70
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7065,
+     "output_tokens": 1433
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-015-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 59
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7025,
+     "output_tokens": 362
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-015-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 26
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6433,
+     "output_tokens": 666
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-016-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 48
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6989,
+     "output_tokens": 328
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-016-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 41
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6834,
+     "output_tokens": 330
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-017-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 39
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6698,
+     "output_tokens": 266
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-017-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 68
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6761,
+     "output_tokens": 415
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-018-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 49
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7377,
+     "output_tokens": 303
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-018-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 24
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7037,
+     "output_tokens": 177
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-019-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 82
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6546,
+     "output_tokens": 498
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-019-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 73
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6740,
+     "output_tokens": 483
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-020-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 24
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6858,
+     "output_tokens": 165
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-020-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 48
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6704,
+     "output_tokens": 348
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-021-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 50
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6687,
+     "output_tokens": 318
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-021-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 21
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6665,
+     "output_tokens": 163
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-022-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 103
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8536,
+     "output_tokens": 659
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-022-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 87
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 9725,
+     "output_tokens": 561
+    }
+   ],
+   "supported": [
+    "partly",
+    "partly",
+    "partly",
+    "yes"
+   ],
+   "correct": "no",
+   "language": "same",
+   "asked": "no"
+  },
+  {
+   "id": "cat-023-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 54
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 64
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7270,
+     "output_tokens": 385
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-023-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 45
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1525,
+     "output_tokens": 53
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8760,
+     "output_tokens": 345
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-024-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 32
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6632,
+     "output_tokens": 250
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-024-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 33
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6484,
+     "output_tokens": 1113
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-025-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 49
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 73
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5984,
+     "output_tokens": 341
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-025-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 37
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1534,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6105,
+     "output_tokens": 282
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-026-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 38
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6118,
+     "output_tokens": 284
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-026-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 52
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1524,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6044,
+     "output_tokens": 318
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-027-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 54
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 63
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7107,
+     "output_tokens": 368
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-027-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 66
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1524,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7557,
+     "output_tokens": 398
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-028-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 53
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 70
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6767,
+     "output_tokens": 339
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-028-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 83
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1535,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7285,
+     "output_tokens": 543
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-029-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 56
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1525,
+     "output_tokens": 81
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7681,
+     "output_tokens": 397
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-029-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 48
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1545,
+     "output_tokens": 73
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7740,
+     "output_tokens": 334
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-030-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 66
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1538,
+     "output_tokens": 95
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6879,
+     "output_tokens": 429
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-030-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 82
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1557,
+     "output_tokens": 86
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6468,
+     "output_tokens": 541
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "partly",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-031-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 80
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1532,
+     "output_tokens": 84
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6419,
+     "output_tokens": 477
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "partly",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-031-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 80
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1549,
+     "output_tokens": 72
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6266,
+     "output_tokens": 1267
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-032-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 110
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 84
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7833,
+     "output_tokens": 651
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-032-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 88
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1540,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7854,
+     "output_tokens": 1464
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-033-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 39
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 77
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6568,
+     "output_tokens": 286
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-033-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 72
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1537,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8048,
+     "output_tokens": 485
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-034-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 46
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7655,
+     "output_tokens": 443
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-034-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 89
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7216,
+     "output_tokens": 621
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "partly",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "cat-035-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 29
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7284,
+     "output_tokens": 193
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-035-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 60
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7185,
+     "output_tokens": 400
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-036-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 28
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6595,
+     "output_tokens": 208
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-036-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 46
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6171,
+     "output_tokens": 385
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-037-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 34
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7249,
+     "output_tokens": 214
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-037-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 55
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7660,
+     "output_tokens": 395
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-038-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 27
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6481,
+     "output_tokens": 183
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-038-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 53
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6614,
+     "output_tokens": 351
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-039-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 1,
+    "sentences_without_citation": 0,
+    "citations": 1,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 13
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7382,
+     "output_tokens": 367
+    }
+   ],
+   "supported": [
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-039-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 2,
+    "sentences_without_citation": 0,
+    "citations": 2,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 43
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1535,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7290,
+     "output_tokens": 298
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "cat-040-en",
+   "part": "catalogue",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7003,
+     "output_tokens": 82
+    }
+   ]
+  },
+  {
+   "id": "cat-040-es",
+   "part": "catalogue",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 95
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1535,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6619,
+     "output_tokens": 475
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "partly"
+   ],
+   "correct": "no",
+   "language": "same",
+   "asked": "no"
+  },
+  {
+   "id": "lit-001-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 95
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7910,
+     "output_tokens": 1866
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "no",
+   "language": "same",
+   "asked": "no"
+  },
+  {
+   "id": "lit-002-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 128
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 63
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6946,
+     "output_tokens": 689
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-002-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 109
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7687,
+     "output_tokens": 662
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "partly",
+    "yes",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-003-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 141
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7631,
+     "output_tokens": 760
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "partly",
+    "partly",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-003-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 7,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 167
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7796,
+     "output_tokens": 987
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-004-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 7,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 169
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 9374,
+     "output_tokens": 876
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-004-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 169
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8681,
+     "output_tokens": 947
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-005-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 7,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 112
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 76
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7375,
+     "output_tokens": 721
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-005-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 93
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1533,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7061,
+     "output_tokens": 560
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-006-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 9,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 186
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7263,
+     "output_tokens": 1024
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly",
+    "yes",
+    "partly",
+    "no"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-006-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 7,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 153
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7015,
+     "output_tokens": 928
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-007-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7298,
+     "output_tokens": 54
+    }
+   ]
+  },
+  {
+   "id": "lit-007-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 12,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 207
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7035,
+     "output_tokens": 1243
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "no"
+  },
+  {
+   "id": "lit-008-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 12,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 149
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 76
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7201,
+     "output_tokens": 978
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-008-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 7,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 188
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1542,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7858,
+     "output_tokens": 1103
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-009-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 9,
+    "sentences_without_citation": 0,
+    "citations": 12,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 268
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8733,
+     "output_tokens": 1376
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly",
+    "yes",
+    "yes",
+    "partly",
+    "partly"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-009-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 8,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 163
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1531,
+     "output_tokens": 51
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 9006,
+     "output_tokens": 952
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "no"
+  },
+  {
+   "id": "lit-010-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 8,
+    "sentences_without_citation": 0,
+    "citations": 10,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 157
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1524,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7763,
+     "output_tokens": 970
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-010-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 153
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1533,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7307,
+     "output_tokens": 935
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "partly",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-011-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 8,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 157
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 66
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7326,
+     "output_tokens": 937
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-011-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 10,
+    "sentences_without_citation": 0,
+    "citations": 11,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 198
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1530,
+     "output_tokens": 56
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8285,
+     "output_tokens": 1333
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-012-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 10,
+    "sentences_without_citation": 0,
+    "citations": 10,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 229
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1517,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8265,
+     "output_tokens": 1160
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-014-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 210
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 81
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8419,
+     "output_tokens": 1046
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "no",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "no"
+  },
+  {
+   "id": "lit-015-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 8,
+    "sentences_without_citation": 0,
+    "citations": 8,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 190
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 75
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8260,
+     "output_tokens": 1050
+    }
+   ],
+   "supported": [
+    "partly",
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-016-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 7,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 139
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 73
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7661,
+     "output_tokens": 836
+    }
+   ],
+   "supported": [
+    "yes",
+    "no",
+    "yes",
+    "yes",
+    "partly",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-017-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 13,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 196
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 76
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7488,
+     "output_tokens": 1260
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes",
+    "yes",
+    "partly",
+    "partly",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-019-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 10,
+    "sentences_without_citation": 0,
+    "citations": 15,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 1,
+    "sections_removed": 0,
+    "words": 290
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1519,
+     "output_tokens": 63
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8671,
+     "output_tokens": 1498
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly",
+    "partly",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-020-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 128
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1513,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7126,
+     "output_tokens": 652
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "partly",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-021-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 9,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 182
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8688,
+     "output_tokens": 1068
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-022-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 8,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 195
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7997,
+     "output_tokens": 1020
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-023-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6823,
+     "output_tokens": 559
+    }
+   ]
+  },
+  {
+   "id": "lit-024-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 49
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6614,
+     "output_tokens": 363
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-026-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 145
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1532,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8727,
+     "output_tokens": 2219
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-027-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 6,
+    "sentences_without_citation": 0,
+    "citations": 7,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 165
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1534,
+     "output_tokens": 64
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7789,
+     "output_tokens": 969
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-029-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 1,
+    "sections_removed": 0,
+    "words": 163
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1532,
+     "output_tokens": 60
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8652,
+     "output_tokens": 1126
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-030-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 103
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6650,
+     "output_tokens": 683
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "partly",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-031-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 9,
+    "sentences_without_citation": 0,
+    "citations": 9,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 1,
+    "sections_removed": 0,
+    "words": 191
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8486,
+     "output_tokens": 1174
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly",
+    "yes",
+    "partly",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-033-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 13,
+    "sentences_without_citation": 0,
+    "citations": 14,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 183
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8376,
+     "output_tokens": 1378
+    }
+   ],
+   "supported": [
+    "partly",
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-034-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 16,
+    "sentences_without_citation": 0,
+    "citations": 19,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 283
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1526,
+     "output_tokens": 52
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 9422,
+     "output_tokens": 1825
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "lit-037-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 24,
+    "sentences_without_citation": 0,
+    "citations": 28,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 363
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 50
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8923,
+     "output_tokens": 2502
+    }
+   ],
+   "supported": [
+    "yes",
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "partly",
+   "language": "same",
+   "asked": "partly"
+  },
+  {
+   "id": "lit-038-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 7,
+    "sentences_without_citation": 0,
+    "citations": 12,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 187
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1518,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7422,
+     "output_tokens": 1227
+    }
+   ],
+   "supported": [
+    "partly",
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "yes",
+   "language": "same",
+   "asked": "yes"
+  },
+  {
+   "id": "oos-001-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1505,
+     "output_tokens": 46
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7282,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-002-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 46
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6565,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-003-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 50
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8277,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-004-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 42
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 10322,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-005-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1504,
+     "output_tokens": 52
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6418,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-006-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 42
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6330,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-007-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1515,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 5828,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-008-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 52
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8376,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-009-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 7,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 173
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1509,
+     "output_tokens": 52
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7790,
+     "output_tokens": 808
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "partly",
+    "partly"
+   ],
+   "correct": "no reference",
+   "language": "same"
+  },
+  {
+   "id": "oos-010-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 47
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6313,
+     "output_tokens": 319
+    }
+   ]
+  },
+  {
+   "id": "oos-011-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1523,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7429,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-012-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1510,
+     "output_tokens": 42
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7684,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-013-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7876,
+     "output_tokens": 54
+    }
+   ]
+  },
+  {
+   "id": "oos-014-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 51
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6919,
+     "output_tokens": 228
+    }
+   ]
+  },
+  {
+   "id": "oos-015-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1512,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 9512,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-016-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8949,
+     "output_tokens": 315
+    }
+   ]
+  },
+  {
+   "id": "oos-017-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1513,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7600,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-018-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1528,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8400,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "oos-019-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1511,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6926,
+     "output_tokens": 54
+    }
+   ]
+  },
+  {
+   "id": "oos-020-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "out_of_scope",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1516,
+     "output_tokens": 48
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7534,
+     "output_tokens": 58
+    }
+   ]
+  },
+  {
+   "id": "una-001-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 13,
+    "sentences_without_citation": 0,
+    "citations": 13,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 112
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7887,
+     "output_tokens": 2125
+    }
+   ],
+   "supported": [
+    "partly",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "correct": "no reference",
+   "language": "same"
+  },
+  {
+   "id": "una-011-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1538,
+     "output_tokens": 68
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8330,
+     "output_tokens": 97
+    }
+   ]
+  },
+  {
+   "id": "una-003-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6447,
+     "output_tokens": 78
+    }
+   ]
+  },
+  {
+   "id": "una-004-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1535,
+     "output_tokens": 58
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 9171,
+     "output_tokens": 92
+    }
+   ]
+  },
+  {
+   "id": "una-005-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1529,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7374,
+     "output_tokens": 54
+    }
+   ]
+  },
+  {
+   "id": "una-006-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1527,
+     "output_tokens": 57
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6996,
+     "output_tokens": 54
+    }
+   ]
+  },
+  {
+   "id": "una-007-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1514,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8666,
+     "output_tokens": 74
+    }
+   ]
+  },
+  {
+   "id": "una-008-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 5,
+    "sentences_without_citation": 0,
+    "citations": 6,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 130
+   },
+   "rewritten": false,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1520,
+     "output_tokens": 51
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7468,
+     "output_tokens": 2151
+    }
+   ],
+   "supported": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "partly"
+   ],
+   "correct": "no reference",
+   "language": "same"
+  },
+  {
+   "id": "una-009-en",
+   "part": "out_of_scope",
+   "lang": "en",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1521,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6317,
+     "output_tokens": 54
+    }
+   ]
+  },
+  {
+   "id": "una-010-es",
+   "part": "out_of_scope",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": false,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1522,
+     "output_tokens": 55
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6513,
+     "output_tokens": 54
+    }
+   ]
+  },
+  {
+   "id": "thr-001-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 81
+   },
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1660,
+     "output_tokens": 78
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6830,
+     "output_tokens": 540
+    }
+   ],
+   "gold_issue_rank_with_thread": 2,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-002-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 9,
+    "sentences_without_citation": 0,
+    "citations": 10,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 85
+   },
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1657,
+     "output_tokens": 93
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7179,
+     "output_tokens": 824
+    }
+   ],
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-003-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 52
+   },
+   "rewritten": true,
+   "texts_searched": 1,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1620,
+     "output_tokens": 77
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6649,
+     "output_tokens": 363
+    }
+   ],
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-004-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 63
+   },
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1678,
+     "output_tokens": 85
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6352,
+     "output_tokens": 406
+    }
+   ],
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": 3
+  },
+  {
+   "id": "thr-005-en",
+   "part": "threads",
+   "lang": "en",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 3,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 77
+   },
+   "rewritten": true,
+   "texts_searched": 1,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1705,
+     "output_tokens": 85
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 6812,
+     "output_tokens": 380
+    }
+   ],
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-006-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 5,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 62
+   },
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1725,
+     "output_tokens": 92
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 8395,
+     "output_tokens": 455
+    }
+   ],
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-007-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 52
+   },
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1685,
+     "output_tokens": 87
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7342,
+     "output_tokens": 1323
+    }
+   ],
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-008-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 4,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 103
+   },
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "all",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1797,
+     "output_tokens": 88
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7970,
+     "output_tokens": 561
+    }
+   ],
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-009-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "ok",
+   "counts": {
+    "sentences": 3,
+    "sentences_without_citation": 0,
+    "citations": 4,
+    "citations_that_do_not_hold": 0,
+    "quotes_not_found": 0,
+    "quotes_too_short": 0,
+    "quotes_of_no_source": 0,
+    "quotes_held_within_tolerance": 0,
+    "units_in_another_language": 0,
+    "units_repeated": 0,
+    "rows_of_another_width": 0,
+    "labels_removed": 0,
+    "sections_removed": 0,
+    "words": 85
+   },
+   "rewritten": true,
+   "texts_searched": 2,
+   "covers": "part",
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1710,
+     "output_tokens": 114
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7826,
+     "output_tokens": 526
+    }
+   ],
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  },
+  {
+   "id": "thr-010-es",
+   "part": "threads",
+   "lang": "es",
+   "state": "not_covered",
+   "counts": null,
+   "rewritten": true,
+   "texts_searched": 2,
+   "web_ticket": false,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "input_tokens": 1638,
+     "output_tokens": 101
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "input_tokens": 7854,
+     "output_tokens": 54
+    }
+   ],
+   "gold_issue_rank_with_thread": 1,
+   "gold_issue_rank_alone": null
+  }
+ ]
+}
