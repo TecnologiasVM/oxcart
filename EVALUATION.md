@@ -15,7 +15,10 @@ answer written to a fixed shape, each sentence with the words of its source, mea
 [Two writers](#two-writers-an-openai-model-first) is about the call that writes given to a model of another
 provider, with the first model behind it, measured in two runs on 4 December 2026: one with the instructions
 Claude Haiku 5.5 has, in which the new writer answered in a few sentences, and one in which it is told to give
-all that the evidence holds on the question; "How it works" reads its figures from the second. The file
+all that the evidence holds on the question; "How it works" reads its figures from the second. Its last
+part is about [the hosted demo's first writer](#the-hosted-demos-first-writer-chosen-by-reading-not-measured),
+another model of that provider, chosen by reading three writers' answers to nine questions and not measured
+on the test set. The file
 ends with other limits, the numbers that have no published record, notes on the data, and the commands that run
 it.
 
@@ -1347,6 +1350,10 @@ instructions ask for. That is not what is served. The part ends with
 paragraph of its own on what to give, a higher reasoning effort and a minute to write; every number of the
 first run stands beside it there.
 
+Both runs are `gpt-6.1-terra`'s. The hosted demo's first writer is another model, `gpt-6.2-sol` at reasoning
+effort `low`, chosen by reading and measured in no run:
+[the part's last section](#the-hosted-demos-first-writer-chosen-by-reading-not-measured).
+
 ### Read this first (the first run)
 
 - **One run.** The 151 questions and the ten follow-ups, once, on 4 December 2026 (16:46 to 17:14 UTC), on a
@@ -1661,6 +1668,61 @@ answers would be late and Claude Haiku 5.5 would write them, shorter. The waits 
 development machine; a wait of up to 110 seconds between the evidence and the answer was not tried on the
 host. The sealed set was not run, and through the public service this was not measured.
 
+### The hosted demo's first writer: chosen by reading, not measured
+
+The hosted demo's first writer is `gpt-6.2-sol` at reasoning effort `low`: two settings on the host
+(`PREMIUM_MODEL` and `PREMIUM_EFFORT`), set on 4 December 2026; the code holds no first writer's id. It was chosen
+by reading: three writers answered nine questions once each, no judge. It was not measured on the 151
+questions: every number of the written answers in the results tables, here and in the README, is
+`gpt-6.1-terra`'s run. Both checks
+read every answer, whoever writes it.
+
+**The side-by-side.** The code of the second run, as served, on a development machine against the hosted
+stores, on 4 December 2026. Between writers only the model and its reasoning effort changed: the first
+writer's paragraph, the provider's setting for longer replies, the 60 seconds and both checks were the same
+for the three. Nine questions: the five longer questions kept outside this repository, and two literature
+and two catalogue questions of the test set (`lit-002-en`, `lit-004-es`, `cat-001-en`, `cat-003-es`). Each
+writer answered each question once. `gpt-6.1-terra`'s answers to the four test questions are the second
+run's own; its other five were asked that day. The answers were then read side by side. What was counted:
+
+| | `gpt-6-luna`, effort `medium` | `gpt-6.1-terra`, effort `medium` | `gpt-6.2-sol`, effort `low` |
+|---|---|---|---|
+| Answers it wrote, of nine | 9 | 9 | 9 |
+| Late or cut, and written by Claude Haiku 5.5 | 0 | 0 | 0 |
+| Words shown, the nine answers together | 996 | 1,124 | 1,298 |
+| Units kept after both checks, of those written | 37 of 44 | 52 of 53 | 50 of 52 |
+| Answers with a list (none has a table) | 1 | 2 | 4 |
+| The writing call: median, longest | 12.6 s, 20.3 s | 20.3 s, 33.3 s | 9.4 s, 19.6 s |
+| The answer on the page: median, longest | 20.2 s, 33.1 s | 28.7 s, 46.0 s | 18.8 s, 33.0 s |
+| Cost of a question, mean of the nine (model calls only) | 0.0028 USD | 0.0129 USD | 0.0202 USD |
+
+The first check removed no unit of any writer; the second removed 7, 1 and 2. A cost counts the first
+writer's call at its own price (USD per million tokens in and out, read on each model's page that day: 0.10
+and 0.50, 1.00 and 5.00, 2.00 and 10.00) and Claude Haiku 5.5's calls, the query rewriting and the second
+check. At `low`, `gpt-6.2-sol`'s replies reported no reasoning tokens.
+
+**Its limits.** One answer a question: a writer gives another answer the next time it is asked. No judge:
+nothing here says which writer's sentences are stated by their sources, or which answers agree with a
+reference. Nobody compared the answers with their sources: they were read as a reader reads them, and the
+choice rests on that reading. Nine questions, five of them long, are not the test set, so a mean of the nine
+is above a usual question's. The second check was fitted on Claude Haiku 5.5's answers and was fitted again
+for none of the three. The answers are not published, and no outcome file holds these counts.
+
+**What a question costs with it: an estimate.** About 0.016 USD for a question of the test set's mix, where
+`gpt-6.1-terra`'s run measured 0.0100. The estimate takes the mean writing call of that run (4,342 tokens in,
+930 out), scales the tokens out by what the two writers wrote on the nine questions (8,210 output tokens
+against 12,629), prices them at `gpt-6.2-sol`'s price and adds Claude Haiku 5.5's part of a question (about
+0.001 USD). No run measured it.
+
+**A look through the public service: a look, not a measurement.** On 4 December 2026, with the two settings
+on the host, five questions were asked once each by the eval's way in: two catalogue questions of the test
+set, two of the longer questions, one out of scope. `gpt-6.2-sol` wrote the four answers; of the question
+out of scope it said so, and no answer was written. No answer went to Claude Haiku 5.5. The checks removed no
+unit of the 23 written. The evidence was on the page after 2.6 to 5.3 s; the checked answer after 10.1 and
+10.0 s for the catalogue questions and 27.6 and 34.8 s for the long ones (251 and 286 words), the writing
+call taking 4.2 to 20.4 s. The host cut no wait; a wait near the 110 seconds the backend allows was not
+seen, and stays untried there.
+
 ## Other limits
 
 - The pool that produced the gold was built from keyword, vector and hybrid search, so those arms are favoured
@@ -1713,6 +1775,9 @@ reported as measured; nothing here lets a reader recount them.
   the judge's marks; a first try on six answers before them), and the five long questions asked once more with
   the check on ([The second check](#the-second-check-does-a-quote-state-its-sentence)); the sentences it
   removed in the run are not published, only their counts.
+- For the hosted demo's first writer: every count of the side-by-side of three writers (nine questions once
+  each; the answers were read and are not published) and of the look of five questions through the public
+  service ([The hosted demo's first writer](#the-hosted-demos-first-writer-chosen-by-reading-not-measured)).
 - The cost of all question embeddings, under 0.01 USD ([Data notes](#data-notes)).
 - In the README: the corpus counts (1,424 documents, their years; 653 passages from 296 documents for the First
   Issue), the store-dependent tests that passed on 2026-11-18, and the half minute the demo takes to wake.

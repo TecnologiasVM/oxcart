@@ -265,6 +265,27 @@
   1.25,
   5
  ],
+ "demo": {
+  "first_writer": {
+   "model": "gpt-6.2-sol",
+   "effort": "low"
+  },
+  "chosen": {
+   "writers": 3,
+   "questions": 9
+  },
+  "look": {
+   "questions": 5,
+   "written": 4,
+   "units": 23,
+   "removed": 0,
+   "sent_to_second_writer": 0,
+   "answer_seconds": [
+    10,
+    34.8
+   ]
+  }
+ },
  "spend_limit": {
   "set": true
  },

@@ -21,7 +21,10 @@ cannot be reached the page shows what the other returned and says which one is m
 A visitor may ask 10 questions a minute and 100 a day; the service takes 2,000 questions a day and makes at most
 200 model calls a day (about 3.7 USD a month at the measured averages with Claude Haiku 5.5 writing: 66
 questions a day at 0.00188 USD; with the first writer on and writing its 50 answers a day at 0.0100 USD,
-about 15.9 USD a month, of which about 13.5 USD at OpenAI). A written answer takes three or four of
+about 15.9 USD a month, of which about 13.5 USD at OpenAI: that is `gpt-6.1-terra`, the writer that was
+measured. With the hosted demo's writer, `gpt-6.2-sol` at reasoning effort `low`, an estimate and not a
+measurement: about 0.016 USD a question, so about 24.5 USD a month at the same 50 answers a day, of which about
+22 USD at OpenAI). A written answer takes three or four of
 those calls: the query rewriting before the search, for every question; the call that writes the answer; the
 second check, which reads its sentences beside their quotes; and one for a web part. So 200 calls are about
 66 answered questions a day, where they were about 100 before the second check; the limit itself was not
@@ -72,14 +75,25 @@ rewriting, the second check and the web part stay on Claude Haiku 5.5. For whoev
   they go to both. The request asks that the reply not be stored (`store: false`). The second check still
   sends the question, the kept sentences and the text around their quotes to Anthropic. The page's privacy
   paragraph names both.
+- **The hosted demo's settings.** The hosted demo's first writer is `gpt-6.2-sol` at reasoning effort `low`:
+  two settings on the host, `PREMIUM_MODEL=gpt-6.2-sol` and `PREMIUM_EFFORT=low`, beside its key and its
+  day's count (`PREMIUM_LIMIT_PER_DAY`). It was chosen by reading: three writers answered nine questions once
+  each, no judge. It was not measured on the 151 questions: every number of the written answers in the
+  results tables is `gpt-6.1-terra`'s run. Both checks read every answer, whoever writes it. Its cost is an
+  estimate: about 0.016 USD a question of the test set's mix, from the tokens it wrote on the nine questions
+  and its price (2.00 USD a million tokens in, 10.00 out, read on 4 December 2026), where `gpt-6.1-terra`'s
+  run measured 0.0100. A look of five questions through the public service, not a measurement: it wrote the
+  four answers, the checks removed no sentence, and the longest wait for an answer was 34.8 seconds
+  ([EVALUATION.md](../EVALUATION.md#the-hosted-demos-first-writer-chosen-by-reading-not-measured)).
+  To serve the measured pair, set `PREMIUM_MODEL=gpt-6.1-terra`, remove `PREMIUM_EFFORT`, and restart.
 - **How much it writes.** The first writer has a paragraph of its own in the instructions (to give every fact
   of the evidence that bears on the question), the provider's setting for longer replies
   (`PREMIUM_VERBOSITY=high`) and reasoning effort `medium` (`PREMIUM_EFFORT`). With these a literature
   answer has twice the words it had without them, at 1.75 times the cost of a question and more than twice
   the wait
   ([EVALUATION.md](../EVALUATION.md#the-second-run-the-first-writer-told-what-to-give)). `PREMIUM_EFFORT=low`
-  on the backend, and a restart, make it faster and cheaper with the same paragraph; that pair was seen on six
-  questions and never judged. At `high` three of six answers were not written in the 60 seconds.
+  on the backend, and a restart, make it faster and cheaper with the same paragraph; that pair
+  (`gpt-6.1-terra` at `low`) was seen on six questions and never judged. At `high` three of six answers were not written in the 60 seconds.
 - **A day's count of its own.** `PREMIUM_LIMIT_PER_DAY` (50) answers a day, counted in the process's memory
   like every count here, a failed call included; past it Claude Haiku 5.5 writes and "How it was made" says
   the first model had written its answers for the day. A writing step takes one of the day's 200 model calls
@@ -93,7 +107,8 @@ rewriting, the second check and the web part stay on Claude Haiku 5.5. For whoev
   when the first failed at once), the second check 20: the backend waits up to 110 seconds for an answer, and
   the page up to 120. The evidence is on the page all that time. The host must let a response stay open and
   silent that long between its two lines: the longest silence is the 110 seconds, on the path where the first
-  writer is late and the second slow. That was not tried on the host.
+  writer is late and the second slow. That was not tried on the host: the longest wait seen there is 34.8
+  seconds, in a look of five questions.
 - **What the page shows of the literature has not changed:** 700 characters of a passage (`ASK_SHOWN_CHARS`),
   though the writer reads up to 3,500 of the first three passages and 1,200 of the others. Raising that
   setting shows more of a publication on a public page; it is a decision about the publications, and it has

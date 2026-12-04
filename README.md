@@ -60,6 +60,13 @@ first was given the instructions Claude Haiku 5.5 has and answered in a few sent
 table the first writer is told to give every fact of the evidence that bears on the question; it wrote every
 answer of the run.
 
+**Which model writes on the hosted demo.** The hosted demo's first writer is `gpt-6.2-sol` at reasoning
+effort `low`: two settings on the host. It was chosen by reading: three writers answered nine questions once
+each, no judge. It was not measured on the 151 questions: every number of the written answers in the table
+below is `gpt-6.1-terra`'s run. Both checks read every answer, whoever writes it. The three writers' totals, and a
+look of five questions through the public service, are in the Limits under the table and in
+[EVALUATION.md](EVALUATION.md#the-hosted-demos-first-writer-chosen-by-reading-not-measured).
+
 | Measure | Result |
 |---|---|
 | Issue found: top-1 / top-3 accuracy | 29 of 32 (91%) / 32 of 32 held-out catalogue questions, through the lookup as served. The 32 were kept aside while the lookup was built, then reused, with the other 48, when the short vector it serves was chosen |
@@ -72,7 +79,7 @@ answer of the run.
 | Length and form of a shown answer | A literature answer shows 179 words at the median (32 to 568): 22 of the 40 written have 150 to 350 words, 14 fewer and 4 more; 31 have two to four sections and 19 a list or a table. A catalogue answer, to a question that asks one fact, shows 54 words at the median (25 to 142); 20 of 80 hold a list or a table. The earlier run: 90 and 12 words. Version 1.2.0: 127.5 and 48 |
 | Out of scope: no written answer | 30 of 30 got no written answer; the writer is told to answer nothing outside the scope. Version 1.2.0: 27 of 30 |
 | Cost per question (model calls only; embeddings and web search apart) | median 0.00878 USD, p95 0.01918 USD (mean 0.01000, max 0.03469): three model calls, the query rewriting (0.00018 USD), the answer by `gpt-6.1-terra` (median 0.00788 USD, mean 0.00899), which reads up to seven passages, and the second check (median 0.00081 USD, mean 0.00104). The earlier run, with short answers: median 0.00497, mean 0.00572. Version 1.2.0, Claude Haiku 5.5 writing: median 0.00162, mean 0.00188 |
-| Latency | On the development machine: evidence on the page, median 2.92 s, p95 3.84 s; checked answer, median 16.62 s, p95 42.96 s (the earlier run, with short answers: 6.97 s and 21.73 s; version 1.2.0: 7.59 s and 18.85 s). The call that writes takes 10.54 s at the median, 29.68 s at the 95th percentile and 55.4 s at most, of the 60 it is allowed; the second check 3.61 s and 9.92 s; the query rewriting 1.04 s (median) before the search. Through the public service, version 1.0 showed the evidence after 1.04 s (median); this version has not been measured there |
+| Latency | On the development machine: evidence on the page, median 2.92 s, p95 3.84 s; checked answer, median 16.62 s, p95 42.96 s (the earlier run, with short answers: 6.97 s and 21.73 s; version 1.2.0: 7.59 s and 18.85 s). The call that writes takes 10.54 s at the median, 29.68 s at the 95th percentile and 55.4 s at most, of the 60 it is allowed; the second check 3.61 s and 9.92 s; the query rewriting 1.04 s (median) before the search. Through the public service, version 1.0 showed the evidence after 1.04 s (median); this version has not been measured there (five questions were looked at: the Limits below) |
 
 **Limits.** The table is one run, and one run cannot tell a difference of one or two questions from the
 spread between runs: on 24 November 2026, three runs of the code before version 1.1 gave 10, 10 and 10
@@ -97,6 +104,20 @@ run. The first writer wrote every answer, so the run says nothing of the answers
 cannot write: those are Claude Haiku 5.5's, measured in version 1.2.0's run (11 in full, 78 correct, 92 in
 100). Its slowest reply took 55.4 of the 60 seconds it is allowed. Its reasoning effort, `medium`, was chosen
 on six questions asked once at each of three efforts, by how many sentences the checks kept.
+**The hosted demo's writer.** The hosted demo's first writer is `gpt-6.2-sol` at reasoning effort `low`: two
+settings on the host. It was chosen by reading: three writers answered nine questions once each, no judge
+(five long questions kept outside this repository, two literature and two catalogue questions of the test
+set). Over the nine, `gpt-6-luna` at effort `medium` showed 996 words and kept 37 of the 44 units it wrote
+after both checks, its writing call took 12.6 s at the median and a question cost 0.0028 USD on average;
+`gpt-6.1-terra` at `medium`: 1,124 words, 52 of 53 units, 20.3 s, 0.0129 USD; `gpt-6.2-sol` at `low`: 1,298
+words, 50 of 52 units, 9.4 s, 0.0202 USD. No answer of the 27 was late or cut. That is one answer a question,
+no judge marked them, and nobody compared the answers with their sources. It was not measured on the 151
+questions: every number of the written answers in the table is `gpt-6.1-terra`'s run, and how the demo's
+answers would score there is not known. Both checks read every answer, whoever writes it. A look through the public service on 4
+December 2026, five questions once each, is a look and not a measurement: `gpt-6.2-sol` wrote the four
+answers and none for the question out of scope, the checks removed no sentence of the 23 written, none went
+to Claude Haiku 5.5, and the checked answer was on the page after 10.0 to 34.8 s
+([EVALUATION.md](EVALUATION.md#the-hosted-demos-first-writer-chosen-by-reading-not-measured)).
 The second check costs answers in full, time and money, as measured in version
 1.2: without it, with Claude Haiku 5.5 writing, 15 literature answers agreed in full and the answer came
 after 5.29 s at the median. It is a model's judgment, by Claude Haiku 5.5, and its instructions and effort
@@ -282,6 +303,9 @@ no answer.
     answer, and after "no credit" or a refused key the first is not called for an hour. If both fail the page
     shows the evidence alone. "How it was made" names the model that wrote each answer and, when it was the
     second, says why. With `PREMIUM_MODEL` or its key unset, Claude Haiku 5.5 writes, as in version 1.2.0.
+    The hosted demo's first writer is `gpt-6.2-sol` at reasoning effort `low` (two settings on the host),
+    chosen by reading three writers' answers to nine questions and not measured on the 151 questions; the
+    run named above is `gpt-6.1-terra`'s ([EVALUATION.md](EVALUATION.md#the-hosted-demos-first-writer-chosen-by-reading-not-measured)).
   - *Which provider receives what:* query rewriting sends the question and, for a follow-up, the turns it
     follows to Anthropic. The search sends the question and its translation to OpenAI, for their vectors. The
     writing call sends the question and the cards and passages shown (of a passage, what the writer reads:

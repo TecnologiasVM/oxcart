@@ -83,6 +83,16 @@ export type HowFigures = {
     literature: { weaviate: string; objects: number; dimensions: number; index: { type: string; similarity: string; compression: string } };
   };
   points_a_question: [number, number];
+  /**
+   * The hosted demo's first writer (two settings on the host), how it was chosen (by reading the answers of
+   * `writers` writers to `questions` questions; the results run is another writer's) and a look through the
+   * public service. Recorded values: no run measured them.
+   */
+  demo: {
+    first_writer: { model: string; effort: string };
+    chosen: { writers: number; questions: number };
+    look: { questions: number; written: number; units: number; removed: number; sent_to_second_writer: number; answer_seconds: [number, number] };
+  } | null;
   /** that a monthly spend limit is set at the provider; its amount is not published */
   spend_limit: { set: true } | null;
   trace: {

@@ -58,8 +58,11 @@ export default function HowItWorks() {
   const f = numbers(lang);
   const dataLang = (l: Lang) => (l === lang ? undefined : l);
   const writer = modelName(F.limits.models.writer);
-  // the model that writes first, when the run of the results had two writers in order
-  const first = F.run.first_writer ? modelName(F.run.first_writer.model) : null;
+  // the model that writes first: the hosted demo's (two settings on the host, recorded) when one is recorded, else
+  // the one of the results run when that run had two writers in order. `measured` is always the run's
+  const measured = F.run.first_writer ? modelName(F.run.first_writer.model) : null;
+  const demo = F.demo && measured ? F.demo : null;
+  const first = demo ? modelName(demo.first_writer.model) : measured;
   const steps = WEB ? 5 : 4;
 
   // ---------------------------------------------------------------- 2. the path of a question
@@ -76,6 +79,7 @@ export default function HowItWorks() {
   const stepArgs = {
     writer,
     first,
+    effort: demo ? demo.first_writer.effort : null,
     numbers: f.n(S.literature.dimensions),
     issues: f.n(F.limits.issues),
     passages: f.n(F.limits.passages),
@@ -274,6 +278,12 @@ export default function HowItWorks() {
 
             <Section id="h-res" title={w.resH}>
               <p>{w.resSet(f.n(run.questions.all), f.n(run.questions.catalogue), f.n(run.questions.literature), f.n(run.questions.out_of_scope))}</p>
+              {demo && measured && (
+                <p data-testid="demo-writer">
+                  {w.demoWriter({ model: modelName(demo.first_writer.model), effort: demo.first_writer.effort, writers: f.n(demo.chosen.writers), questions: f.n(demo.chosen.questions), all: f.n(run.questions.all), measured })}
+                  {w.demoLook({ model: modelName(demo.first_writer.model), questions: f.n(demo.look.questions), written: f.n(demo.look.written), removed: f.n(demo.look.removed), units: f.n(demo.look.units), min: f.seconds(demo.look.answer_seconds[0]), max: f.seconds(demo.look.answer_seconds[1]) })}
+                </p>
+              )}
               <ul className="ledger" data-testid="results">
                 {results.map((r) => (
                   <li key={r.id} data-result={r.id}>

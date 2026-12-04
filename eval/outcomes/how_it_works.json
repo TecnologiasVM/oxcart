@@ -77,6 +77,34 @@
   "run": "the monthly spend limit of the model key's workspace, set at the provider and kept low; its amount is not published",
   "stated": "docs/OPERATIONS.md, \"What the limits are, and what they are not\" (not in EVALUATION.md)"
  },
+ "demo": {
+  "first_writer": {
+   "model": "gpt-6.2-sol",
+   "effort": "low",
+   "run": "the hosted demo's two settings, PREMIUM_MODEL and PREMIUM_EFFORT, as they were set on the host on 2026-12-04; the code holds no first writer's id",
+   "stated": "EVALUATION.md, \"The hosted demo's first writer: chosen by reading, not measured\""
+  },
+  "chosen": {
+   "writers": 3,
+   "questions": 9,
+   "run": "three first writers answered nine questions once each on a development machine, no judge; the answers were read side by side. The run of the results is another writer's, the one that was measured",
+   "stated": "EVALUATION.md, \"The hosted demo's first writer: chosen by reading, not measured\""
+  },
+  "look": {
+   "date": "2026-12-04",
+   "questions": 5,
+   "written": 4,
+   "units": 23,
+   "removed": 0,
+   "sent_to_second_writer": 0,
+   "answer_seconds": {
+    "min": 10.0,
+    "max": 34.8
+   },
+   "run": "five questions once each through the public service by the eval's way in (two catalogue, two long literature ones, one out of scope), no judge: a look, not a measurement",
+   "stated": "EVALUATION.md, \"The hosted demo's first writer: chosen by reading, not measured\""
+  }
+ },
  "trace": {
   "stated": "The traced question as the served system returned it on 2026-11-23, through the eval's way in to the public service: asked after a first question about the same issue; scores as returned. The opening question's answer, the passages and the timings are left out.",
   "date": "2026-11-23",
