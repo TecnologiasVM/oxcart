@@ -351,3 +351,29 @@ def test_who_wrote_is_counted_and_the_first_writers_calls_are_summed_apart():
     usual = chat_arm.call_summary(rows, "write")                             # the answer model's own writing calls
     assert usual["n"] == 1 and "model" not in usual
     assert chat_arm.writer_counts([row(4, [call("rewrite"), call("write"), call("verify")])]) == {}    # no first writer: nothing said
+
+
+def test_the_form_of_the_shown_answers_is_counted_by_part():
+    def answer(covers, *sections, state="ok"):
+        return {"state": state, "covers": covers,
+                "layout": {"summary": [0], "not_found": [],
+                           "sections": [{"heading": "A made-up heading", "blocks": [{"type": kind} for kind in kinds]} for kinds in sections]}}
+
+    rows = [
+        {"id": "q-1", "part": "literature", "answer": answer("all", ["paragraph", "list"], ["table"], ["paragraph"])},
+        {"id": "q-2", "part": "literature", "answer": answer("part", ["paragraph"])},
+        {"id": "q-3", "part": "literature", "answer": answer("part", ["list", "list"], ["callout"])},
+        {"id": "q-4", "part": "literature", "answer": {"state": "not_covered"}},             # no answer: not counted
+        {"id": "q-5", "part": "catalogue", "answer": answer("all")},                         # a summary alone
+        {"id": "q-6", "part": "threads", "answer": answer("all", ["table"])},                # a follow-up: not a part
+    ]
+    assert chat_arm.form_of(rows[0]["answer"]) == {"sections": 3, "lists": 1, "tables": 1, "callouts": 0}
+    assert chat_arm.form_of(rows[2]["answer"]) == {"sections": 2, "lists": 2, "tables": 0, "callouts": 1}
+    assert chat_arm.form_counts(rows) == {
+        "literature": {"answers": 3, "with_a_list": 2, "with_a_table": 1, "with_a_list_or_a_table": 2,
+                       "with_two_to_four_sections": 2, "sections_median": 2, "covers": {"all": 1, "part": 2}},
+        "catalogue": {"answers": 1, "with_a_list": 0, "with_a_table": 0, "with_a_list_or_a_table": 0,
+                      "with_two_to_four_sections": 0, "sections_median": 0, "covers": {"all": 1, "part": 0}},
+    }
+    assert chat_arm.form_counts([{"id": "q-7", "part": "catalogue", "answer": {"state": "ok", "sentences": []}}]) == {}   # a flat answer
+

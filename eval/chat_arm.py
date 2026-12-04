@@ -355,6 +355,35 @@ def _median_words(rows: list) -> dict:
     return out
 
 
+def form_of(answer: dict) -> dict:
+    """The form of one shown structured answer: how many sections it has and how many blocks of each kind
+    (counts of the layout the page draws, after both checks; no text)."""
+    sections = (answer.get("layout") or {}).get("sections") or []
+    kinds = collections.Counter(block.get("type") for section in sections for block in section.get("blocks") or [])
+    return {"sections": len(sections), "lists": kinds["list"], "tables": kinds["table"], "callouts": kinds["callout"]}
+
+
+def form_counts(rows: list) -> dict:
+    """The shown structured answers of the questions asked once, by part: how many there are, how many hold a
+    list, a table, either, their sections at the median, and how many say they cover all of their question
+    and how many part of it (the writer's own word, ``covers``). Empty for a run of flat answers."""
+    out = {}
+    for part in ("catalogue", "literature"):
+        answers = [r["answer"] for r in rows if r["part"] == part and (r.get("answer") or {}).get("state") == "ok"
+                   and "layout" in r["answer"]]
+        if not answers:
+            continue
+        forms = [form_of(answer) for answer in answers]
+        covers = collections.Counter(answer.get("covers") for answer in answers)
+        out[part] = {"answers": len(answers), "with_a_list": sum(f["lists"] > 0 for f in forms),
+                     "with_a_table": sum(f["tables"] > 0 for f in forms),
+                     "with_a_list_or_a_table": sum(f["lists"] + f["tables"] > 0 for f in forms),
+                     "with_two_to_four_sections": sum(2 <= f["sections"] <= 4 for f in forms),
+                     "sections_median": statistics.median(f["sections"] for f in forms),
+                     "covers": {"all": covers["all"], "part": covers["part"]}}
+    return out
+
+
 def _share(count: int, of: int) -> str:
     return f"{count} of {of}" + (f" ({100 * count / of:.0f}%)" if of else "")
 
@@ -474,6 +503,15 @@ def table(args) -> None:
                 print(f"{part:<12} {lang:<3} n={len(mine):<3} judged {sum(marks.values())}: yes {_share(marks['yes'], len(mine))}; "
                       f"partly {marks['partly']}; no {marks['no']}; not written {len(mine) - sum(marks.values())}{extra}")
 
+    forms = form_counts(single)
+    if forms:
+        print("\n## The form of the shown answers (after both checks; the questions asked once)\n")
+        words = _median_words(single)
+        for part, f in forms.items():
+            print(f"{part:<12} answers {f['answers']}; words at the median {words.get(part)}; with a list {f['with_a_list']}, a table "
+                  f"{f['with_a_table']}, either {f['with_a_list_or_a_table']}; with two to four sections {f['with_two_to_four_sections']} "
+                  f"(median {f['sections_median']}); cover all of the question {f['covers']['all']}, part {f['covers']['part']}")
+
     threads = [r for r in rows if r["part"] == "threads"]
     if threads:
         print("\n## Follow-ups: is the first question's issue among the issues returned for the follow-up\n")
@@ -529,6 +567,8 @@ def table(args) -> None:
                            "texts_searched": len((r.get("evidence") or {}).get("searches") or []) or 1,
                            # with the web step's setting on: whether the written answer covers all of the question or part
                            **({"covers": r["answer"]["covers"]} if r.get("answer", {}).get("covers") else {}),
+                           # a shown structured answer's form: its sections and its blocks of each kind (counts)
+                           **({"form": form_of(r["answer"])} if r.get("answer", {}).get("state") == "ok" and "layout" in r["answer"] else {}),
                            # whether the answer carried a ticket for the web step (only that it did: never the ticket)
                            "web_ticket": bool((r.get("answer") or {}).get("web")),
                            "calls": [{k: c[k] for k in ("purpose", "state", "input_tokens", "output_tokens", "model", "reasoning_tokens",
@@ -561,7 +601,8 @@ def table(args) -> None:
                                                 # the second check: what it read and removed, and when it did not run
                                                 "stated": stated_counts(rows),
                                                 "shown": {"sentences": sum(len((r.get("answer") or {}).get("sentences") or []) for r in rows),
-                                                          "words_median": _median_words(single)},
+                                                          "words_median": _median_words(single),
+                                                          **({"form": forms} if forms else {})},
                                                 # who wrote, with a first writer of another provider: counts
                                                 **({"writers": wrote} if wrote else {}),
                                                 "calls": {**{purpose: summary for purpose in ("rewrite", "write", "verify")
