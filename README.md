@@ -449,8 +449,14 @@ no answer.
     held reasoning, so the call made again did not run once: what it does on a real reply is known from
     tests with made-up replies only
     ([EVALUATION.md](EVALUATION.md#what-was-found-afterwards-and-what-changed)).
-  - *Not in this version:* pictures from the web, stored examples of deep answers, and a store that outlives
-    a restart.
+  - *Stored examples with their answers:* nine example questions, from basic to expert, were asked once
+    each in deep mode. By program, an answer may be shown with at least 6 units shown and at most a third
+    of its units removed by the second check; 8 of the 9 pass, one of them on its second asking, and the
+    ninth was too short twice (3 units). No judge and no person read them, and which of the passing ones
+    are shown was chosen from one reading by a model, not by a person. A shown example carries its answer,
+    the day it was written, its level and its topic, and can be asked again with a fresh search
+    ([EVALUATION.md](EVALUATION.md#the-stored-examples-and-their-answers)).
+  - *Not in this version:* pictures from the web, and a store that outlives a restart.
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](EVALUATION.md)): 151 questions in Spanish
   and English, and a measured choice of a 41,126-passage subset of the literature index that answers more of them
   than the full index does. The gold for the literature questions is judged by a model, not yet by a person.

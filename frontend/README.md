@@ -114,6 +114,15 @@ becomes an address.
   read at run time: the set is changed on the host, with no build. Missing, malformed, or not there within
   two seconds: no plate, and the first screen is as it was.
 
+- **The stored examples with their answers.** `<base>/stored-answers.json`, read once at build time by
+  `scripts/store-examples.mjs` (a GET, no key): each chosen example with its evidence, the answer written
+  for it once, the day it was asked, its level and its topic. The build writes what the page reads of it
+  to `public/stored-examples.json`, which git ignores. A stored example then opens with its answer and its
+  marks (stored answer and its day, level, topic, deep research), a question typed after it follows it,
+  and "Ask it now, with a fresh search" asks it alone. Absent or of another shape: the build's log says
+  so, and the examples keep their evidence only, refreshed from the backend as before
+  (`NEXT_PUBLIC_API_BASE` and `EXAMPLES_EVAL_KEY`). How the file is made: `docs/OPERATIONS.md`.
+
 The browser tests route the host `https://figures.invalid`: build with
 `NEXT_PUBLIC_FIGURES_BASE=https://figures.invalid` before `npx playwright test` against a built site.
 

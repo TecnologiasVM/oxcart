@@ -2098,6 +2098,48 @@ how often a reply comes without reasoning is known only by size, as above (7 of 
 units or more). It rests on three readings of one question and one pass over twelve answers. Of the three
 readings only counts were kept; no model and no person read those answers.
 
+### The stored examples and their answers
+
+The first screen's examples can ship with their answers: the answer written for each once, shown with the
+day it was written, and not searched again when a visitor opens it. Nine questions were set for them
+(`eval/data/stored_examples.json`: two basic, three intermediate, two advanced, two expert; three in Spanish;
+six with a topic). Each was asked once in deep mode on a development machine with the settings the service
+uses (`gpt-6.2-sol` at effort `medium` as the deep writer, the second check by Claude Haiku 5.5), after the
+change above (`eval/stored_examples.py`).
+
+**The rule, fixed before and applied by program:** an answer may be shown with state `ok`, no error, at least
+6 units shown, and the second check removing at most a third of the units written. One that fails may be
+asked once more; one that fails twice is not shown.
+
+| Example | Level, topic, language | Asking | Passes | Units written | Removed by the second check | Shown | Words | Answer after | The second check's call: seconds, output tokens, reasoning |
+|---|---|---|---|---|---|---|---|---|---|
+| `ex-1` | Basic, none, es | 1 | yes | 9 | 0 | 9 | 179 | 40.7 s | 6.3, 1,358, yes |
+| `ex-2` | Basic, none, en | 1 | no | 3 | 0 | 3 | 61 | 33.6 s | 5.0, 1,083, yes |
+| `ex-2` | Basic, none, en | 2 | no | 3 | 0 | 3 | 68 | 40.2 s | 6.9, 1,516, yes |
+| `ex-3` | Intermediate, none, es | 1 | yes | 9 | 0 | 9 | 291 | 43.3 s | 9.5, 2,304, yes |
+| `ex-4` | Intermediate, thematic, en | 1 | no | 5 | 0 | 5 | 128 | 40.9 s | 7.5, 1,733, yes |
+| `ex-4` | Intermediate, thematic, en | 2 | yes | 7 | 1 | 6 | 135 | 47.2 s | 8.5, 1,892, yes |
+| `ex-5` | Intermediate, airmail, en | 1 | yes | 27 | 2 | 25 | 555 | 91.4 s | 22.5, 5,507, yes |
+| `ex-6` | Advanced, postal history, es | 1 | yes | 11 | 1 | 10 | 270 | 56.0 s | 12.1, 2,852, yes |
+| `ex-7` | Advanced, cancellations, en | 1 | yes | 15 | 0 | 15 | 385 | 64.0 s | 10.8, 2,812, yes |
+| `ex-8` | Expert, varieties, en | 1 | yes | 7 | 0 | 7 | 145 | 47.0 s | 6.5, 1,485, yes |
+| `ex-9` | Expert, forgeries, en | 1 | yes | 24 | 3 | 21 | 596 | 90.7 s | 22.2, 5,525, yes |
+
+- **Eight of the nine pass.** Two failed the first time, both on the line of 6 units and with nothing
+  removed by the second check: their answers were whole and short (3 and 5 units). Asked once more, one
+  passed with 6 of its 7 units shown; the other again had 3 of 3 and is not shown. So that line turns away
+  a short answer to a simple question as it does a broken one: it does not tell the two apart.
+- In all 11 calls the second check's reply held reasoning: the call made again did not run here either.
+- The 11 answers came after 33.6 to 91.4 seconds and cost 1.10 USD in all, 83 credits of the search
+  service among it.
+
+**What this is not.** No judge and no person read these answers, and none has reference facts: the counts
+say that an answer was written, checked twice and long enough, not that it is right. Which of the passing
+ones are shown is chosen from one reading of the nine by a model, not by a person. A showcase set with
+reference facts is not part of this evaluation. The answers themselves are not in the repository: they
+hold text of the literature and of web pages, and are served with the page as the examples' evidence
+already was.
+
 ### A look through the public service: a look, not a measurement
 
 On 5 December 2026 (05:57 to 06:01 UTC), three of the twelve questions were asked once each in deep mode

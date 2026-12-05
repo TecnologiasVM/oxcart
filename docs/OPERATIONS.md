@@ -228,7 +228,18 @@ For whoever runs the service:
   about 33 deep questions when nothing else is asked, so that limit is reached before the 40 deep questions
   a day. An OpenAI model as the deep writer was not measured: its cost and its waits are not known beyond
   the look above.
-- **Not built:** pictures from the web, stored examples of deep answers, and a store that outlives a restart.
+- **The stored examples with their answers are one file on the figures host.** `stored-answers.json`, at
+  the host's root beside `first-screen.json`. It is made by hand, on a machine with the keys and a running
+  backend: `python -m eval.stored_examples ask --kept <a private folder>` asks each question of
+  `eval/data/stored_examples.json` once in deep mode (a paid deep question each; one already kept is not
+  asked again), prints numbers only and says which answers pass; `... make --kept <folder> --ids <the chosen
+  ones> --out stored-answers.json` writes the file. Upload it to the figures host, then build the page
+  again: the build fetches it with one GET and no key (`frontend/scripts/store-examples.mjs`). With the
+  file absent or of another shape the build says so in its log and refreshes the examples' evidence from
+  the backend as it did before, so the page is never without examples for it. The file holds text of the
+  literature and of web pages: it is never added to the repository. To change the examples, make the file
+  again and upload it; to go back to evidence-only examples, remove it from the host and build again.
+- **Not built:** pictures from the web, and a store that outlives a restart.
 
 ## What is in place for running it as a service
 
