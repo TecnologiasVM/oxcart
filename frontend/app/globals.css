@@ -3289,6 +3289,25 @@ html.place-lock {
   text-align: right;
   overflow-wrap: anywhere;
 }
+/* a stored example's marks under its question: stored (and when), its level, its topic, a deep one */
+.turn__chips {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.ask-chip--deep {
+  color: var(--color-cobalt);
+  border-color: currentColor;
+}
+.asknow__why {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
 /* the answer: an amber rule at its left, the summary large and light, its sections under it */
 .a {
   margin-top: 30px;

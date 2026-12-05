@@ -48,16 +48,26 @@ export default function TurnView({ turn, t, newest, service, open, storedNote, b
   const errorText = turn.error ? t.errors[turn.error.code] ?? (turn.error.message || t.errors.unreachable) : "";
   const also = turn.answer?.searches?.[1]; // the question in the other language, which the literature was searched with too
   const deep = turn.asked === "deep" || turn.written?.mode === "deep";
+  const storedAnswer = Boolean(turn.stored) && answered(turn.written);
   return (
     <article className={`turn${newest ? "" : " turn--old"}`} aria-labelledby={`q-${turn.id}`} data-testid="turn" data-turn={turn.id}>
       <header className="turn__q">
         {/* the question keeps its mode in its label: a deep one always, a quick one in a build that offers the choice */}
         <p className="label">
           {t.question}
-          {deep ? <> · <b data-testid="deep-tag">{t.modeDeep}</b></> : DEEP && !turn.stored ? <> · <span data-testid="quick-tag">{t.modeQuick}</span></> : null}
+          {deep && !turn.stored ? <> · <b data-testid="deep-tag">{t.modeDeep}</b></> : DEEP && !turn.stored ? <> · <span data-testid="quick-tag">{t.modeQuick}</span></> : null}
         </p>
         <h2 className="turn__text" id={`q-${turn.id}`} lang={turn.lang}>{turn.question}</h2>
-        {turn.stored && <span className="ask-chip" data-testid="stored-tag">{t.stored}</span>}
+        {/* a stored example says so, and one that came with its answer says when it was written, how hard the
+            question is, what it is about and that it was a deep one */}
+        {turn.stored && (
+          <p className="turn__chips">
+            <span className="ask-chip" data-testid="stored-tag">{storedAnswer ? t.storedAnswer(turn.storedDate ?? null) : t.stored}</span>
+            {turn.level && <span className="ask-chip" data-testid="level-tag">{t.levels[turn.level]}</span>}
+            {turn.topic && <span className="ask-chip" data-testid="topic-tag">{t.topics[turn.topic]}</span>}
+            {deep && <span className="ask-chip ask-chip--deep" data-testid="deep-tag">{t.modeDeep}</span>}
+          </p>
+        )}
         {turn.rewritten && turn.answer && <p className="turn__as" data-testid="searched-as">{t.searchedAs} “{turn.answer.question}”</p>}
         {also && <p className="turn__as" data-testid="searched-also">{t.searchedAlso(also.lang)} <span lang={also.lang}>“{also.question}”</span></p>}
       </header>
@@ -211,6 +221,13 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
                 {sources.some((source) => source.kind === "web") && <p className="webnote" data-testid="web-note">{t.webPagesNote}</p>}
               </div>
               {evrow}
+              {/* a stored answer was written once, on its day: the same question can be asked now */}
+              {turn.stored && (
+                <p className="asknow">
+                  <span className="asknow__why" data-testid="stored-answer-note">{t.storedAnswerNote(turn.storedDate ?? null)}</span>
+                  <button type="button" className="ask-btn" disabled={busy} onClick={() => onAskNow(turn.question)} data-testid="ask-now">{t.askNowFresh}</button>
+                </p>
+              )}
             </div>
             {figs.groups.length > 0 && <Figures turnId={turn.id} groups={figs.groups} pages={figs.pages} t={t} onEvidence={onEvidence} />}
           </>

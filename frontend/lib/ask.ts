@@ -193,7 +193,19 @@ export const THREAD_TURNS = 3;
 export const THREAD_ANSWER_CHARS = 1200;
 
 export type Example = { lang: "es" | "en"; question: string };
-export type StoredExample = Example & { answer: AskAnswer };
+/** How hard an example is, and what it is about: said beside a stored example's answer. */
+export const LEVELS = ["basic", "intermediate", "advanced", "expert"] as const;
+export const TOPICS = ["thematic", "airmail", "postal_history", "cancellations", "varieties", "forgeries"] as const;
+export type Level = (typeof LEVELS)[number];
+export type Topic = (typeof TOPICS)[number];
+/**
+ * An example that ships with the page: its evidence, and when the build had the stored answers' file
+ * (scripts/store-examples.mjs), the answer that was written for it once, the day it was asked, its level and
+ * its topic.
+ */
+export type StoredExample = Example & {
+  answer: AskAnswer; written?: WrittenAnswer; calls?: ModelCall[]; asked?: string; rewritten?: boolean; level?: Level; topic?: Topic;
+};
 export type StoredExamples = { generated: string | null; examples: StoredExample[] };
 
 export const MAX_QUESTION_CHARS = 300;
@@ -594,6 +606,21 @@ export async function chat(
   return { answer: written ?? { state: "failed" }, calls };
 }
 
+/** A stored example as the page uses it: the answer only when it is a written one, the labels only when known. */
+function keepStored(example: StoredExample): StoredExample {
+  const { written, calls, asked, rewritten, level, topic, ...rest } = example;
+  const answered = isRecord(written) && written.state === "ok" && Array.isArray(written.sentences) && written.sentences.length > 0;
+  return {
+    ...rest,
+    answer: clean(example.answer),
+    ...(answered ? { written: tidyWritten(written as WrittenAnswer), calls: Array.isArray(calls) ? calls : [] } : {}),
+    ...(answered && typeof asked === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? { asked } : {}),
+    ...(answered && rewritten === true ? { rewritten: true } : {}),
+    ...(LEVELS.includes(level as Level) ? { level } : {}),
+    ...(TOPICS.includes(topic as Topic) ? { topic } : {}),
+  };
+}
+
 /**
  * The examples that ship with the page, each with the evidence it returned when
  * the page was built. Served as a static file beside the page, so a visitor sees
@@ -605,7 +632,7 @@ export async function storedExamples(): Promise<StoredExamples> {
     if (!res.ok) return { generated: null, examples: [] };
     const data = (await res.json()) as StoredExamples;
     const examples = Array.isArray(data.examples) ? data.examples : [];
-    return { generated: data.generated ?? null, examples: examples.map((e) => ({ ...e, answer: clean(e.answer) })) };
+    return { generated: data.generated ?? null, examples: examples.map(keepStored) };
   } catch {
     return { generated: null, examples: [] };
   }

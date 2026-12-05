@@ -508,6 +508,11 @@ def test_a_deep_question_is_told_as_counts_and_holds_no_text():
     assert got["judged"] == {"sentences": 3, "yes": 2, "partly": 1, "no": 0, "web": {"sentences": 1, "yes": 1, "partly": 0, "no": 0},
                              "correct": "no reference"}
     assert "Sentence" not in json.dumps(got) and "One" not in json.dumps(got)        # no sentence, no facet's name
+    # a second check asked again is two calls, each saying whether its reply held any reasoning
+    check = {"purpose": "verify", "state": "ok", "seconds": 2.0, "input_tokens": 0, "output_tokens": 0}
+    twice = deep_row(calls=[{**check, "reasoned": False}, {**check, "reasoned": True}])
+    assert [c.get("reasoned") for c in deep_table.question_numbers(twice)["calls"]] == [False, True]
+    assert "reasoned" not in got["calls"][0]
 
 
 def test_the_floor_is_counted_from_the_marks_of_the_quick_sources_and_the_evidence():

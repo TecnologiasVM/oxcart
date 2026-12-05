@@ -143,7 +143,7 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
 | `retrieve` | The question path above, with the second text: the literature searched once per language, the question's own five passages kept, up to two of the other language added, the list ordered by reciprocal rank fusion | none |
 | `write` | The answer from the evidence, as one JSON object: a summary, then sections of paragraphs, lists, tables and notes, in which every sentence, list item and table row quotes the words of the source it rests on (`app/answer_format.py`, `app/answer_model.py`). With `ANSWER_FORMAT=flat`: the short answer with the API's citations, as until version 1.1 | one call |
 | `check` | Keeps a sentence, item or row only if every one of its quotes is found in the source it names; drops one written in another language than the question's and one that says an earlier one again; names why there is no answer when there is none | none |
-| `verify` | The second check of a structured answer: every kept sentence, item and row is read beside its quotes and the text around them, and one they do not state in full, or that is about another thing, is removed. If the call fails or is late the answer of `check` is shown as it is, and says so | one call |
+| `verify` | The second check of a structured answer: every kept sentence, item and row is read beside its quotes and the text around them, and one they do not state in full, or that is about another thing, is removed. If the call fails or is late the answer of `check` is shown as it is, and says so. A reply that held no reasoning is asked for once more | one call, two when asked again |
 
 - **Why a graph.** Each step is given only the part of the state it declares. The earlier turns come from the
   browser, so they are a visitor's text: `contextualize` is the only step that receives them, and `write`
@@ -280,6 +280,17 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
     calls spent, nobody waiting), nothing is removed: the answer of the first check is sent as it is, with
     `stated_check` set to the reason, and the page's "How it was made" says the sentences were not read again.
     `ANSWER_VERIFY=off` and a restart turn the call off (`stated_check: "off"`); nothing is built again.
+  - *A reply made without reasoning.* The model decides for itself whether it reasons before the verdicts,
+    and no effort makes it do so every time. A call's record says which it was (`reasoned`: the usage's
+    count of thinking tokens, or a thinking block in the reply). When the reply held none, the same call
+    is made once more with one paragraph added to its instructions (`VERIFY_AGAIN`: reason through every
+    statement first), never a third time. A second reply that reasoned stands in the first one's place.
+    When the second held none either, the one of the two that removes more units stands and the counts
+    gain `check_not_reasoned`; when the second cannot be asked (the day's calls spent, the visitor gone,
+    less than 5 s of the check's time left) or cannot be read, the first stands, counted the same way. A
+    unit a reply removed is never shown because a call failed. The second call is given the time the first
+    left, so the route's wait is unchanged. Why, and what was measured:
+    [EVALUATION.md](../EVALUATION.md#what-was-found-afterwards-and-what-changed).
   - *What is left.* The sources are numbered again in the order they are first cited, an emptied block or
     section is removed, and the counts gain `units_not_stated` (all the units this check removed),
     `units_stated_in_part` and `units_of_another_subject`. A removed sentence is not written again. When no
@@ -358,7 +369,7 @@ A web part's sentences carry the same field and counts.
 The route stands behind the same guard as `/api/ask`: the session token, both visitor counts (a question here
 counts as a question there), the service's daily limit, and the eval's way in. On top of that, the whole service
 makes at most `ANSWER_LIMIT_PER_DAY` model calls a day (200; the rewriting call and the second check count, so
-a written answer takes three, and four with the web box's part); the eval's way in does not skip it. When the day's
+a written answer takes three, and four with the web box's part; one more when the second check is asked again); the eval's way in does not skip it. When the day's
 calls are spent after the answer was written, it is shown without the second check. Past it the route searches the
 question as written and answers with the evidence only. The rewriting call is made before the search, so it is
 taken whether or not a store answers or the visitor stays. When nobody waits for the answer any more (the route
@@ -736,7 +747,7 @@ unless set.
 | `ANSWER_TIMEOUT_SECONDS`, `REWRITE_TIMEOUT_SECONDS` | `45`, `5` | The two calls' timeouts (`12` for a flat answer) |
 | `ANSWER_QUOTE_MIN_CHARS`, `ANSWER_QUOTE_MIN_WORDS` | `12`, `2` | The least letters or digits, and words, a quote of a structured answer must have |
 | `ANSWER_QUOTE_NEAR_PERCENT`, `ANSWER_QUOTE_NEAR_MIN_CHARS` | `90`, `24` | A quote of the second number of characters or more that is not found exactly holds when that share of it is found in one place, its numbers whole; `100`: exact only |
-| `ANSWER_VERIFY` | on | The second check of a structured answer: one more model call reads each sentence beside its quotes. `off` and a restart serve the answer with the check of the quotes alone |
+| `ANSWER_VERIFY` | on | The second check of a structured answer: one more model call reads each sentence beside its quotes (made a second time when its reply held no reasoning). `off` and a restart serve the answer with the check of the quotes alone |
 | `ANSWER_VERIFY_EFFORT`, `ANSWER_VERIFY_MAX_TOKENS`, `ANSWER_VERIFY_THINKING_ROOM_TOKENS`, `ANSWER_VERIFY_TIMEOUT_SECONDS` | `high`, `1500`, `3000`, `20` | That call's effort, its output tokens, the thinking's room on top of them, and its timeout; past it the answer is shown without the second check |
 | `ANSWER_VERIFY_CONTEXT_CHARS` | `400` | The characters of a source given to the second check before and after each quote |
 | `ANSWER_KEEP_DRAFT` | off | A developer's evaluation only, never on a host: the answer line also carries the model's reply before the check. It holds literature text |

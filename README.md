@@ -439,8 +439,24 @@ no answer.
     the second check removed 13 of the 17 units written and about 100 words were shown; in the other three
     it removed 0 to 2 and 459 to 541 words were shown. Counts only, no judge and no person; nothing was
     changed after them ([EVALUATION.md](EVALUATION.md#one-question-asked-five-times-in-private)).
-  - *Not in this version:* pictures from the web, stored examples of deep answers, and a store that outlives
-    a restart.
+  - *What was found afterwards, and what changed:* in those two readings the second check's reply was about
+    a tenth as long as the others and came after two seconds. Over the kept calls, replies that short (no
+    room for reasoning) removed 36 units in 100 where the others removed 11, on 17 calls. The cause is read
+    from size and time, not confirmed. The second check is now asked once more when its reply held no
+    reasoning, and the stricter result stands when the second holds none either. Asked three times again,
+    the question lost 1 unit of 14, 1 of 16 and 1 of 16; over the twelve kept answers of the second run
+    the check removed 20 of 119 units, where the run removed 14. In all 15 of those calls the first reply
+    held reasoning, so the call made again did not run once: what it does on a real reply is known from
+    tests with made-up replies only
+    ([EVALUATION.md](EVALUATION.md#what-was-found-afterwards-and-what-changed)).
+  - *Stored examples with their answers:* nine example questions, from basic to expert, were asked once
+    each in deep mode. By program, an answer may be shown with at least 6 units shown and at most a third
+    of its units removed by the second check; 8 of the 9 pass, one of them on its second asking, and the
+    ninth was too short twice (3 units). No judge and no person read them, and which of the passing ones
+    are shown was chosen from one reading by a model, not by a person. A shown example carries its answer,
+    the day it was written, its level and its topic, and can be asked again with a fresh search
+    ([EVALUATION.md](EVALUATION.md#the-stored-examples-and-their-answers)).
+  - *Not in this version:* pictures from the web, and a store that outlives a restart.
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](EVALUATION.md)): 151 questions in Spanish
   and English, and a measured choice of a 41,126-passage subset of the literature index that answers more of them
   than the full index does. The gold for the literature questions is judged by a model, not yet by a person.

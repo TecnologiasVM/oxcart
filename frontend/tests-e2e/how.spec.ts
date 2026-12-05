@@ -324,7 +324,7 @@ test("the web step and Tavily are on the page only in a build that asks for the 
     expect(t.file).toBe("eval/outcomes/answers_v13-web.json");
     await expect(page.getByTestId("limits")).toContainText(`The results above are of a run made without the web. In the one run made with it, Claude Haiku 5.5 writing, ${t.answers_citing} of the ${t.answers} shown answers cite a web page, and the judge marked ${t.judged_yes} of the ${t.judged} shown sentences that cite one as supported by their sources.`);
     await expect(how).toContainText(`with ${W.credits_a_day} credits a day as a guard against a burst; the second has a pacing target of ${FIGURES.limits.web_searches_a_month} searches a month`);
-    await expect(how).toContainText("where a written answer takes three (the query rewriting, the answer, the second reading of its sentences)");
+    await expect(how).toContainText("where a written answer takes three (the query rewriting, the answer, the second reading of its sentences), and a fourth when that reading is made once more;");
     await expect(page.locator("h2#h-pipe")).toHaveText("A question, in five steps");
     await page.getByTestId("lang-toggle").click();
     await expect(page.getByTestId("steps").locator("li").nth(2)).toContainText("Las páginas web las lee una IA; ninguna persona las revisa.");

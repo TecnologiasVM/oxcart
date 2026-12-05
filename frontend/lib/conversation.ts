@@ -11,8 +11,8 @@
  * yet (a new conversation), and then the page opens on its first screen. The first version
  * (key `oxcart-chat-v1`: a bare list of turns, newest first) is read once and carried over.
  */
-import { tidyWritten } from "./ask";
-import type { AskAnswer, ModelCall, Progress, ThreadTurn, WrittenAnswer } from "./ask";
+import { LEVELS, tidyWritten, TOPICS } from "./ask";
+import type { AskAnswer, Level, ModelCall, Progress, ThreadTurn, Topic, WrittenAnswer } from "./ask";
 import { keepWeb, withoutTicket } from "./web";
 import type { WebPart } from "./web";
 
@@ -37,6 +37,8 @@ export type Turn = {
   stored?: boolean;
   storedDate?: string | null;
   lang?: "es" | "en"; // the language of the question and of what came back, when it is known (a stored example)
+  level?: Level; // a stored example's level and topic, said beside its answer
+  topic?: Topic;
   // what is true only while the page is open: never written to storage
   pending?: boolean; // asked, no evidence yet
   writing?: boolean; // the evidence is here, the answer is being written
@@ -80,13 +82,15 @@ function validWritten(w: unknown): WrittenAnswer | undefined {
 function keepable(turn: Turn): Turn | null {
   if (!isObject(turn) || !isText(turn.id) || !isText(turn.question) || !isText(turn.at) || Number.isNaN(Date.parse(turn.at))) return null;
   if (!validAnswer(turn.answer) || turn.pending) return null;
-  const { pending: _p, writing: _w, check: _c, error: _e, asked: _a, progress: _g, stopped: _s, web, written, calls, thread, lang, ...kept } = turn;
+  const { pending: _p, writing: _w, check: _c, error: _e, asked: _a, progress: _g, stopped: _s, web, written, calls, thread, lang, level, topic, ...kept } = turn;
   const out: Turn = { ...kept, answer: { ...turn.answer, timings: isObject(turn.answer.timings) ? turn.answer.timings : {} } };
   const w = written === undefined ? undefined : validWritten(written);
   if (w) out.written = w;
   if (Array.isArray(calls)) out.calls = calls.filter(isObject) as ModelCall[];
   if (Array.isArray(thread) && thread.every((x) => isObject(x) && isText(x.question) && isText(x.answer))) out.thread = thread;
   if (lang === "es" || lang === "en") out.lang = lang;
+  if (LEVELS.includes(level as Level)) out.level = level;
+  if (TOPICS.includes(topic as Topic)) out.topic = topic;
   // a search under way is not kept: a turn read back never asks for the web again
   if (web && web.state !== "searching") out.web = keepWeb(web);
   return out;

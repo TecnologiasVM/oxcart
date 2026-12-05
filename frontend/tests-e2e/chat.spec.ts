@@ -860,6 +860,120 @@ test("a stored example opens as a conversation, and 'Ask it now' asks it live", 
   expect(asked).toEqual(["A stored example question?"]);
 });
 
+/* A stored example that came with its answer (the build had the stored answers' file): made-up, as ANSWER is. */
+const STORED_ANSWERED = {
+  generated: "2026-11-20",
+  examples: [
+    { lang: "en", question: "A stored example question?", level: "advanced", topic: "postal_history", asked: "2026-11-20",
+      answer: { ...ANSWER, question: "A stored example question?" }, written: { ...WRITTEN, mode: "deep" },
+      calls: [{ purpose: "write", state: "ok", input_tokens: 10, output_tokens: 2, seconds: 1.5 }] },
+    { lang: "es", question: "¿Una pregunta guardada de ejemplo?", level: "basic", asked: "2026-11-20",
+      answer: { ...ANSWER, question: "¿Una pregunta guardada de ejemplo?" }, written: WRITTEN },
+    // one of another shape is shown as today's stored examples are: its evidence, no answer, no label it does not have
+    { lang: "en", question: "A stored example with evidence only?", level: "a-made-up-level", topic: "a-made-up-topic", asked: "2026-11-20",
+      answer: { ...ANSWER, question: "A stored example with evidence only?" }, written: { state: "ok", sentences: [] } },
+  ],
+};
+
+test("a stored example that came with its answer shows it: when it was written, its level, its topic, and that it was a deep one", async ({ page }) => {
+  await mock(page, { stored: STORED_ANSWERED, written: WRITTEN });
+  const asked: string[] = [];
+  page.on("request", (r) => /\/api\/(chat|ask)$/.test(r.url()) && asked.push(r.url()));
+  await page.goto("/");
+  await page.getByRole("button", { name: /A stored example question\?/ }).click();
+  const stored = newest(page);
+  await expect(stored.getByTestId("written-answer")).toContainText("The test issue was placed on sale on 20 September 1889.");
+  await expect(stored.getByTestId("stored-tag")).toHaveText("Stored answer · 2026-11-20");
+  await expect(stored.getByTestId("level-tag")).toHaveText("Advanced");
+  await expect(stored.getByTestId("topic-tag")).toHaveText("Postal history");
+  await expect(stored.getByTestId("deep-tag")).toHaveText("Deep research");
+  await expect(stored.getByTestId("deep-tag")).toHaveCount(1);                    // said once, as a mark under the question
+  await expect(stored.getByTestId("stored-answer-note")).toContainText("written on 2026-11-20 and stored with the page");
+  await expect(stored.getByTestId("stored-note")).toHaveCount(0);
+  await expect(stored.getByTestId("answer-source")).toHaveCount(2);
+  expect(asked).toEqual([]);                                                       // nothing was asked of the service
+  // its evidence opens as any answer's does, and says there too that it was not searched just now
+  await stored.getByTestId("evidence-button").click();
+  await panel(page).getByTestId("tab-found").click();
+  await expect(panel(page).getByTestId("ev-stored-note")).toContainText("2026-11-20");
+  await page.keyboard.press("Escape");
+  // a reload keeps it as it was shown
+  await page.reload();
+  await expect(newest(page).getByTestId("stored-tag")).toHaveText("Stored answer · 2026-11-20");
+  await expect(newest(page).getByTestId("level-tag")).toHaveText("Advanced");
+  await expect(newest(page).getByTestId("written-answer")).toBeVisible();
+});
+
+test("a stored answer in Spanish has its marks in Spanish, and one with no topic and no deep mode shows neither", async ({ page }) => {
+  await mock(page, { stored: STORED_ANSWERED, written: WRITTEN });
+  await page.addInitScript(() => window.localStorage.setItem("oxcart-lang", "es"));
+  await page.goto("/");
+  await page.getByRole("button", { name: /Una pregunta guardada de ejemplo/ }).click();
+  const stored = newest(page);
+  await expect(stored.getByTestId("stored-tag")).toHaveText("Respuesta guardada · 2026-11-20");
+  await expect(stored.getByTestId("level-tag")).toHaveText("Básico");
+  await expect(stored.getByTestId("topic-tag")).toHaveCount(0);
+  await expect(stored.getByTestId("deep-tag")).toHaveCount(0);
+  await expect(stored.getByTestId("ask-now")).toHaveText("Preguntarla ahora, con una búsqueda nueva");
+});
+
+test("an example whose stored answer is of another shape is shown with its evidence only, as before", async ({ page }) => {
+  await mock(page, { stored: STORED_ANSWERED, written: WRITTEN });
+  await page.goto("/");
+  await page.getByRole("button", { name: /A stored example with evidence only\?/ }).click();
+  const stored = newest(page);
+  await expect(stored.getByTestId("stored-tag")).toHaveText("Stored example");
+  await expect(stored.getByTestId("stored-note")).toContainText("2026-11-20");
+  await expect(stored.getByTestId("written-answer")).toHaveCount(0);
+  await expect(stored.getByTestId("level-tag")).toHaveCount(0);
+  await expect(stored.getByTestId("topic-tag")).toHaveCount(0);
+});
+
+test("a question typed after a stored answer follows it; 'Ask it now' asks the stored question alone", async ({ page }) => {
+  await mock(page, { stored: STORED_ANSWERED, written: WRITTEN });
+  await page.goto("/");
+  await page.getByRole("button", { name: /A stored example question\?/ }).click();
+  await expect(newest(page).getByTestId("written-answer")).toBeVisible();
+  const bodies: { question: string; thread: { question: string; answer: string }[] }[] = [];
+  page.on("request", (r) => r.url().endsWith("/api/chat") && bodies.push(r.postDataJSON()));
+  await ask(page, "And who printed it?");
+  await expect(page.getByTestId("turn")).toHaveCount(2);
+  await expect(newest(page).getByTestId("written-answer")).toBeVisible();
+  expect(bodies[0]).toEqual({
+    question: "And who printed it?",
+    thread: [{ question: "A stored example question?", answer: "The test issue was placed on sale on 20 September 1889. A test document says the same." }],
+  });
+  await expect(newest(page).getByTestId("stored-tag")).toHaveCount(0);
+  // the stored answer is an older turn now: it keeps its marks, and the way to ask it again is under the newest only
+  const first = page.getByTestId("turn").first();
+  await expect(first.getByTestId("stored-tag")).toHaveText("Stored answer · 2026-11-20");
+  await expect(first.getByTestId("ask-now")).toHaveCount(0);
+  // from a new conversation, "Ask it now" sends the question with nothing before it
+  await page.getByTestId("new-short").click();
+  await page.locator(".examples").getByRole("button", { name: /A stored example question\?/ }).click();   // not its item in the list of conversations
+  await newest(page).getByTestId("ask-now").click();
+  await expect(page.getByTestId("turn")).toHaveCount(2);
+  await expect(newest(page).getByTestId("written-answer")).toBeVisible();
+  expect(bodies[1]).toEqual({ question: "A stored example question?", thread: [] });
+});
+
+for (const width of [390, 1280]) {
+  test(`at ${width} px a stored answer's marks and its way to ask again fit the screen and can be pressed`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mock(page, { stored: STORED_ANSWERED, written: WRITTEN });
+    await page.goto("/");
+    await page.getByRole("button", { name: /A stored example question\?/ }).click();
+    const stored = newest(page);
+    await expect(stored.getByTestId("stored-answer-note")).toBeVisible();
+    await noOverflow(page, `stored answer, ${width}`);
+    const button = (await stored.getByTestId("ask-now").boundingBox())!;
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    const marks = (await stored.locator(".turn__chips").boundingBox())!;
+    expect(marks.x).toBeGreaterThanOrEqual(0);
+    expect(marks.x + marks.width).toBeLessThanOrEqual(width);
+  });
+}
+
 test("part of the evidence missing is said in the turn, and inside Evidence", async ({ page }) => {
   await mock(page, {
     ask: { ...ANSWER, mode: { embedding: "failed", catalogue: "unavailable", literature: "keyword" }, issues: [] },
