@@ -497,7 +497,8 @@ class WebSearch:
 
 def short_title(title: Any) -> str:
     """A web page's title as a response shows it: WEB_TITLE_SHOWN_CHARS at most, cut at a word, with "…". A
-    site's banner text often follows the page's own title; the writer is still given the title whole."""
+    site's banner text often follows the page's own title. No writer and no check is given a title, whole or cut:
+    it is not evidence (answer_format's note); the deep mode's grader reads it, to tell what a page is about."""
     text = " ".join(str(title or "").split())
     limit = max(8, settings.WEB_TITLE_SHOWN_CHARS)
     if len(text) <= limit:

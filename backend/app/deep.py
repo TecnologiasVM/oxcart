@@ -10,11 +10,17 @@ these steps (the plan and the grader) are ``answer_model``'s, made by the nodes.
               all side by side (``search``). What they return are the candidates (``candidates_of``).
     read      the best web pages are opened whole through the search service's extract route
               (``open_pages``): of each, the stretch nearest the question is kept.
-    grade     one model call reads the candidates and says, of each, whether it is on the question, whether
-              it repeats an earlier one, and which facet it serves (``graded``, ``apply_grades``).
+    floor     the cards and the passages of the question's own search, which are what a quick question's
+              writer is given, are kept without the grader (``floor_of``): they always reach the writer.
+    grade     one model call reads the other candidates and says, of each, whether it is on the question,
+              whether it repeats an earlier one, and which facet it serves (``graded``, ``apply_grades``).
     again     at most DEEP_MORE_ROUNDS more rounds, for the facets left with nothing (``facets_without``).
-    select    of what the grader kept, at most DEEP_TO_WRITER go to the writer, a turn for each facet
-              (``select``), as the evidence the page shows and the writer cites (``evidence_of``).
+    select    the floor, and of what the grader kept as many as fill DEEP_TO_WRITER, a web page and a source
+              of the corpus in turns (``select``), as the evidence the page shows and the writer cites
+              (``evidence_of``).
+
+**A deep answer is never written from less than a quick one.** The grader removes among the sources the facets'
+searches and the web added; it is never given the ones the question's own search found, and cannot drop them.
 
 **The bounds of one question** (settings.py, "The deep mode"): DEEP_MAX_FACETS facets, DEEP_MORE_ROUNDS more
 rounds, DEEP_SEARCH_CREDITS and DEEP_EXTRACT_CREDITS credits of the search service, DEEP_GRADED sources graded
@@ -35,6 +41,7 @@ Nothing here raises on what a model or the search service returned. Logs carry c
 from __future__ import annotations
 
 import concurrent.futures
+import hashlib
 import logging
 import threading
 import time
@@ -200,6 +207,37 @@ def _passage_key(entry: dict) -> tuple:
     return ("passage", entry.get("doc_id"), entry.get("page"), (entry.get("text") or "")[:80])
 
 
+def floor_of(found: list, lines_of: Callable[[dict], list]) -> list:
+    """The floor of a deep answer: the cards and the passages of the question's own search (facet 0 of
+    ``found``), which are the sources a quick question's writer is given for the same question
+    (answer_graph.sources_of: every card, and every passage that has text, with what the model reads of it).
+    They are candidates the grader is never given: each is kept ("floor": True, on the question, under the
+    question itself), in the order the search returned them."""
+    main = next(((evidence, read) for n, evidence, read in found if n == 0), None)
+    if main is None:
+        return []
+    cards, passages, _ = candidates_of([(0, *main)], [], 1, [], lines_of)
+    floor = cards + passages
+    for candidate in floor:
+        candidate.update({"floor": True, "on": True, "repeats": False, "serves": 0})
+    return floor
+
+
+def marks_of(evidence: dict) -> list:
+    """What names each card and each passage with text of an evidence, with no text of it: ["issue", its id]
+    and ["passage", its document, its page, a digest of its text]. A developer's evaluation compares the marks
+    of the question's own search with those of the evidence the writer was given (settings.ANSWER_KEEP_DRAFT)."""
+    marks = [["issue", issue.get("issue_id")] for issue in evidence.get("issues") or []]
+    marks += [["passage", entry.get("doc_id"), entry.get("page"), hashlib.sha256((entry.get("text") or "").encode("utf-8")).hexdigest()[:16]]
+              for entry in evidence.get("passages") or [] if (entry.get("text") or "").strip()]
+    return marks
+
+
+def beside_the_floor(candidates: list) -> list:
+    """The candidates that are not of the floor: the ones the grader reads."""
+    return [c for c in candidates if not c.get("floor")]
+
+
 def candidates_of(found: list, outcomes: list, round_: int, have: list, lines_of: Callable[[dict], list]) -> tuple[list, list, list]:
     """The new candidates of a round, (cards, passages, web pages): what its searches returned that is not
     among ``have`` already, each kind in turns over the searches (the first of each search, then the second
@@ -310,36 +348,36 @@ def not_graded(candidates: list) -> None:
 
 
 def kept(candidates: list) -> list:
+    """The candidates that stay: the floor, and the ones the grader did not remove."""
     return [c for c in candidates if c.get("on") and not c.get("repeats")]
 
 
 def facets_without(candidates: list, facets: int) -> list:
-    """The numbers of the facets no kept candidate serves."""
+    """The numbers of the facets no kept candidate serves (a source of the floor serves the question itself)."""
     served = {c["serves"] for c in kept(candidates)}
     return [n for n in range(1, facets + 1) if n not in served]
 
 
-def _corpus_and_web_in_turns(group: list) -> list:
-    """A facet's sources with its web pages between its cards and passages (one of the corpus, one of the
-    web, and so on), so that a page that serves the facet is not always behind every passage."""
-    corpus, web = [c for c in group if c["kind"] != "web"], [c for c in group if c["kind"] == "web"]
-    out: list = []
-    for i in range(max(len(corpus), len(web))):
-        out += corpus[i:i + 1] + web[i:i + 1]
-    return out
+def _round_the_facets(sources: list, facets: int) -> list:
+    """``sources`` in turns over what they serve: the first that serves the question in general, the first of
+    each facet, then the second of each, and so on, each in the candidates' order."""
+    groups = [[c for c in sources if c["serves"] == n] for n in range(0, facets + 1)]
+    return [group[i] for i in range(max((len(group) for group in groups), default=0)) for group in groups if i < len(group)]
 
 
 def select(candidates: list, facets: int) -> list:
-    """Of the candidates the grader kept, the DEEP_TO_WRITER that go to the writer: a turn for the question
-    in general and for each facet until the room is full; within a facet, the corpus first and then a web
-    page, in turns, each in the candidates' order. Returned as the writer is given them: the cards, the
-    passages, the web pages, each kind in the candidates' order."""
-    groups = [_corpus_and_web_in_turns([c for c in kept(candidates) if c["serves"] == n]) for n in range(0, facets + 1)]
-    chosen: list = []
-    while len(chosen) < settings.DEEP_TO_WRITER and any(groups):
-        for group in groups:
-            if group and len(chosen) < settings.DEEP_TO_WRITER:
-                chosen.append(group.pop(0))
+    """The DEEP_TO_WRITER sources that go to the writer. First the floor (``floor_of``), whole: what a quick
+    question's writer is given. Then, in the room that is left, the candidates the grader kept: a web page,
+    then a card or a passage, in turns (the floor holds no web page), each kind going round the facets
+    (``_round_the_facets``); when one kind has no more, the other fills the room. Returned as the writer is
+    given them: the cards, the passages, the web pages, each kind in the candidates' order, so the floor's
+    cards and passages keep the numbers they have in a quick answer."""
+    chosen = [c for c in candidates if c.get("floor")][:settings.DEEP_TO_WRITER]
+    others = beside_the_floor(kept(candidates))
+    pages = _round_the_facets([c for c in others if c["kind"] == "web"], facets)
+    corpus = _round_the_facets([c for c in others if c["kind"] != "web"], facets)
+    for i in range(max(len(pages), len(corpus))):
+        chosen += (pages[i:i + 1] + corpus[i:i + 1])[:max(0, settings.DEEP_TO_WRITER - len(chosen))]
     place = {id(c): i for i, c in enumerate(candidates)}
     chosen.sort(key=lambda c: (("issue", "passage", "web").index(c["kind"]), place[id(c)]))
     return chosen

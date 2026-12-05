@@ -292,23 +292,58 @@ def test_the_graders_reply_removes_and_does_not_choose():
     assert [(c["on"], c["serves"]) for c in fresh] == [(True, 0), (True, 2)] and deep.facets_without(fresh, 2) == [1]
 
 
-def test_the_sources_for_the_writer_take_a_turn_for_each_facet_and_are_given_cards_first(monkeypatch):
-    monkeypatch.setattr(settings, "DEEP_TO_WRITER", 5)
-    some = candidates(1, 1, 1, 1, 2, 0, 3)
-    some[6]["kind"], some[4]["kind"] = "issue", "web"
-    deep.not_graded(some)
+def test_the_writer_gets_the_floor_and_then_a_web_page_and_a_source_of_the_corpus_in_turns(monkeypatch):
+    monkeypatch.setattr(settings, "DEEP_TO_WRITER", 6)
+    some = candidates(0, 0, 1, 1, 2, 2, 3, 1)
+    for candidate in some[:2]:                  # the question's own search: the floor, which no grade is written on
+        candidate.update({"floor": True, "on": True, "repeats": False, "serves": 0})
+    some[0]["kind"] = "issue"
+    some[4]["kind"] = some[5]["kind"] = some[7]["kind"] = "web"
+    rest = some[2:]
+    deep.not_graded(rest)
+    assert deep.beside_the_floor(some) == rest
     chosen = deep.select(some, 3)
-    # a turn for the question (facet 0), then facets 1, 2, 3, then facet 1 again: five in all
-    assert sorted(c["key"] for c in chosen) == [0, 1, 4, 5, 6]
-    assert [c["kind"] for c in chosen] == ["issue", "passage", "passage", "passage", "web"]
-    some[0]["on"] = False
-    assert 0 not in [c["key"] for c in deep.select(some, 3)]
-    # within a facet a web page takes its turn after one source of the corpus, not after all of them
-    one = candidates(1, 1, 1, 1, 1)
-    one[3]["kind"] = one[4]["kind"] = "web"
-    deep.not_graded(one)
+    # the floor whole; then a web page and a source of the corpus in turns, each kind going round the facets:
+    # the web page of facet 1 (7), the passage of facet 1 (2), the web page of facet 2 (4), the passage of facet 3 (6)
+    assert sorted(c["key"] for c in chosen) == [0, 1, 2, 4, 6, 7]
+    assert [c["kind"] for c in chosen] == ["issue", "passage", "passage", "passage", "web", "web"]
+    # what the grader removed does not go; the floor goes whatever a grade says of another source
+    rest[0]["on"] = False
+    assert [c["key"] for c in deep.select(some, 3)] == [0, 1, 3, 6, 4, 7]
+    for candidate in rest:
+        candidate["on"] = False
+    assert [c["key"] for c in deep.select(some, 3)] == [0, 1]
+    # when one kind has no more, the other fills the room; and the floor is never cut to make room for another
+    for candidate in rest:
+        candidate["on"] = True
     monkeypatch.setattr(settings, "DEEP_TO_WRITER", 3)
-    assert [c["key"] for c in deep.select(one, 1)] == [0, 1, 3]
+    assert [c["key"] for c in deep.select(some, 3)] == [0, 1, 7]
+    monkeypatch.setattr(settings, "DEEP_TO_WRITER", 8)
+    assert len(deep.select(some, 3)) == 8
+
+
+def test_the_floor_is_the_cards_and_passages_of_the_questions_own_search():
+    own = {"issues": [{"issue_id": "CR-1", "title": "A made-up issue"}],
+           "passages": [{"doc_id": "A bulletin", "page": 3, "text": "Made-up passage one."},
+                        {"doc_id": "A bulletin", "page": 4, "text": "  "},                   # a figure only: not a source
+                        {"doc_id": "A bulletin", "page": 5, "text": "Made-up passage three."}]}
+    other = {"issues": [{"issue_id": "CR-2", "title": "Another made-up issue"}],
+             "passages": [{"doc_id": "A bulletin", "page": 3, "text": "Made-up passage one."},
+                          {"doc_id": "A journal", "page": 9, "text": "Made-up passage of a facet."}]}
+    found = [(1, other, []), (0, own, ["What the model reads of passage one.", "", ""])]
+    floor = deep.floor_of(found, lambda issue: [f"Issue: {issue['title']}"])
+    assert [(c["kind"], c["title"]) for c in floor] == [("issue", "Card of the Mena catalogue: A made-up issue"),
+                                                        ("passage", "A bulletin, page 3"), ("passage", "A bulletin, page 5")]
+    assert all(c["floor"] and c["on"] and not c["repeats"] and c["serves"] == 0 for c in floor)
+    assert floor[1]["text"] == "What the model reads of passage one." and floor[2]["text"] == "Made-up passage three."
+    # a source of the floor that a facet's search finds again is not a candidate twice: the grader never reads it
+    cards, passages, _ = deep.candidates_of(found, [], 1, floor, lambda issue: [])
+    assert [c["issue"]["issue_id"] for c in cards] == ["CR-2"] and [c["title"] for c in passages] == ["A journal, page 9"]
+    assert deep.floor_of([(1, other, [])], lambda issue: []) == []
+    # what names the floor's sources for a developer's evaluation holds no text
+    marks = deep.marks_of(own)
+    assert marks[0] == ["issue", "CR-1"] and [m[:3] for m in marks[1:]] == [["passage", "A bulletin", 3], ["passage", "A bulletin", 5]]
+    assert "Made-up" not in json.dumps(marks) and len(marks[1][3]) == 16
 
 
 def test_the_chosen_sources_have_the_shape_of_a_quick_questions_evidence():
@@ -421,6 +456,12 @@ def test_the_deep_writers_text_is_the_usual_one_with_the_one_paragraph_changed()
     assert answer_format._WEB_RULES in answer_format.DEEP_WEB_INSTRUCTIONS and "600 to 1,500 words" in answer_format.DEEP_INSTRUCTIONS
     # the quick mode's texts are the ones every run was measured with
     assert "600 to 1,500" not in answer_format.INSTRUCTIONS + answer_format.FIRST_INSTRUCTIONS + answer_format.WEB_INSTRUCTIONS
+    # only the deep writer is told that each sentence stands by itself: the checks can remove the one before it
+    for told in (answer_format.DEEP_INSTRUCTIONS, answer_format.DEEP_WEB_INSTRUCTIONS):
+        assert "Each sentence stands by itself" in told and "no sentence may lean on the one before it" in told
+        assert "The first sentence of the summary answers the question by itself." in told
+    assert "stands by itself" not in (answer_format.INSTRUCTIONS + answer_format.FIRST_INSTRUCTIONS + answer_format.WEB_INSTRUCTIONS
+                                      + answer_format.FIRST_WEB_INSTRUCTIONS)
 
 
 def test_the_usual_model_writes_a_deep_answer_with_the_deep_modes_room_effort_and_time(monkeypatch):
@@ -523,13 +564,18 @@ def test_a_deep_question_is_planned_searched_read_graded_written_and_checked(dee
     assert [c["query"] for c in deep_service.calls] == [q["query"] for q in QUERIES[:3]]
     assert {c["key"] for c in deep_service.calls} == {PAID} and deep_service.extracts == [
         {"key": PAID, "urls": ["https://society.example/rates"], "depth": "advanced"}]
-    # the grader read every source once, and the writer was told to write a deep answer from the chosen ones
+    # the grader read once every source the facets and the web added, and none of the question's own search;
+    # the writer was told to write a deep answer from those and the chosen ones
     question, facets, graded = model.grades[0]
     assert len(model.grades) == 1 and facets[0] == f"Printing: {FACETS[0]['en']}"
-    assert sorted({c["kind"] for c in graded}) == ["catalogue card", "literature passage", "web page"]
+    assert sorted({c["kind"] for c in graded}) == ["literature passage", "web page"]
+    assert not any("DOC what " in c["title"] for c in graded) and any("DOC who " in c["title"] for c in graded)
     sources = model.writes[0][2]
     assert model.in_depth == [True, ("verify", True)] and len(sources) <= settings.DEEP_TO_WRITER
     assert [s["kind"] for s in sources][0] == "issue" and sources[-1]["kind"] == "web" and sources[-1]["text"] == OPENED
+    # the question's own passages (found for its two texts) are the first passages the writer is given
+    own = [s for s in sources if s["kind"] == "passage" and s["title"].split()[1] in ("what", "cuál")]
+    assert len(own) >= 3 and [s for s in sources if s["kind"] == "passage"][:len(own)] == own
     # the evidence line is the chosen cards and passages, as a quick question's is
     evidence = next(line for line in lines if line["type"] == "evidence")["evidence"]
     assert len(evidence["passages"]) == sum(s["kind"] == "passage" for s in sources) and "web" not in json.dumps(evidence).lower()
@@ -538,7 +584,7 @@ def test_a_deep_question_is_planned_searched_read_graded_written_and_checked(dee
     assert got["sources"][1]["text"] == OPENED                      # a quote is looked for in the opened page's text
     assert got["writer"] == {"model": settings.ANSWER_MODEL}        # a deep answer names the model that wrote it
     assert got["deep"] == {"plan": "ok", "facets": ["Printing", "Varieties", "Use"], "rounds": 1, "corpus_searches": 4,
-                           "opened": 1, "graded": len(graded), "grader": "ok", "kept": len(graded),
+                           "opened": 1, "floor": 1 + len(own), "graded": len(graded), "grader": "ok", "kept": len(graded),
                            "to_writer": len(sources), "search_credits": 6, "extract_credits": 2}
     note = got["web_search"]
     assert {k: note[k] for k in ("search", "why", "read", "credits", "searches", "opened", "extract_credits")} == {
@@ -548,6 +594,27 @@ def test_a_deep_question_is_planned_searched_read_graded_written_and_checked(dee
     line = next(json.loads(record) for record in records if '"event": "chat"' in record)
     assert line["deep"]["facets"] == 3 and line["deep"]["search_credits"] == 6
     assert not any(text in " ".join(records) for text in ("Printing", "Varieties", "society.example", "centavos", "tiraje", PAID))
+
+
+def test_a_deep_answer_is_never_written_from_less_than_a_quick_one(deep_client, monkeypatch):
+    """The grader calls every source off the question; the sources a quick answer is written from still reach
+    the deep writer, the first of its sources and under the same ids."""
+    monkeypatch.setattr(settings, "ANSWER_KEEP_DRAFT", True)
+    client = deep_client()
+    model = client.app.state.answer_model
+    model.off = {0, 1, 2, 3}
+    lines = all_lines_of(ask_deep(client))
+    in_depth = model.writes[0][2]
+    graded = model.grades[0][2]
+    assert graded and lines[-1]["answer"]["deep"]["kept"] == 0 and lines[-1]["answer"]["deep"]["floor"] == len(in_depth)
+    all_lines_of(client.post("/api/chat", json={"question": QUESTION}, headers=session_of(client)))
+    quick = [source for source in model.writes[1][2] if source["kind"] != "web"]
+    assert quick and [(s["kind"], s["index"], s["title"], s.get("text"), s.get("lines")) for s in in_depth] == [
+        (s["kind"], s["index"], s["title"], s.get("text"), s.get("lines")) for s in quick]
+    # a developer's evaluation is told which sources those are, with no text of them, and finds each in the evidence
+    marks = lines[-1]["answer"]["deep"]["quick_sources"]
+    evidence = next(line for line in lines if line["type"] == "evidence")["evidence"]
+    assert len(marks) == len(quick) and all(mark in deep.marks_of(evidence) for mark in marks)
 
 
 def test_nothing_of_a_card_a_passage_or_an_answer_reaches_the_search_service(deep_client, deep_service):
