@@ -98,10 +98,12 @@ def test_the_app_holds_the_search_with_the_web_on_and_the_box_only_with_its_sett
 def test_the_sites_file_is_read_and_leaves_out_the_sites_that_were_left_out_before():
     sites = web_search.SITES
     assert {tier for tier, _, _ in sites.entries} == set(web_search.TIERS)
-    # the market and the excluded sites are the ones the web box leaves out: the same domains, the same names
-    assert set(sites.left_out()) == set(settings.WEB_DOMAINS_LEFT_OUT)
+    # the market and the excluded sites hold every one the web box leaves out (the same names under any
+    # ending), and the ones the file has added since
+    assert set(sites.left_out()) >= set(settings.WEB_DOMAINS_LEFT_OUT) and len(set(sites.left_out())) == len(sites.left_out())
     names = {domain.split(".")[0] for tier, domain, anywhere in sites.entries if anywhere}
     assert names == set(settings.WEB_HOST_LABELS_LEFT_OUT)
+    assert len({domain for _, domain, _ in sites.entries}) == len(sites.entries)            # no site twice
     assert all(tier in web_search.NOT_READ for tier, _, anywhere in sites.entries if anywhere)
     assert any(tier == "specialist" for tier, _, _ in sites.entries) and any(tier == "listing" for tier, _, _ in sites.entries)
 

@@ -183,9 +183,18 @@ class Limiter:
         self._day: dict[str, tuple[int, int]] = {}
         self._global: tuple[int, int] = (0, 0)
 
-    def check(self, visitor: Optional[str], token: Optional[str] = None) -> tuple[bool, str, int]:
+    def check(self, visitor: Optional[str], token: Optional[str] = None, weight: int = 1) -> tuple[bool, str, int]:
         """(allowed, reason, seconds to wait). ``visitor=None`` is the eval: service limit only.
-        ``token`` is the key of the session token the question came with, when there is one."""
+        ``token`` is the key of the session token the question came with, when there is one.
+        ``weight``: how many questions this one counts as (a deep question counts as several): it passes only
+        when every limit has room for that many, and is then counted as that many."""
+        return self._ask(visitor, token, weight, count=True)
+
+    def allows(self, visitor: Optional[str], token: Optional[str] = None, weight: int = 1) -> tuple[bool, str, int]:
+        """What ``check`` would say now, with nothing counted."""
+        return self._ask(visitor, token, weight, count=False)
+
+    def _ask(self, visitor: Optional[str], token: Optional[str], weight: int, count: bool) -> tuple[bool, str, int]:
         t = self.now()
         day = int(t // 86400)
         until_tomorrow = int((day + 1) * 86400 - t) + 1
@@ -193,26 +202,28 @@ class Limiter:
             g_day, g_count = self._global
             if g_day != day:
                 g_day, g_count = day, 0
-            if g_count >= self.global_per_day:
+            if g_count + weight > self.global_per_day:
                 return False, "service_daily_limit", until_tomorrow
             keys = [key for key in (visitor, token) if key is not None] if visitor is not None else []
             for key in keys:                                 # first every key is asked: this pass creates nothing
                 window = self._minute.get(key)
                 while window and window[0] <= t - 60:
                     window.popleft()
-                if window and len(window) >= self.per_minute:
+                if window and len(window) + weight > self.per_minute:
                     return False, "visitor_minute_limit", int(window[0] + 60 - t) + 1
                 v_day, v_count = self._day.get(key, (day, 0))
-                if v_day == day and v_count >= self.per_day:
+                if v_day == day and v_count + weight > self.per_day:
                     return False, "visitor_daily_limit", until_tomorrow
+            if not count:
+                return True, "", 0
             for key in keys:                                 # ... then every key is counted
-                self._minute.setdefault(key, collections.deque()).append(t)
+                self._minute.setdefault(key, collections.deque()).extend([t] * weight)
                 v_day, v_count = self._day.get(key, (day, 0))
-                self._day[key] = (day, v_count + 1 if v_day == day else 1)
+                self._day[key] = (day, v_count + weight if v_day == day else weight)
             if len(self._day) > self.MAX_VISITORS:           # bound the memory: forget everyone but today's counts
                 self._day = {k: v for k, v in self._day.items() if v[0] == day}
                 self._minute = {k: w for k, w in self._minute.items() if w and w[-1] > t - 60}
-            self._global = (g_day, g_count + 1)
+            self._global = (g_day, g_count + weight)
             return True, "", 0
 
 

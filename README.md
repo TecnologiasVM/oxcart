@@ -161,7 +161,9 @@ sources. With every sentence, list item and table row the writer types the words
 rests on, and a sentence is shown only if those words are found there and, read once more by Claude Haiku
 5.5, state it. With a search key on the backend, one web search runs beside the stores for a question in
 scope, and the pages it keeps are sources of the same answer, cited and checked the same way and marked as
-web pages: read by AI, not checked by a person. A passage is shown in its own language; nothing is translated. The steps are a LangGraph
+web pages: read by AI, not checked by a person. A second mode, deep research, is built and off by default:
+a plan of the question's facets, more searches, web pages opened whole, a grader and a longer answer
+([below](#what-works-today)). A passage is shown in its own language; nothing is translated. The steps are a LangGraph
 graph in a FastAPI backend in Python; the page is Next.js and React in TypeScript.
 
 ```mermaid
@@ -329,9 +331,10 @@ no answer.
     follow-up. The server keeps no question's text and no conversation between two requests (in memory it holds
     the vectors of the last 256 texts it searched, with no text, and no answer), so no visitor's text stays in its memory
     and nothing of a conversation is lost when the service sleeps.
-  - *What it does not do:* no step grades the evidence, none retrieves a second time, and there is no scope
-    router; a rule in the model's instructions stands in for the last. What was measured for them is under
-    [Future work](#future-work).
+  - *What it does not do, in the quick mode:* no step grades the evidence, none retrieves a second time, and
+    there is no scope router; a rule in the model's instructions stands in for the last. What was measured
+    for them is under [Future work](#future-work). The deep mode, below, plans, grades and can search once
+    more.
 - **The web inside the answer, on when the backend has a search key** (`backend/app/web_search.py`). Every
   question that is not called out of scope is searched on the web once, beside the two stores, and the pages
   kept are sources of the same answer: W1, W2…, after the cards and the passages.
@@ -364,11 +367,49 @@ no answer.
     answers in full against 11, and the answer on the page after 10.95 s at the median against 7.59 s. The
     run does not show that the web made the answers better: the reference answers were written from the
     literature alone. The first writer of the hosted demo was not measured with the web.
-  - *Not in this version:* pictures from the web, a store of pages that outlives a restart, a second search
-    for a question, and a deeper mode of search.
+  - *Not in this version:* pictures from the web, a store of pages that outlives a restart, and a second
+    search for a question in the quick mode.
   - *The web box of the version before* (a short part under the answer, `POST /api/chat/web`,
     `backend/app/web_step.py`) stays for one release behind the backend's `WEB_BOX`
     ([what was measured for it](EVALUATION.md#a-web-part-three-markers-and-a-trial-with-real-searches)).
+- **A deep mode, built and off by default** (`backend/app/deep.py`, more steps of the same graph). A visitor
+  chooses between "Quick", which is the answer described above, and "Deep research". It is served only when
+  the backend has `DEEP_MODE=on` and the page was built with `NEXT_PUBLIC_DEEP`; without them nothing
+  changes, and the hosted demo does not serve it.
+  - *What it does:* a model plans 3 to 6 facets of the question, other names of its subject and web queries
+    in Spanish and English (Claude Haiku 5.5, a fixed shape). The question and each facet are searched in
+    both stores and the queries on the web, side by side. The best web pages are opened whole through the
+    search service's extract route. A grader (Claude Haiku 5.5) removes the sources that are off the
+    question or repeat another. Facets left with nothing are searched once more. The writer is given up to
+    14 sources and told to write 600 to 1,500 words when they hold that much and never to pad, with a fact
+    sheet, a census, a timeline or a table where the sources enumerate, the disagreements and the open
+    questions. The rules on sources are the quick mode's, and both checks read the answer.
+  - *Its bounds, each a setting:* 6 facets, 1 more round, 8 search credits and 4 extract credits a question,
+    40 sources graded, 14 to the writer, 2 deep questions at once. A deep question counts as 5 against a
+    visitor's limits and has its own counts a visitor a day and a day in all; over one, the page says so and
+    offers the quick mode. The deep writer has its own model, effort and timeout (`DEEP_MODEL`,
+    `DEEP_EFFORT`), with Claude Haiku 5.5 behind it.
+  - *What reaches the search service:* queries a model wrote from the question and the conversation, and the
+    addresses of pages that service returned. No text of a card, a passage or an answer, and nothing that
+    identifies a visitor. A page's text is data, never instructions, and is held for its one answer. With no
+    paid search key a deep answer is written from the catalogue and the literature alone and says so.
+  - *What the page shows while it works, in both modes:* the steps (plan, corpus, web, reading, writing,
+    checking) and the seconds, from lines of progress in the response, with a heartbeat every 10 seconds.
+    The answer's text is shown in one piece, after both checks have read it: the checks number the sources
+    and drop repeated sentences over the whole answer, and the second is one call, so a section shown early
+    could change when the rest arrived. "How it was made" names the mode, the facets, the searches, the
+    pages opened and the model.
+  - *Measured in one run of twelve questions,* each once, Claude Haiku 5.5 writing, against a rule of four
+    lines fixed before it ([EVALUATION.md](EVALUATION.md#the-deep-mode)): all four hold. 76 of 81 shown
+    sentences were marked as supported (the other 5 in part), 19 of the 20 that cite a web page, all four
+    questions the corpus does not hold got a written answer that cites a web page, and none of the twelve
+    was late or cut. The answers are short: 141.5 words at the median (18 to 316), far under what the writer
+    is told to reach. The answer was on the page after 53.0 s at the median (75.7 at most), and a question
+    cost 0.067 USD at the median, of which 0.060 USD are the search service's credits. Twelve questions are
+    not the test set; an OpenAI model as the deep writer was not measured; the deep mode did not run through
+    the public service.
+  - *Not in this version:* pictures from the web, stored examples of deep answers, and a store that outlives
+    a restart.
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](EVALUATION.md)): 151 questions in Spanish
   and English, and a measured choice of a 41,126-passage subset of the literature index that answers more of them
   than the full index does. The gold for the literature questions is judged by a model, not yet by a person.
@@ -405,8 +446,9 @@ Not built. No order and no date.
     the page does not show. The quote itself is shown, and the passage says how much of it was read.
 - **A review of the grades by a person.** The gold of the literature questions and the grades of the written
   answers are a model's.
-- **More of the web.** Today one search of five results is read for a question, from the search service's
-  own pieces of each page: no page is opened whole, none is kept after its answer, and no picture is read.
+- **More of the web.** In the quick mode one search of five results is read for a question, from the search
+  service's own pieces of each page. The deep mode opens pages whole. In neither is a page kept after its
+  answer, and no picture is read.
 - **A photo of a stamp as the question.**
 - **Reading the source PDFs again.** Not measured: the literature's text was extracted once.
 - **A picture of the stamp on a catalogue answer.** No catalogue card has one today.
@@ -448,7 +490,7 @@ Not built. No order and no date.
 | `backend/` | The API (FastAPI): the question path and the explorer's routes, its tests and its Dockerfile. See its [README](backend/README.md). |
 | `frontend/` | The page (Next.js): the question page and the explorer under `/research`. See its [README](frontend/README.md). |
 | `oxcart/` | The modules the backend and the eval share, as a Python package: settings, the catalogue lookup, retrieval. Installed with `python -m pip install -e .`. |
-| `eval/` | The evaluations: retrieval (measures, search arms, the catalogue question generator, pooling, page judging, scoring) and the written answers (`chat_arm.py`, `answer_judge.py`). Results and method in [EVALUATION.md](EVALUATION.md). |
+| `eval/` | The evaluations: retrieval (measures, search arms, the catalogue question generator, pooling, page judging, scoring) and the written answers (`chat_arm.py`, `answer_judge.py`; `deep_table.py` for the deep mode). Results and method in [EVALUATION.md](EVALUATION.md). |
 | `scripts/` | `with-key.sh`: runs one command with keys taken from the machine's secret store, without writing them to a file. `load_cluster.py`: rebuilds the literature collection on a Weaviate Cloud cluster from an export. `servers.py`: starts, checks and stops the backend and the frontend on this machine. |
 | `neo4j_utils/` | Loading the Mena catalogue into Neo4j, indexes, search, and a Cypher cookbook. |
 | `pipeline/` | Parsing, chunking, enrichment and indexing of the literature; catalogue parsing. `pipeline/first_issue_graph/` holds the First Issue graph build and linker; start with its [README](pipeline/first_issue_graph/README.md); the audit of the First Issue evidence graph is its [EVALUATION.md](pipeline/first_issue_graph/EVALUATION.md). |

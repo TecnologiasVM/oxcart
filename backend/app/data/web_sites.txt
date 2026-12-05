@@ -1,4 +1,4 @@
-# The sites the web inside the answer knows, by tier (app/web_search.py). A person edits this file.
+# The sites the web inside the answer knows, by tier (app/web_search.py). A person can edit this file.
 #
 #   tier  site  [any-ending]
 #
@@ -17,11 +17,35 @@
 # A page of a site that is not here is read, and shown without a tier. The tier goes with the page: the
 # writer is told it, and the reader sees it beside the source.
 #
-# Every site here was opened on 2026-12-04 (scripts/check_web_sites.py asks each one again). After an edit,
-# run that script and the backend's tests: a line that cannot be read stops the backend from starting.
+# This list was proposed by a model, each site asked once on 2026-12-05 (scripts/check_web_sites.py asks
+# each one again), and it was not reviewed by a person of the field. One did not answer that day:
+# correos.go.cr (a timeout; it had answered on 2026-12-04). After an edit, run that script and the backend's
+# tests: a line that cannot be read stops the backend from starting.
 
 specialist  socorico.org
 specialist  correos.go.cr
+specialist  rfrajola.com
+specialist  fencori.org
+specialist  filateca.com
+specialist  filatelica.org
+specialist  enterospostales.es
+specialist  estampillascr.com
+specialist  literaturafilatelica.blogspot.com
+specialist  philatelist.collectorsclub.org
+specialist  rpsl.org.uk
+specialist  postalstationery.org
+specialist  filatelia-interamericana.com
+specialist  traditionalphilately.f-i-p.ch
+specialist  upu.int
+specialist  museocostarica.go.cr
+specialist  archivonacional.go.cr
+specialist  sinabi.go.cr
+specialist  archivo.revistas.ucr.ac.cr
+specialist  copaphil.org
+specialist  museoaeronauticocr.com
+specialist  ateeme.com
+specialist  ateeme.net
+specialist  birdstampsociety.org.uk
 
 listing     colnect.com
 listing     stampworld.com
@@ -29,6 +53,7 @@ listing     stampdata.com
 listing     freestampcatalogue.com
 listing     wnsstamps.post
 listing     wikipedia.org
+listing     classiclatinamerica.com
 
 market      ebay.com         any-ending
 market      worthpoint.com   any-ending
@@ -38,6 +63,12 @@ market      etsy.com         any-ending
 market      amazon.com       any-ending
 market      mercadolibre.com any-ending
 market      catawiki.com     any-ending
+market      spink.com
+market      stampauctionnetwork.com
+market      corinphila.ch
+market      costaricastampsauctions.com
+market      siegelauctions.com
+market      wopa-plus.com
 
 excluded    youtube.com      any-ending
 excluded    youtu.be
@@ -48,3 +79,6 @@ excluded    pinterest.com    any-ending
 excluded    x.com
 excluded    twitter.com      any-ending
 excluded    tavily.com       any-ending
+excluded    amifil2025.com
+excluded    megaministore.com
+excluded    evertklaseboer.github.io

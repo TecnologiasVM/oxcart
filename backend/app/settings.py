@@ -365,6 +365,86 @@ WEB_BOX: bool = ASK_WEB and (_flag("WEB_BOX") or not STRUCTURED)
 WEB_IN_ANSWER: bool = ASK_WEB and not WEB_BOX
 
 # ---------------------------------------------------------------------------
+# The deep mode (POST /api/chat with "mode": "deep"; app/deep.py), only with DEEP_MODE on
+# ---------------------------------------------------------------------------
+# A second mode a visitor can choose, beside the quick one (which stays the default and writes what it wrote
+# before this setting existed). Off unless DEEP_MODE says on: with it off the route refuses the mode, no deep
+# node runs, and the page shows no choice (its own build flag, NEXT_PUBLIC_DEEP). It needs the structured format.
+#
+# What a deep question does, as more nodes of the same graph (app/answer_graph.py): a plan (one call of
+# ANSWER_MODEL: 3 to DEEP_MAX_FACETS facets of the question, other names of its subject, web queries in
+# Spanish and English); the question and every facet searched in both stores, and the web queries on the
+# web, side by side; the best pages opened whole through the search service's extract route; a grader (one
+# call of ANSWER_MODEL) that drops what is off the question and what repeats; at most DEEP_MORE_ROUNDS more
+# rounds for the facets left with nothing; the writer; both checks, as for any answer.
+DEEP: bool = _flag("DEEP_MODE") and STRUCTURED
+# The bounds of one deep question.
+DEEP_MAX_FACETS: int = min(6, max(3, _int("DEEP_MAX_FACETS", 6)))
+DEEP_MORE_ROUNDS: int = min(1, max(0, _int("DEEP_MORE_ROUNDS", 1)))
+# Credits of the search service a question may use: searches (an "advanced" search is two) and extractions
+# (DEEP_EXTRACT_DEPTH "advanced": two credits for every five pages opened; "basic": one. The service's
+# docs, read 2026-12-05). Only the paid key is asked (TAVILY_PAID_API_KEY), and its credits count in its day's
+# guard (WEB_PAID_CREDITS_PER_DAY). Without that key a deep question runs on the catalogue and the literature
+# alone, and says so.
+DEEP_SEARCH_CREDITS: int = _int("DEEP_SEARCH_CREDITS", 8)
+DEEP_EXTRACT_CREDITS: int = _int("DEEP_EXTRACT_CREDITS", 4)
+DEEP_EXTRACT_DEPTH: str = "basic" if os.getenv("DEEP_EXTRACT_DEPTH", "").strip().lower() == "basic" else "advanced"
+# Pages opened in one request to the extract route (it bills by five), and how long that request is waited for.
+DEEP_PAGES_A_ROUND: int = min(5, max(1, _int("DEEP_PAGES_A_ROUND", 5)))
+DEEP_EXTRACT_TIMEOUT_SECONDS: int = _int("DEEP_EXTRACT_TIMEOUT_SECONDS", 25)
+# Of a page opened whole, what is kept, given to the grader and the writer, held for the checks and shown for
+# a cited page: the stretch of this many characters that shares the most words with the question.
+DEEP_PAGE_CHARS: int = _int("DEEP_PAGE_CHARS", 8000)
+# Sources (cards, passages, web pages) the grader reads for a question, in all its rounds, and how many of
+# those it keeps go to the writer.
+DEEP_GRADED: int = _int("DEEP_GRADED", 40)
+DEEP_TO_WRITER: int = _int("DEEP_TO_WRITER", 14)
+# Deep questions answered at once, by the whole service. One more is refused, and the page offers the quick mode.
+DEEP_AT_ONCE: int = _int("DEEP_AT_ONCE", 2)
+# A deep question counts as this many questions against a visitor's limits and the service's (ASK_LIMIT_*),
+# and has two counts of its own: a visitor's in a day and the whole service's in a day.
+DEEP_COUNTS_AS: int = _int("DEEP_COUNTS_AS", 5)
+DEEP_LIMIT_PER_VISITOR_PER_DAY: int = _int("DEEP_LIMIT_PER_VISITOR_PER_DAY", 5)
+DEEP_LIMIT_PER_DAY: int = _int("DEEP_LIMIT_PER_DAY", 40)
+# The plan and the grader: calls of ANSWER_MODEL, each with a reply of a fixed shape.
+DEEP_PLAN_MAX_TOKENS: int = _int("DEEP_PLAN_MAX_TOKENS", 1200)
+DEEP_PLAN_TIMEOUT_SECONDS: int = _int("DEEP_PLAN_TIMEOUT_SECONDS", 15)
+DEEP_GRADE_MAX_TOKENS: int = _int("DEEP_GRADE_MAX_TOKENS", 2000)
+DEEP_GRADE_TIMEOUT_SECONDS: int = _int("DEEP_GRADE_TIMEOUT_SECONDS", 30)
+# Of a source, how much the grader reads: enough to tell what it is about.
+DEEP_GRADE_CHARS: int = _int("DEEP_GRADE_CHARS", 1200)
+# The deep writer, apart from the quick mode's:
+#   DEEP_MODEL    the model's id at OpenAI. Unset: the quick mode's first writer (PREMIUM_MODEL) when one is
+#                 set, and ANSWER_MODEL when none is. No id is written in this code.
+#   DEEP_EFFORT   its reasoning effort ("medium").
+#   DEEP_TIMEOUT_SECONDS   its one call's time. ANSWER_MODEL stands behind it as in the quick mode, and is
+#                 given DEEP_SECOND_TIMEOUT_SECONDS at least; when ANSWER_MODEL is the deep writer itself, its
+#                 call has DEEP_TIMEOUT_SECONDS.
+# A deep answer is 600 to 1,500 words when the sources hold that much, with every quote written out and the
+# JSON around them: its reply has DEEP_MAX_TOKENS, and the reasoning (or the thinking) a room of its own.
+DEEP_MODEL: str = os.getenv("DEEP_MODEL", "").strip()
+# Whether a model of OpenAI writes a deep answer first: with its key, and DEEP_MODEL or the quick mode's PREMIUM_MODEL.
+DEEP_FIRST: bool = DEEP and bool(OPENAI_ANSWER_API_KEY and (DEEP_MODEL or PREMIUM_MODEL))
+DEEP_EFFORT: str = _str("DEEP_EFFORT", "medium").lower()
+DEEP_TIMEOUT_SECONDS: int = _int("DEEP_TIMEOUT_SECONDS", 150)
+DEEP_SECOND_TIMEOUT_SECONDS: int = _int("DEEP_SECOND_TIMEOUT_SECONDS", 90)
+DEEP_MAX_TOKENS: int = _int("DEEP_MAX_TOKENS", 12000)
+DEEP_REASONING_ROOM_TOKENS: int = _int("DEEP_REASONING_ROOM_TOKENS", 6000)
+# The second check of a deep answer reads more units than a quick one's: its own room and time.
+DEEP_VERIFY_MAX_TOKENS: int = _int("DEEP_VERIFY_MAX_TOKENS", 4000)
+DEEP_VERIFY_THINKING_ROOM_TOKENS: int = _int("DEEP_VERIFY_THINKING_ROOM_TOKENS", 8000)
+DEEP_VERIFY_TIMEOUT_SECONDS: int = _int("DEEP_VERIFY_TIMEOUT_SECONDS", 90)
+# The search of a deep question (the stores for every facet, the web queries) is waited for this long.
+DEEP_SEARCH_TIMEOUT_SECONDS: int = _int("DEEP_SEARCH_TIMEOUT_SECONDS", 20)
+
+# The answer's lines (POST /api/chat, both modes): between two lines of a response no more than this many
+# seconds pass; when nothing else is ready a "heartbeat" line is sent, so that no proxy on the way sees a
+# connection with nothing on it.
+STREAM_HEARTBEAT_SECONDS: int = _int("STREAM_HEARTBEAT_SECONDS", 10)
+# What the page shows of a web page's title, in both modes: this many characters, cut at a word.
+WEB_TITLE_SHOWN_CHARS: int = _int("WEB_TITLE_SHOWN_CHARS", 80)
+
+# ---------------------------------------------------------------------------
 # The web step (POST /api/chat/web), only with WEB_BOX on (app/web_step.py)
 # ---------------------------------------------------------------------------
 # A web search for a question our sources do not cover, or cover in part, written up by a call of
@@ -373,12 +453,13 @@ WEB_IN_ANSWER: bool = ASK_WEB and not WEB_BOX
 TAVILY_API_KEY: str = os.getenv("TAVILY_API_KEY", "").strip()
 TAVILY_SEARCH_URL: str = "https://api.tavily.com/search"
 TAVILY_USAGE_URL: str = "https://api.tavily.com/usage"
+TAVILY_EXTRACT_URL: str = "https://api.tavily.com/extract"       # the deep mode opens pages with it
 # Fixed words put after the question in the search query; empty means none. The query is the question as it was
 # searched (for a follow-up, as the rewrite step wrote it) and these words: nothing of an answer a model wrote.
 WEB_QUERY_SUFFIX: str = os.getenv("WEB_QUERY_SUFFIX", "Costa Rica philately").strip()
 # Sites whose pages are never used for a web part: video and social sites, marketplaces and their price
 # guides, and the search service's own site. (The web inside the answer reads the same sites from a file a
-# person can edit, app/data/web_sites.txt; a test holds the two lists equal while the box stays.) A trial of 26 searches (2026-11-23) returned them often and cited them almost never.
+# person can edit, app/data/web_sites.txt, which names these and more; a test holds that it leaves out every one of these while the box stays.) A trial of 26 searches (2026-11-23) returned them often and cited them almost never.
 # A result is left out when its host has one of these names as a label (so m.facebook.com, pinterest.es and
 # every country's ebay), or is one of the domains below or under one. The domains are also sent with the search
 # request, so the service does not spend a result on them.

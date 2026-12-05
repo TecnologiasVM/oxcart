@@ -169,6 +169,54 @@ catches up. If the route cannot be read: 30 searches a day, counted in memory. T
 search's own thread, beside the stores, so it can hold back the answer that makes it by up to its timeout,
 4 s, at most once in five minutes, and only when the stores were faster.
 
+## The deep mode, when it is on
+
+A second mode a visitor can choose, "Deep research": a plan of the question's facets, each facet searched in
+both stores and on the web, the best pages opened whole, a grader that removes what is off the question, and a
+longer answer from more sources
+([backend/README.md](../backend/README.md#the-deep-mode-deep_mode-off-by-default)). **It is off unless two
+settings turn it on, so a deploy of this version changes nothing by itself.**
+
+For whoever runs the service:
+
+- **To turn it on:** `DEEP_MODE=on` on the backend, and the page built with `NEXT_PUBLIC_DEEP=1`. Both: the
+  backend refuses a deep request without the first, and the page shows no choice without the second. To turn
+  it off, unset either; the first is enough and needs no build.
+- **What it needs.** The model key, as the quick mode. The first search key (`TAVILY_PAID_API_KEY`) for the
+  web: the deep mode asks no other key, and without it a deep answer is written from the catalogue and the
+  literature alone and says so. `DEEP_MODEL` and `DEEP_EFFORT` choose its first writer apart from the quick
+  mode's (unset: the quick mode's first writer at effort `medium`); with no key of the first writer, Claude
+  Haiku 5.5 writes.
+- **What a deep question uses.** Five model calls, six with a second round (the rewriting, the plan, the
+  grader once or twice, the writer, the second check), each one of the day's `ANSWER_LIMIT_PER_DAY`; at most
+  8 search credits and 4 extract credits of the first key, inside its guard of a day
+  (`WEB_PAID_CREDITS_PER_DAY`). It counts as 5 questions against a visitor's limits and the service's, and
+  has its own: 5 a visitor a day, 40 a day in all, 2 at once. All are settings, and all are counters in
+  memory, as every limit here.
+- **What leaves the service in deep mode.** To the search service: web queries a model wrote from the
+  question (for a follow-up, from the question as rewritten from the conversation), and the addresses of
+  pages that service returned, to open them. No text of a card, a passage or an answer, and nothing that
+  identifies a visitor. To Anthropic: the question, the sources' text for the grader, and what the second
+  check reads. To the provider that writes: the question, the cards, the passages and the pages' text.
+- **The waits.** A deep answer is waited for at most 419 seconds with one writer and 509 with two (every step
+  at its longest; `DEEP_TIMEOUT_SECONDS` is the writer's), and the page up to 540. While it is made the
+  response carries a line of progress at each step and a heartbeat whenever 10 seconds pass without a line
+  (`STREAM_HEARTBEAT_SECONDS`), in both modes, so the longest silence of a response is now 10 seconds where it
+  was the writer's whole wait. The answer's text still comes in one piece, after both checks.
+- **Whether the host cuts a long request is not known.** The deep mode has not run on the host: it is off
+  there. The longest answer seen on the host is 34.8 seconds, a quick one. What is done for it: no silence
+  longer than 10 seconds, which is what an idle limit would cut; and if a response ends before its answer the
+  page says the answer was cut and offers the quick mode. The first deep question asked on the host tells: its "How it was made" shows the seconds, and the log
+  line of a question holds its state.
+- **What was measured:** one run of twelve questions, each once, Claude Haiku 5.5 writing, on a development
+  machine ([EVALUATION.md](../EVALUATION.md#the-deep-mode)). The answer was on the page after 53.0 s at the
+  median and 75.7 s at most, the first line of progress after 1.0 s. A question cost 0.067 USD at the median
+  (0.075 at most): 0.007 USD of model calls and 6 to 8 credits of the search service. At those numbers the
+  day's 200 model calls are about 33 deep questions when nothing else is asked, so that limit is reached
+  before the 40 deep questions a day. An OpenAI model as the deep writer was not measured: its cost and its
+  waits are not known.
+- **Not built:** pictures from the web, stored examples of deep answers, and a store that outlives a restart.
+
 ## What is in place for running it as a service
 
 - The explorer's query path calls no language model. The written answer of the question page does, three times

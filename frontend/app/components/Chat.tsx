@@ -22,6 +22,9 @@
  * - In a build with NEXT_PUBLIC_WEB on, an answer whose sources cover part of the question, or none
  *   of it, can get a web part: asked once, by this page, after the answer is on screen, and drawn
  *   last in its turn (lib/web.ts). It is kept with the turn and never sent with a follow-up.
+ * - In a build with NEXT_PUBLIC_DEEP on, the visitor chooses between two modes by the box: quick (the default,
+ *   the answer of every version) and deep research (lib/ask.ts). A refusal of the deep mode offers the quick one.
+ * - While an answer is made the page shows the steps the service names, with seconds, in both modes.
  * - The service sleeps when nobody uses it. While it wakes the page says so in short lines
  *   that follow one another, with a count of seconds.
  */
@@ -30,9 +33,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
-  ask, AskError, chat, liveExamples, MAX_QUESTION_CHARS, storedExamples, THREAD_ANSWER_CHARS, THREAD_TURNS,
+  ask, AskError, chat, DEEP, liveExamples, MAX_QUESTION_CHARS, storedExamples, THREAD_ANSWER_CHARS, THREAD_TURNS,
 } from "@/lib/ask";
-import type { Example, StoredExample } from "@/lib/ask";
+import type { AskMode, Example, Progress, StoredExample } from "@/lib/ask";
 import { newId } from "@/lib/conversation";
 import { askWeb, ticketFresh, ticketOf, withoutTicket } from "@/lib/web";
 import type { Turn } from "@/lib/conversation";
@@ -43,7 +46,7 @@ import type { PanelFocus, TabKey } from "./ask/EvidencePanel";
 import FirstScreen from "./ask/FirstScreen";
 import Conversations, { RAIL_ID } from "./ask/Conversations";
 import { useConversations, useHeaderHeight, useHumanCheck, useMedia, usePinnedEdges, useService } from "./ask/hooks";
-import { answered, Confirm, followed, HeaderNav, KeepNote, LANG_KEY, PrivacyLine, textOf, Waiting, Warn } from "./ask/parts";
+import { answered, Confirm, followed, HeaderNav, KeepNote, LANG_KEY, ModeChoice, PrivacyLine, textOf, Waiting, Warn } from "./ask/parts";
 import TurnView from "./ask/TurnView";
 
 const RAIL_KEY = "oxcart-rail"; // "hidden" when the visitor hid the rail; kept with the language
@@ -64,6 +67,7 @@ export default function Chat() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [closed, setClosed] = useState(false); // the day's limit: the box stays closed
+  const [mode, setMode] = useState<AskMode>("quick"); // quick unless the visitor chooses deep research
   const [service, setService] = useService(busy);
   const [stored, setStored] = useState<StoredExample[]>([]);
   const [storedDate, setStoredDate] = useState<string | null>(null);
@@ -266,9 +270,10 @@ export default function Chat() {
 
   // --- asking
   const submit = useCallback(
-    async (text: string) => {
+    async (text: string, as?: AskMode) => {
       const q = text.replace(/\s+/g, " ").trim().slice(0, MAX_QUESTION_CHARS);
       if (!q || busy || closed) return;
+      const deep = DEEP && (as ?? mode) === "deep"; // a build without the deep mode never asks for it
       // a follow-up carries the turns it follows: what was searched for each, and what was answered
       const follows = followed(turnsNow.current);
       const thread = follows
@@ -280,7 +285,7 @@ export default function Chat() {
       setDraft("");
       const first = turnsNow.current.length === 0;
       const asking = currentNow.current;
-      add({ id, question: q, at: new Date().toISOString(), pending: true, ...(thread.length ? { thread } : {}) });
+      add({ id, question: q, at: new Date().toISOString(), pending: true, ...(thread.length ? { thread } : {}), ...(deep ? { asked: "deep" as const } : {}) });
       // the first question replaces the first screen, and the control that had focus with it: focus goes to the box
       if (first) {
         requestAnimationFrame(() => {
@@ -294,10 +299,18 @@ export default function Chat() {
       const answerWith = async (session: string | null) => {
         try {
           let searched = q;
+          const steps: Progress[] = []; // what the service says it is doing, as its lines come
           const { answer: written, calls } = await chat(q, thread, session, (answer, rewritten) => {
             setService("ready");
             searched = answer.question || q;
             finish({ answer, rewritten, writing: true });
+          }, {
+            mode: deep ? "deep" : "quick",
+            onProgress: (line) => {
+              if (deep) setService("ready"); // a deep question's first lines come before its evidence
+              steps.push(line);
+              patch(id, { progress: [...steps] });
+            },
           });
           // the ticket is used here, once, and is not kept: a turn read back never asks for the web
           const receivedAt = Date.now();
@@ -351,7 +364,7 @@ export default function Chat() {
         setBusy(false);
       }
     },
-    [busy, closed, add, patch, check, setService],
+    [busy, closed, mode, add, patch, check, setService],
   );
 
   const showStored = (example: StoredExample) => {
@@ -436,6 +449,7 @@ export default function Chat() {
               <FirstScreen
                 t={t} draft={draft} setDraft={setDraft} submit={submit} busy={busy} closed={closed} examples={examples} stored={stored}
                 pick={pick} onBoxFocus={check.warm} mine={conv.list} onOpen={openConversation} onAll={() => setConvsOpen(true)}
+                mode={mode} setMode={setMode}
               />
               {statusRegion(status && <div className="wake-pin">{status}</div>)}
             </>
@@ -514,6 +528,7 @@ export default function Chat() {
                   </button>
                 </div>
                 {left <= 60 && <p className="composer__left" data-testid="chars-left">{t.left(left)}</p>}
+                <ModeChoice mode={mode} setMode={setMode} t={t} name="mode-thread" />
               </form>
               <PrivacyLine t={t} />
             </div>

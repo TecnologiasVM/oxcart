@@ -21,7 +21,10 @@ another model of that provider, chosen by reading three writers' answers to nine
 on the test set.
 [The web inside the answer](#the-web-inside-the-answer) is about one web search for every question in scope,
 its pages given to the writer as sources beside the cards and the passages, measured in one run on 4 December
-2026 with Claude Haiku 5.5 writing. The file
+2026 with Claude Haiku 5.5 writing.
+[The deep mode](#the-deep-mode) is about a second mode a visitor can choose, off by default: a plan, more
+searches, pages opened whole, a grader and a longer answer, measured in one run of twelve questions on 5
+December 2026 with Claude Haiku 5.5 writing. The file
 ends with other limits, the numbers that have no published record, notes on the data, and the commands that run
 it.
 
@@ -1860,6 +1863,99 @@ second search for a question; a deeper mode of search. Marketplaces and price gu
 first writer of the hosted demo was not measured with the web: five long questions were read with it, in
 private, with no judge.
 
+## The deep mode
+
+A second mode of the question page, "Deep research", chosen by the visitor and off unless two settings turn
+it on. A model plans 3 to 6 facets of the question and the web queries; the question and each facet are
+searched in both stores and the queries on the web, side by side; the best web pages are opened whole; a
+grader removes the sources that are off the question or repeat another; facets left with nothing are
+searched once more; and the writer is given up to 14 sources and told to write at length when they hold
+that much. Both checks read the answer as they read any other
+([backend/README.md](backend/README.md#the-deep-mode-deep_mode-off-by-default)).
+
+### Read this first
+
+- **One run of twelve questions, and Claude Haiku 5.5 wrote it.** Each question once, on 5 December 2026
+  (03:00 to 03:12 UTC), on a development machine against the hosted stores, the deep mode on, the web as
+  served (the first search key), the short vector on, and `ASK_SHOWN_CHARS=3500` so that the judge read what
+  the writer read. No first writer was set: an OpenAI model as the deep writer was not measured. The run was
+  not repeated, and no setting was changed after it. Its file is `eval/outcomes/deep_v14-deep.json`: counts
+  and marks, no answer, no quote, no passage; of the web no query, no page, no site and no address; of a plan
+  no facet's name.
+- **The twelve are not the test set.** Three literature questions of it (`lit-001-en`, `lit-011-en`,
+  `lit-030-es`); the five longer questions kept outside this repository (`long-1` to `long-5` in the file);
+  and four about issues of 2021 to 2026, which the corpus does not hold (`lack-1` to `lack-4`), also kept
+  outside it. Nine of the twelve have no reference answer, so only three have a mark of agreement.
+- **Twelve questions are few.** The rule's first two lines count sentences: 81 shown, 20 of them citing a
+  web page. One run of twelve cannot tell a difference of a few sentences from the spread between runs.
+- **The judge is the same** (`gpt-6.1-sol`, high effort, through the Codex CLI), with the same two prompts. Of
+  a web page it was given the text the writer was given: for a page opened whole, the part nearest the
+  question. No person has checked a mark, and a mark of "supported" says that the page's text states the
+  sentence, not that the page is right.
+- **The quick mode was not run again.** What its writer and its checks are told is the same text as in
+  version 1.4.0: the instructions of both writers with and without the web, the message that carries the
+  sources, both checks' instructions, the two schemas and every bound of the format were compared by digest
+  with that version's, and all are equal; the search of the stores and the web search of the quick mode were
+  not edited. Two things did change for it and were not measured: the file of sites
+  (`backend/app/data/web_sites.txt`) names more sites and leaves three more out, and a response shows at
+  most 80 characters of a web page's title.
+- **One working check before the run:** one question of the test set that is not among the twelve, asked once
+  in deep mode to see that the path ran from end to end. Numbers only; nothing was changed after it.
+
+### The rule, fixed before the run
+
+| | The rule | The run | |
+|---|---|---|---|
+| a | Shown sentences the judge marks as supported: at least 88 in 100 | 76 of 81 (93.8 in 100) | holds |
+| b | Shown sentences that cite a web page, marked as supported: at least 85 in 100 | 19 of 20 (95.0 in 100) | holds |
+| c | Of the four questions the corpus lacks, with a written answer that cites a web page: at least two | 4 of 4 | holds |
+| d | Late, cut or not finished in the deep timeout: at most one of the twelve | 0 of 12 | holds |
+
+The five sentences not marked as supported were marked as supported in part; none was marked as not
+supported. "Not finished" was fixed as: no answer line, an error line, or an answer in a state the path does
+not decide (`eval/deep_table.py`).
+
+### What the run shows
+
+No rule was set for these.
+
+- **The answers are short.** 141.5 words at the median, from 18 to 316, where the deep writer is told 600 to
+  1,500 when the sources hold that much. Claude Haiku 5.5 wrote them from 10 sources at the median (1 to 14);
+  the run does not say whether the sources held more. 2 sections at the median (1 to 4); one answer has a
+  table, two have lists (three lists), three have callouts (four). The five longer questions: 262, 316, 105,
+  120 and 90 words.
+- **The plan and the searches.** Every plan was usable: 5 facets at the median (4 to 6). Ten of the twelve
+  questions had a second round. 8 searches of the stores a question at the median (5 to 10), and 3 web
+  searches for every question: none made a fourth.
+- **The pages.** 15 results came back for every question; 34 pages were opened whole (3 a question at the
+  median, 1 to 4); 41 web pages went to the writers (4 at the median, 0 to 8: a page that was not opened
+  keeps the pieces the search returned). One question had no web page left after the grader. The writer
+  cited 10 web pages in 7 answers.
+- **The grader.** It read 38 sources a question at the median (32 to 40) and kept 10 (1 to 19). Its 22 calls
+  all ended well.
+- **The checks.** Of 100 units written, the check of the quotes removed 1 and the second check 18; 81 are
+  shown. Every one of the twelve questions has a shown answer.
+- **The web in the answers.** 20 shown sentences cite a web page: 15 of them in the four answers to the
+  questions the corpus lacks (3, 3, 1 and 8), 4 in two of the three literature answers, 1 in one of the five
+  longer ones. Of the four the corpus lacks, the answers have 44, 175, 18 and 202 words.
+- **The three with a reference:** one agrees in full with its reference and two in part; the same three
+  marks for giving what is asked.
+- **The waits.** The first line of progress after 1.0 s at the median (0.9 to 2.1); the evidence after 32.3 s
+  (14.9 to 38.9); the answer, which is its first text and its end, after 53.0 s (37.4 to 75.7). 30
+  heartbeats were sent in the twelve responses. The writing call took 17.3 s at the median (39.4 at most)
+  and the second check 6.5 s (12.4 at most).
+- **The cost of a question:** 0.0671 USD at the median (0.0537 to 0.0753), of which the model calls are
+  0.0071 USD (0.0045 to 0.0113; six calls for ten of the questions and five for two) and the search
+  service's credits 0.060 USD (6 for the searches of every question and 0 to 2 for the pages opened, as the
+  service reported them, at 0.008 USD a credit, its pay-as-you-go price read on 5 December 2026). The twelve
+  cost 0.79 USD in all and used 88 credits.
+
+### Not in this stage
+
+Pictures from the web; stored examples of deep answers; a store that outlives a restart. An OpenAI model as
+the deep writer was not measured: nine of the twelve questions were read with one, in private, with no
+judge. The deep mode was not run through the public service, where it is off.
+
 ## Other limits
 
 - The pool that produced the gold was built from keyword, vector and hybrid search, so those arms are favoured
@@ -1957,6 +2053,12 @@ python -m eval.answer_judge prepare --label <name> --dir local-data/eval/judge/a
 #   ... run a judge model once per file of that folder's inputs/, writing outputs/<id>.json (see eval/answer_judge.py) ...
 python -m eval.answer_judge collect --dir local-data/eval/judge/answers-<name>
 python -m eval.chat_arm table --label <name> --grades local-data/eval/judge/answers-<name>/grades.json
+
+# the deep mode (the backend with DEEP_MODE=on): questions of the test set by id, and others from a file
+# of [{"id", "lang", "question"}]; then the judge as above, and the table against the deep mode's rule
+OXCART_API=http://127.0.0.1:8090 OXCART_EVAL_KEY=<the backend's EVAL_ACCESS_KEY> python -m eval.chat_arm run --label <name> \
+    --mode deep --ids <id,id> --more <file>
+python -m eval.deep_table --label <name> --lacking <id,id> --grades local-data/eval/judge/answers-<name>/grades.json
 ```
 
 Per-question outcomes behind the retrieval tables: `eval/outcomes/stage2.json` and, for the catalogue lookup as

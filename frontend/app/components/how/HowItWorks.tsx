@@ -21,6 +21,7 @@ import { FIGURES } from "@/lib/how-figures";
 import { HOW, modelName, numbers } from "@/lib/how-i18n";
 import { LABELS } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
+import { DEEP } from "@/lib/ask";
 import { WEB } from "@/lib/web";
 import { EVAL_URL, HeaderNav, LANG_KEY, privacyText, REPO_URL } from "../ask/parts";
 import Pipeline from "./Pipeline";
@@ -299,6 +300,7 @@ export default function HowItWorks() {
               <p className="limits" data-testid="limits">
                 <b>{w.limitsLead}</b> {sealedText}{w.limitsRest(f.n(F.points_a_question[0]), f.n(F.points_a_question[1]))}{WEB ? w.limitsWeb + (F.web_run ? w.webRun(modelName(F.web_run.writer), f.n(F.web_run.answers_citing), f.n(F.web_run.answers), f.n(F.web_run.judged_yes), f.n(F.web_run.judged)) : "") : ""}
               </p>
+              {DEEP && <p className="limits" data-testid="how-deep"><b>{w.deepLead}</b>{w.deepText}</p>}
             </Section>
 
             <Section id="h-jud" title={w.judH}>

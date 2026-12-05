@@ -5,7 +5,8 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import type { WrittenAnswer } from "@/lib/ask";
+import { DEEP } from "@/lib/ask";
+import type { AskMode, Progress, Step, WrittenAnswer } from "@/lib/ask";
 import type { Turn } from "@/lib/conversation";
 import { FIGURES_BASE } from "@/lib/figures";
 import type { Labels, Lang } from "@/lib/i18n";
@@ -107,6 +108,71 @@ export function Waiting({ service, t, from, searching = false }: { service: Serv
 }
 
 /**
+ * What the service says it is doing for one question, as its lines come (lib/ask.ts, Progress): each step in
+ * the order it first started, a step that ended with the seconds it ended at, the one under way with a
+ * running count of seconds since the question was asked. A step started again (a second round of searches)
+ * is under way again.
+ */
+export function Steps({ progress, since, t }: { progress: Progress[]; since: string; t: Labels }) {
+  const started = Date.parse(since);
+  const elapsed = () => (Number.isNaN(started) ? 0 : Math.max(0, Math.floor((Date.now() - started) / 1000)));
+  const [seconds, setSeconds] = useState(elapsed);
+  useEffect(() => {
+    const id = setInterval(() => setSeconds(elapsed()), 1000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [since]);
+  const order: Step[] = [];
+  const last = new Map<Step, Progress>();
+  for (const line of progress) {
+    if (!last.has(line.step)) order.push(line.step);
+    last.set(line.step, line);
+  }
+  if (!order.length) return null;
+  return (
+    <ol className="wait__steps" aria-label={t.stepsTitle} data-testid="steps">
+      {order.map((step) => {
+        const line = last.get(step)!;
+        const [now, done] = t.steps[step];
+        return line.state === "done" ? (
+          <li key={step} className="wait__done" data-testid="step" data-step={step} data-state="done">
+            <span className="wait__sign" aria-hidden="true">✓</span>
+            <span>{done} <span className="wait__s">{t.seconds(Math.round(line.seconds))}</span></span>
+          </li>
+        ) : (
+          <li key={step} role="status" data-testid="step" data-step={step} data-state="start">
+            <span className="wait__sign wait__sign--run" aria-hidden="true" />
+            <span>{now} <span className="wait__s" aria-hidden="true" data-testid="step-seconds">{t.seconds(seconds)}</span></span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * The choice of mode by the question box, only in a build that offers the deep mode: two radio buttons, and
+ * under them, when the deep mode is chosen, one line that says what it does and what it costs the visitor.
+ */
+export function ModeChoice({ mode, setMode, t, name }: { mode: AskMode; setMode: (mode: AskMode) => void; t: Labels; name: string }) {
+  if (!DEEP) return null;
+  return (
+    <fieldset className="modes" data-testid="mode-choice">
+      <legend className="label">{t.modeLabel}</legend>
+      <div className="modes__row">
+        {(["quick", "deep"] as const).map((value) => (
+          <label key={value} className={`modes__opt${mode === value ? " modes__opt--on" : ""}`}>
+            <input type="radio" name={name} value={value} checked={mode === value} onChange={() => setMode(value)} data-testid={`mode-${value}`} />
+            <span>{value === "deep" ? t.modeDeep : t.modeQuick}</span>
+          </label>
+        ))}
+      </div>
+      {mode === "deep" && <p className="modes__hint" data-testid="mode-hint">{t.modeDeepHint}</p>}
+    </fieldset>
+  );
+}
+
+/**
  * By the question box: one short line, and the full paragraph one step away. A `details`
  * element, so it works by keyboard and without script.
  */
@@ -116,15 +182,15 @@ export function PrivacyLine({ t }: { t: Labels }) {
       <summary>
         <span>{t.privLine}</span> <span className="priv__more">{t.privMore}</span>
       </summary>
-      {/* the web search service is named only in a build that asks for it; pictures come from a host
-          of their own, said only in a build that draws them */}
+      {/* the web search service is named only in a build that asks for it, and the deep mode only in a build
+          that offers it; pictures come from a host of their own, said only in a build that draws them */}
       <p className="priv__full" data-testid="privacy-full">{privacyText(t)}</p>
     </details>
   );
 }
 
 /** The full privacy paragraph, as Details shows it; "How it works" shows the same. */
-export const privacyText = (t: Labels) => `${t.privFull}${WEB ? ` ${t.privWeb}` : ""}${FIGURES_BASE ? ` ${t.privPictures}` : ""}`;
+export const privacyText = (t: Labels) => `${t.privFull}${WEB ? ` ${t.privWeb}` : ""}${DEEP ? ` ${t.privDeep}` : ""}${FIGURES_BASE ? ` ${t.privPictures}` : ""}`;
 
 /** A page's part of the header: how it works, the source, and the language. */
 export function HeaderNav({ t, lang, setLang, here = false }: { t: Labels; lang: Lang; setLang: (lang: Lang) => void; here?: boolean }) {

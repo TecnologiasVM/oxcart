@@ -77,10 +77,15 @@ def chat_client(make_client, model):
     return build
 
 
-def lines_of(response):
+def all_lines_of(response):
     assert response.status_code == 200, response.text
     assert response.headers["content-type"].startswith("application/x-ndjson")
     return [json.loads(line) for line in response.text.splitlines() if line]
+
+
+def lines_of(response):
+    """The evidence and the answer: the lines a response had before it also said what was being done."""
+    return [line for line in all_lines_of(response) if line["type"] not in ("progress", "heartbeat")]
 
 
 def ask(client, question="q", thread=None, headers=None):
@@ -143,9 +148,12 @@ def test_each_step_is_given_only_what_it_declares():
     # ``in_scope`` and ``web`` are the web inside the answer's: what the rewriting step said of the scope, and
     # the pages a web search kept. Neither is a visitor's earlier turn.
     assert set(answer_graph.Asked.__annotations__) == {"question", "search_question", "also", "in_scope"}
-    assert set(answer_graph.Found.__annotations__) == {"search_question", "evidence", "read", "web"}
+    # ``mode``: "deep" for a question asked in the deep mode, which has its own writer and a longer second check.
+    assert set(answer_graph.Found.__annotations__) == {"search_question", "evidence", "read", "web", "mode"}
     assert set(answer_graph.Written.__annotations__) == {"evidence", "read", "web", "draft"}
-    assert set(answer_graph.Checked.__annotations__) == {"search_question", "evidence", "read", "web", "answer", "quoted"}
+    assert set(answer_graph.Checked.__annotations__) == {"search_question", "evidence", "read", "web", "answer", "quoted", "mode"}
+    # the deep nodes read the question that stands alone and what the deep steps hold: no earlier turn either
+    assert "thread" not in answer_graph.Researched.__annotations__
     seen = {}
 
     class Spy(FakeModel):
@@ -583,12 +591,16 @@ def test_the_evidence_reaches_the_client_before_the_model_has_answered(monkeypat
         app.state.ask, app.state.answer_model = fakes.deps(), model
         with httpx.stream("POST", f"http://127.0.0.1:{port}/api/chat", json={"question": "q"},
                           headers={"x-oxcart-eval": "s" * 32}, timeout=15) as response:
-            received = response.iter_lines()
-            first = json.loads(next(received))
-            assert first["type"] == "evidence"
+            received = (json.loads(line) for line in response.iter_lines())
+            before = []
+            for line in received:                                   # what is being done, then the evidence
+                before.append(line["type"])
+                if line["type"] == "evidence":
+                    break
+            assert before[-1] == "evidence" and set(before[:-1]) <= {"progress"}
             assert writing.wait(5) and not written.is_set()         # the model is still writing; the evidence is here
             release.set()
-            assert json.loads(next(received))["answer"]["state"] == "ok"
+            assert [line for line in received if line["type"] == "answer"][0]["answer"]["state"] == "ok"
     finally:
         release.set()
         server.should_exit = True

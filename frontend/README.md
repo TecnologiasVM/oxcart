@@ -101,6 +101,32 @@ Off (the default) a ticket is ignored, no request is made, and the page is what 
 with `NEXT_PUBLIC_WEB=1` (CI, `playwright.config.ts`); build and run them with `NEXT_PUBLIC_WEB=` (empty) to test
 the off build: `tests-e2e/web.spec.ts` then runs its off tests and skips the others.
 
+## The deep mode
+
+With the build setting `NEXT_PUBLIC_DEEP` on (`1`, `true`, `yes`, `on`) the first screen and the composer show a
+choice of two, "Quick" and "Deep research", in both languages (`ModeChoice`, `app/components/ask/parts.tsx`). Quick
+is chosen at every load. A deep question sends `"mode": "deep"` with the usual body of `POST /api/chat`
+(`lib/ask.ts`); a quick one sends no mode. Off (the default) there is no choice, no request names a mode, and the
+page is what it was but for the steps below.
+
+- **The steps and the seconds, in both modes.** The response's lines of progress (`plan`, `corpus`, `web`,
+  `reading`, `writing`, `checking`) are drawn as a list while the answer is made, each with its state and the
+  seconds from the start (`Steps`); a heartbeat keeps the wait alive and draws nothing. A response without such
+  lines (an older backend) shows the wait as before. The steps are not kept with a turn.
+- **The answer's text is drawn in one piece,** when the answer line arrives: after both checks.
+- **"How it was made"** names the mode and, for a deep answer, the facets (as text), the searches of the stores and
+  of the web, the pages opened, the sources graded and kept, and the model that wrote it. These are kept with the
+  turn; what does not have the shape the page expects is dropped when it is read back (`keepDeep`).
+- **A refusal offers the quick mode.** Every refusal of a deep question has a code that starts with `deep_`; under
+  its message the page shows a button that asks the same question in quick mode. The same when a deep answer
+  failed or the response ended before its answer (`deep_failed`, `deep_cut`).
+- **The waits.** A deep question's first line is waited for 90 s, any later line 45 s, and the whole response 540 s.
+- **The privacy paragraph** under "Details" says what goes to which provider in deep mode, and "How it works" has a
+  paragraph on it, only in such a build.
+
+The browser tests are built with `NEXT_PUBLIC_DEEP=1` (CI, `playwright.config.ts`); build and run them with
+`NEXT_PUBLIC_DEEP=` (empty) to test the off build: `tests-e2e/deep.spec.ts` then runs its off test and skips the others of that file.
+
 ## Tests
 
 ```bash

@@ -87,6 +87,9 @@ export type HowWords = {
   sealedSome: (n: S, of: S, fa: S, fb: S, a: S, b: S, ca: S, cb: S) => S;
   limitsRest: (low: S, high: S) => S;
   limitsWeb: S;
+  // only in a build that offers the deep mode (lib/ask.ts, DEEP): what the mode does, in one paragraph
+  deepLead: S;
+  deepText: S;
   webRun: (writer: S, citing: S, of: S, yes: S, judged: S) => S;
   judH: S;
   judges: (first: S, second: S, sample: S, grade: S, answers: S) => S;
@@ -211,6 +214,8 @@ export const HOW: Record<Lang, HowWords> = {
     limitsRest: (low: S, high: S) =>
       ` The grades are a model's and no person has checked them; the sets are small, so one question is ${low} points of the catalogue questions, and ${high} of each part of those never used while the system was changed.`,
     limitsWeb: " A web page changes from one day to the next and no person has checked it: a sentence that cites one was judged against the text read on the day of the run, and no reference answer was written with the web in mind.",
+    deepLead: "Deep research:",
+    deepText: " a second mode, chosen by the question box. A model first writes a plan from the question: three to six parts of it, other names of its subject, and web queries in Spanish and English. Each part is searched in the catalogue, the literature and the web at once; the best pages are opened whole; a model drops the sources that are off the question or repeated, and the parts with nothing are searched once more at most. The answer is then written from at most fourteen sources, longer and with tables where the sources enumerate, and both checks read it as they read any answer: its text is shown only after them, in one piece. While it is made the page shows each step with its seconds. A deep question counts as several questions of a visitor's limit.",
     webRun: (writer: S, citing: S, of: S, yes: S, judged: S) =>
       ` The results above are of a run made without the web. In the one run made with it, ${writer} writing, ${citing} of the ${of} shown answers cite a web page, and the judge marked ${yes} of the ${judged} shown sentences that cite one as supported by their sources.`,
     // 5. two judges
@@ -356,6 +361,8 @@ export const HOW: Record<Lang, HowWords> = {
     limitsRest: (low: S, high: S) =>
       ` Las notas las puso un modelo y ninguna persona las ha revisado; los conjuntos son pequeños, así que una pregunta vale ${low} puntos entre las preguntas del catálogo, y ${high} en cada parte de las que nunca se usaron mientras se cambiaba el sistema.`,
     limitsWeb: " Una página web cambia de un día a otro y ninguna persona la ha revisado: una frase que cita una se juzgó frente al texto leído el día de la corrida, y ninguna respuesta de referencia se escribió pensando en la web.",
+    deepLead: "Investigación profunda:",
+    deepText: " un segundo modo, que se elige junto a la caja de la pregunta. Un modelo primero escribe un plan a partir de la pregunta: de tres a seis partes, otros nombres de su tema y consultas para la web en español e inglés. Cada parte se busca a la vez en el catálogo, la literatura y la web; las mejores páginas se abren enteras; un modelo descarta las fuentes que no tratan de la pregunta o se repiten, y las partes sin nada se buscan una vez más como máximo. La respuesta se redacta entonces a partir de catorce fuentes como máximo, más larga y con tablas donde las fuentes enumeran, y las dos comprobaciones la leen como leen cualquier respuesta: su texto se muestra solo después de ellas, en una pieza. Mientras se hace, la página muestra cada paso con sus segundos. Una pregunta profunda cuenta como varias preguntas del límite de un visitante.",
     webRun: (writer: S, citing: S, of: S, yes: S, judged: S) =>
       ` Los resultados de arriba son de una corrida hecha sin la web. En la única corrida hecha con ella, con ${writer} como redactor, ${citing} de las ${of} respuestas mostradas citan una página web, y el juez marcó ${yes} de las ${judged} frases mostradas que citan una como respaldadas por sus fuentes.`,
     judH: "Dos jueces",
