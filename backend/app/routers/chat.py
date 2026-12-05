@@ -183,7 +183,7 @@ ANSWER_WAIT_MARGIN_SECONDS = 5.0
 # What a response and the log line say of a model call. The last four are there only for a call of the first
 # writer (answer_graph._call).
 CALL_FIELDS = ("purpose", "state", "input_tokens", "output_tokens", "seconds", "model", "reasoning_tokens",
-               "cached_tokens", "cache_write_tokens")
+               "cached_tokens", "cache_write_tokens", "reasoned")
 LEFT_CHECK_SECONDS = 0.02
 # Why a deep question is refused, as the page is told: every code starts with "deep_", and the page offers
 # the quick mode for any of them.

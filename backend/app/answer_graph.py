@@ -96,6 +96,7 @@ from app.answer_model import NOT_COVERED, OUT_OF_SCOPE, PART_ONLY, UNCHANGED, Re
 from app.graph_link import Unavailable
 
 STAMPS_ON_A_CARD = 24          # as many as the page prints
+VERIFY_AGAIN_LEAST_SECONDS = 5.0    # the second check is asked once more only with this much of its time left
 VARIETIES_OF_A_STAMP = 12
 QUOTES_PER_SOURCE = 5
 
@@ -241,6 +242,8 @@ def _call(purpose: str, reply: Reply) -> dict:
     also names its model and says how many of its output tokens were reasoning: it has another price."""
     call = {"purpose": purpose, "state": reply.state, "input_tokens": reply.input_tokens,
             "output_tokens": reply.output_tokens, "seconds": reply.seconds}
+    if purpose == "verify" and isinstance(getattr(reply, "reasoned", None), bool):
+        call["reasoned"] = reply.reasoned       # whether the second check's reply held any reasoning
     if getattr(reply, "model", ""):
         call.update({"model": reply.model, "reasoning_tokens": reply.reasoning_tokens})
         call.update({key: value for key in ("cached_tokens", "cache_write_tokens") if (value := getattr(reply, key, 0))})
@@ -671,7 +674,18 @@ def check(state: Written) -> dict:
 def verify(state: Checked, runtime: Runtime[Deps]) -> dict:
     """The second check of a structured answer: one model call for the answer (answer_format's note). Whatever
     keeps it from giving a verdict for every unit, the answer of ``check`` is shown, with the reason in
-    ``stated_check``: nothing is removed on a reply that cannot be read."""
+    ``stated_check``: nothing is removed on a reply that cannot be read.
+
+    The check does not stand on a reply made without reasoning when it can help it. The model decides for
+    itself whether it reasons, and a reply that held none removed three times the share of units the others
+    did, in the calls kept while this was built: read there from the size and the time of each reply, which
+    is all those calls kept (EVALUATION.md). Such a reply is asked for once more, told to reason first, and
+    never a third time. The second call has the time the first left of the check's own, so the two fit the
+    wait the route already allows; with less than VERIFY_AGAIN_LEAST_SECONDS left it is not made. A second
+    reply that reasoned takes the first one's place. When the second held no reasoning either, the one of the
+    two that removes more units stands; when the second cannot be asked or read, the first stands. So a unit
+    a reply removed is never shown because a call failed, and the counts say that the check stood on a reply
+    without reasoning (``check_not_reasoned``)."""
     deps = runtime.context
     answer = state["answer"]
 
@@ -684,16 +698,38 @@ def verify(state: Checked, runtime: Runtime[Deps]) -> dict:
         return not_read("daily_cap")
     quoted = state.get("quoted") or []
     claimed = answer_format.claims(answer, quoted, sources_of(state["evidence"], state.get("read"), state.get("web")))
-    if state.get("mode") == "deep":     # a deep answer has more units: the same check, with more room and time
-        reply = deps.model.verify(state.get("search_question") or "", claimed, deep=True)
-    else:
-        reply = deps.model.verify(state.get("search_question") or "", claimed)
+    # a deep answer has more units: the same check, with more room and time
+    more = {"deep": True} if state.get("mode") == "deep" else {}
+    reply = deps.model.verify(state.get("search_question") or "", claimed, **more)
     calls = [_call("verify", reply)]
     if reply.state != "ok":
         return not_read(reply.state, calls)
-    try:
-        read_again = answer_format.apply_verdicts(answer, quoted, reply.data, keep_removed=settings.ANSWER_KEEP_DRAFT)
-    except ValueError:
+
+    def applied(one: Reply) -> Optional[dict]:
+        try:
+            return answer_format.apply_verdicts(answer, quoted, one.data, keep_removed=settings.ANSWER_KEEP_DRAFT)
+        except ValueError:
+            return None
+
+    def removed(read: dict) -> int:
+        return read.get("counts", {}).get("units_not_stated", 0)
+
+    read_again = applied(reply)
+    if getattr(reply, "reasoned", None) is False:       # made without reasoning: asked once more, when it can be
+        second = None
+        left = (settings.DEEP_VERIFY_TIMEOUT_SECONDS if more else settings.ANSWER_VERIFY_TIMEOUT_SECONDS) - (reply.seconds or 0)
+        if left >= VERIFY_AGAIN_LEAST_SECONDS and not deps.gone.is_set() and deps.take():
+            second = deps.model.verify(state.get("search_question") or "", claimed, again=True, within=left, **more)
+            calls.append(_call("verify", second))
+        read_second = applied(second) if second is not None and second.state == "ok" else None
+        if read_second is not None and getattr(second, "reasoned", None) is not False:
+            read_again = read_second                    # the second reasoned: the check stands on it
+        else:                                           # no reply with reasoning: the stricter of what can be read
+            if read_second is not None and (read_again is None or removed(read_second) >= removed(read_again)):
+                read_again = read_second
+            if read_again is not None:
+                read_again["counts"]["check_not_reasoned"] = 1
+    if read_again is None:
         return not_read("unreadable", calls)
     if answer.get("writer"):            # who wrote it stays said, whatever the check removed
         read_again["writer"] = answer["writer"]
