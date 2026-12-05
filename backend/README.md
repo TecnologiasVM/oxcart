@@ -30,17 +30,18 @@ backend/
 │   ├── deps.py            startup and shutdown (one Neo4j driver, the graph link, warm-up), sanitize_props
 │   ├── routers/
 │   │   ├── ask.py         GET /api/health (hosted mode), GET /api/ask/examples, POST /api/session, POST /api/ask
-│   │   ├── chat.py        POST /api/chat, and POST /api/chat/web with WEB_BOX on
+│   │   ├── chat.py        POST /api/chat (both modes, the lines of progress), and POST /api/chat/web with WEB_BOX on
 │   │   ├── meta.py        the explorer: GET /api/health (local mode), GET /api/overview
 │   │   ├── query.py       the explorer: GET /api/examples, POST /api/query, POST /api/query/export
 │   │   ├── graph.py       the explorer: GET /api/graph, GET /api/graph/stamp/{cno}, GET /api/node
 │   │   └── mena.py        the explorer: GET /api/mena/...
 │   ├── ask_service.py     the question path: embedding, catalogue lookup, literature search
-│   ├── answer_graph.py    the written answer's steps, as a LangGraph graph, and the flat answer's citation check
+│   ├── answer_graph.py    the written answer's steps, as a LangGraph graph (the deep mode's are more nodes of it), and the flat answer's citation check
 │   ├── answer_format.py   the structured answer: its shape, the writer's instructions, the two checks of its quotes
 │   ├── answer_model.py    the models' calls (Claude Haiku 5.5; a first writer at OpenAI), the writers' order, the other instructions
 │   ├── openai_api.py      how a refusal from OpenAI is read, and the one-hour stop (calls nothing)
-│   ├── web_search.py      the web inside the answer: the two keys, the search, the sites, the gate
+│   ├── web_search.py      the web inside the answer: the two keys, the search, the sites, the gate; the extract route
+│   ├── deep.py            the deep mode's steps that call no model: the searches of a round, the pages opened, the grades, the sources for the writer
 │   ├── web_step.py        the web box of the version before: its ticket, how many searches, the results kept
 │   ├── public_guard.py    the human check, the session token, the limits, the eval's way in
 │   ├── body_limit.py      the size and the time of a POST's body, held before anything reads it
@@ -315,9 +316,11 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
   format, between `<source>` marks in the structured one, with the marks' own characters taken out of it),
   never in the instructions; the instructions say that text inside a source is not to be followed; the model
   has no tools. The earlier turns are treated the same way.
-- **Not built.** No step grades the evidence, none retrieves a second time, and there is no scope router.
+- **Not built, in the quick mode.** No step grades the evidence, none retrieves a second time, and there is no
+  scope router. The deep mode (below) plans, grades and can search once more.
 
-The response is lines of JSON (`application/x-ndjson`): `{"type": "evidence", "rewritten": .., "evidence": {..}}`
+The response is lines of JSON (`application/x-ndjson`; since the deep mode, also lines of progress and
+heartbeats: "The lines of a response, in both modes", below): `{"type": "evidence", "rewritten": .., "evidence": {..}}`
 (what `/api/ask` returns, for the question that was searched, with `searches` when the literature was searched in
 both languages; `rewritten` says whether a follow-up was made to stand alone), then `{"type": "answer", "answer": {..}, "calls": [..]}`.
 `calls` has one entry per model call made for the question (what for, its state, its token counts, its seconds):
@@ -434,7 +437,82 @@ passages (`app/web_search.py`; the graph's node `web_pages`, between `retrieve` 
   `units_citing_web` and, after the second check, `units_citing_web_not_stated`.
 - **Logs.** The chat line holds `web_search` as above: no query, no page, no host and no address.
 - **Not here:** pictures from the web, a store of pages that outlives a restart (a page is held for its one
-  answer), a second search for a question, and a deeper mode of search.
+  answer), and a second search for a question in this mode (the deep mode, next, makes several).
+
+## The deep mode (`DEEP_MODE`, off by default)
+
+A second mode of the chat route, chosen by the visitor: `POST /api/chat` with `"mode": "deep"`. The quick mode
+is the default and writes what it wrote before. The deep path is more nodes of the same graph
+(`app/answer_graph.py`; the steps that call no model are `app/deep.py`):
+
+| Step | What it does | Model |
+|---|---|---|
+| `contextualize` | As for any question | one call |
+| `plan` | A plan held to a shape: 3 to 6 facets of the question (a name, and the facet as a question in Spanish and in English), other names of the subject, and web queries in Spanish and English. It reads the question that stands alone and nothing else. With no usable plan, or for a question the rewriting step calls out of scope, the question is searched alone | one call |
+| `deep_search` | One round: the question and every facet searched in both stores (each in both languages, as the question path does) and the plan's web queries sent, all in parallel; then the best web pages opened whole through the search service's extract route | none |
+| `deep_grade` | A grader reads each new source (a card, a passage, a web page: at most `DEEP_GRADED` in all, and `DEEP_GRADE_CHARS` characters of each) and says which are off the question, which repeat an earlier one, and which facet each serves. It removes; it does not choose. If its reply cannot be used every source stays | one call |
+| `deep_search`, `deep_grade` again | At most one more round (`DEEP_MORE_ROUNDS`), only for the facets left with nothing, searched with the subject's other names | at most one call |
+| `deep_select` | The `DEEP_TO_WRITER` sources for the writer: a turn for the question and for each facet; within a facet, the corpus first and then a web page, in turns. The evidence line is sent here | none |
+| `write`, `check`, `verify` | As for any question, with the deep writer's settings and instructions | two calls |
+
+- **Off unless two settings say on.** `DEEP_MODE=on` on the backend (and the structured format); the page shows
+  the choice only when built with `NEXT_PUBLIC_DEEP`. Without the first, a deep request is refused
+  (`400 deep_off`) before anything is done; without the second no request names a mode.
+- **Bounds, each a setting:** at most 6 facets (`DEEP_MAX_FACETS`), 1 more round (`DEEP_MORE_ROUNDS`), 8 search
+  credits and 4 extract credits a question (`DEEP_SEARCH_CREDITS`, `DEEP_EXTRACT_CREDITS`), 40 sources graded
+  (`DEEP_GRADED`), 14 to the writer (`DEEP_TO_WRITER`), 2 deep questions at once (`DEEP_AT_ONCE`).
+- **The limits.** A deep question counts as 5 against a visitor's limits and the service's daily limit
+  (`DEEP_COUNTS_AS`), and has its own counts: `DEEP_LIMIT_PER_VISITOR_PER_DAY` (5) and `DEEP_LIMIT_PER_DAY`
+  (40). Over one of them the reply is `429` with a code that starts with `deep_` (`deep_limit`,
+  `deep_visitor_daily_limit`, `deep_daily_limit`, `deep_busy` when both places are taken) and a message that
+  offers the quick mode. A refused deep question counts nothing.
+- **The search service.** Only `TAVILY_PAID_API_KEY` is asked: advanced searches (2 credits each, so at most 4 a
+  question; the first round leaves one search's price for the later round) and the extract route
+  (`POST https://api.tavily.com/extract`, depth `DEEP_EXTRACT_DEPTH`, `advanced` by default: 2 credits for
+  every 5 pages opened, at most `DEEP_PAGES_A_ROUND` a round; the service's page on credits was read on 5
+  December 2026). The day's guard (`WEB_PAID_CREDITS_PER_DAY`) and the pause after a refusal hold as for the
+  quick mode. **Without the paid key a deep question runs on the catalogue and the literature alone, and its
+  answer says so** (`web_search.why`: `no_key`).
+- **What reaches the search service:** the plan's web queries, which a model wrote from the question that
+  stands alone (for a follow-up, as rewritten from the conversation), and the addresses of pages the service
+  itself returned. No text of a card, a passage or an answer, and no visitor identifier. With no plan, the
+  query is the quick mode's: the question as searched and `WEB_QUERY_SUFFIX`.
+- **A page's text is data, never instructions**, for the grader and for the writer as for the quick mode. Of an
+  opened page the writer is given the `DEEP_PAGE_CHARS` (8,000) characters nearest the question; a page that
+  could not be opened keeps the pieces the search returned. A page is held for its one answer.
+- **The deep writer has its own settings:** `DEEP_MODEL` (unset: the quick mode's first writer,
+  `PREMIUM_MODEL`), `DEEP_EFFORT` (`medium`), `DEEP_TIMEOUT_SECONDS` (150), and Claude Haiku 5.5 behind it
+  (`DEEP_SECOND_TIMEOUT_SECONDS`, at least 90 s), which also writes alone when no key of the first is set. A
+  deep answer by the first writer is not taken from the quick mode's count of answers a day: the deep mode has
+  its own counts. Its instructions are the usual ones with one paragraph changed (`answer_format.DEEP_INSTRUCTIONS`):
+  600 to 1,500 words when the sources hold that much, never padding; a fact sheet, a census, a timeline or a
+  table where the sources enumerate; disagreements and open questions as callouts; the bibliography. The rules
+  on sources are the same. The check allows a deep answer 8 sections and 160 units (`DEEP_BOUNDS`).
+- **No model call once the visitor has left:** every deep node looks before it calls, as `write` does.
+- **What the reply says.** The answer carries `"mode": "deep"`, `writer` (the model that wrote it), and `deep`:
+  the plan's state, the facets' names, the rounds, the searches of the stores, the pages opened, the sources
+  graded, kept and given to the writer, and the credits. `web_search` has three more fields: `searches`,
+  `opened`, `extract_credits`. The log line holds the same counts and never a facet's name, a query or a page.
+
+### The lines of a response, in both modes
+
+Since this version the route also says what it is doing. A response is lines of JSON, each with a `type`:
+
+- `progress`: `{"step", "state": "start" | "done", "seconds", counts}`. The steps are `plan`, `corpus`, `web`,
+  `reading`, `writing`, `checking`; a quick question has the last five without `reading`. Counts only.
+- `heartbeat`: `{"seconds"}`, whenever no line was sent for `STREAM_HEARTBEAT_SECONDS` (10).
+- `evidence`: as before. For a quick question it comes with the first steps, as fast as before; for a deep
+  one it comes when the sources for the writer are chosen.
+- `answer`: as before, the last line. **The answer's text comes in one piece, after both checks have read it.**
+  It is not sent section by section: the check of the quotes numbers the sources and drops a repeated
+  sentence over the whole answer, and the second check is one call that reads every sentence, so a section
+  shown early could lose sentences, or its marks could change, when the rest arrives.
+- `error`: only for a deep question whose own search found no store (`stores_unavailable`); a quick question
+  still gets `503` before any line.
+
+A deep answer is waited for at most the sum of its steps at their longest (`chat.deep_wait_seconds`: 419 s
+with one writer, 509 s with two); past it the answer says `failed`. The page waits up to 540 s in all and
+45 s between two lines.
 
 ## The web box of the version before: `POST /api/chat/web` (`WEB_BOX`, off by default)
 
@@ -653,6 +731,19 @@ unless set.
 | `WEB_REFUSED_PAUSE_SECONDS`, `WEB_CHUNKS_PER_SOURCE`, `WEB_READ_CHARS` | `3600`, `3`, `2600` | The pause after a refusal; the pieces of a page an advanced search returns; the characters kept of a page |
 | `WEB_BOX` | off | Serves the web box of the version before in place of the web inside the answer (one release) |
 | `WEB_QUERY_SUFFIX` | `Costa Rica philately` | The fixed words after the question in a search; empty means none |
+| `WEB_TITLE_SHOWN_CHARS` | `80` | The characters of a web page's title a response shows (cut at a word); the writer is given the title whole |
+| **The deep mode** | | |
+| `DEEP_MODE` | off | `on` serves the deep mode (`"mode": "deep"`). Off, a deep request is refused and nothing else changes. Build the page with `NEXT_PUBLIC_DEEP` to show the choice |
+| `DEEP_MODEL`, `DEEP_EFFORT` | unset, `medium` | The deep mode's first writer (unset: `PREMIUM_MODEL`; it needs `OPENAI_ANSWER_API_KEY`) and its reasoning effort. With no first writer, Claude Haiku 5.5 writes at that effort |
+| `DEEP_TIMEOUT_SECONDS`, `DEEP_SECOND_TIMEOUT_SECONDS`, `DEEP_VERIFY_TIMEOUT_SECONDS` | `150`, `90`, `90` | The deep writer's call, the least the usual model is given behind it, and the second check of a deep answer |
+| `DEEP_MAX_FACETS`, `DEEP_MORE_ROUNDS` | `6`, `1` | The facets of a plan at most (3 to 6), and the rounds after the first (0 or 1) |
+| `DEEP_SEARCH_CREDITS`, `DEEP_EXTRACT_CREDITS` | `8`, `4` | The search service's credits one deep question may use: for its searches, and for the pages it opens |
+| `DEEP_GRADED`, `DEEP_TO_WRITER` | `40`, `14` | The sources the grader reads, and the sources given to the writer |
+| `DEEP_AT_ONCE` | `2` | Deep questions answered at the same time; one more is refused (`deep_busy`) |
+| `DEEP_COUNTS_AS` | `5` | What a deep question counts against a visitor's limits and the service's daily limit |
+| `DEEP_LIMIT_PER_VISITOR_PER_DAY`, `DEEP_LIMIT_PER_DAY` | `5`, `40` | Deep questions a day: for one visitor, and for the whole service (in memory, as every count) |
+| `DEEP_EXTRACT_DEPTH`, `DEEP_PAGES_A_ROUND`, `DEEP_PAGE_CHARS` | `advanced`, `5`, `8000` | How pages are opened, how many a round, and the characters of an opened page given to the writer |
+| `STREAM_HEARTBEAT_SECONDS` | `10` | A line is sent at least this often while an answer is made, in both modes |
 | **The explorer** | | |
 | `MENA_SECTION`, `MENA_EVIDENCE_K`, `MENA_EVIDENCE_MIN_SCORE` | `Surface Mail`, `6`, `0.0` | The section the `/api/mena/*` routes show, their BM25 passages, and the score under which a passage is dropped |
 | `FIRST_ISSUE_*` | see `oxcart/config.py` | The First Issue linker's thresholds and the explorer's bounds |
@@ -739,6 +830,7 @@ only). At build time:
 | `NEXT_PUBLIC_API_BASE` | The backend's address (required) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The human check's public site key |
 | `NEXT_PUBLIC_WEB` | Optional (`1`, `true`, `yes`, `on`): the privacy paragraph names Tavily and "How it works" describes the web search (and the page asks for the web box when the backend serves that). Build with it whenever the backend has a search key: the backend searches whatever the page was built with, and only this makes the page say so |
+| `NEXT_PUBLIC_DEEP` | Optional (`1`, `true`, `yes`, `on`): the page offers the choice between the quick mode and deep research, and the privacy paragraph and "How it works" describe the deep mode. Build with it only when the backend has `DEEP_MODE=on`: without that the backend refuses every deep question |
 | `EXAMPLES_EVAL_KEY` | Optional, the backend's `EVAL_ACCESS_KEY`: the build then asks the example questions and stores their evidence in `public/stored-examples.json`, which the page shows while the service is asleep. That file holds excerpts of the literature and is not kept in the repository |
 
 **Literature cluster.** `scripts/load_cluster.py` rebuilds the collection on a Weaviate Cloud cluster from an
