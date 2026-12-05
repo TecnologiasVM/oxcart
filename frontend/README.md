@@ -115,8 +115,10 @@ page is what it was but for the steps below.
   lines (an older backend) shows the wait as before. The steps are not kept with a turn.
 - **The answer's text is drawn in one piece,** when the answer line arrives: after both checks.
 - **"How it was made"** names the mode and, for a deep answer, the facets (as text), the searches of the stores and
-  of the web, the pages opened, the sources graded and kept, and the model that wrote it. These are kept with the
-  turn; what does not have the shape the page expects is dropped when it is read back (`keepDeep`).
+  of the web, the pages opened, the sources of the question's own search (which always go to the writer: the ones
+  a quick answer is written from), the other sources graded and kept, and the model that wrote it. These are kept
+  with the turn; what does not have the shape the page expects is dropped when it is read back (`keepDeep`; an
+  answer kept from before the floor has no such count and is shown as it was).
 - **A refusal offers the quick mode.** Every refusal of a deep question has a code that starts with `deep_`; under
   its message the page shows a button that asks the same question in quick mode. The same when a deep answer
   failed or the response ended before its answer (`deep_failed`, `deep_cut`).

@@ -22,9 +22,10 @@ on the test set.
 [The web inside the answer](#the-web-inside-the-answer) is about one web search for every question in scope,
 its pages given to the writer as sources beside the cards and the passages, measured in one run on 4 December
 2026 with Claude Haiku 5.5 writing.
-[The deep mode](#the-deep-mode) is about a second mode a visitor can choose, off by default: a plan, more
-searches, pages opened whole, a grader and a longer answer, measured in one run of twelve questions on 5
-December 2026 with Claude Haiku 5.5 writing. The file
+[The deep mode](#the-deep-mode) is about a second mode a visitor can choose: a plan, more searches, pages
+opened whole, a grader and a longer answer, measured in two runs of twelve questions on 5 December 2026 with
+Claude Haiku 5.5 writing, the second after four changes; two of those changes touch the quick mode and were
+not measured on it. The file
 ends with other limits, the numbers that have no published record, notes on the data, and the commands that run
 it.
 
@@ -1764,6 +1765,13 @@ they read any other ([backend/README.md](backend/README.md#the-web-inside-the-an
   show that the web made the answers better.
 - **These are the development questions.** The sealed set was not run, and through the public service this
   was not measured.
+- **Changed after this run, and not measured again on these questions** (5 December 2026). What the writer
+  and the second check are given of a web page: no longer its title; the writer's instructions for a message
+  with a web page have one more paragraph (only a page's text is evidence, and a page is not dated by the
+  question); and the check of the quotes removes a sentence that cites a web page and states a year or a date
+  found in none of the sources it cites. Which sites are read: the file of sites grew from 25 to 57, and one
+  site then moved from the specialist tier to the market tier, which is not read. The numbers of this
+  section are those of the run, made before these changes ([why they were made](#the-four-changes-between-the-two-runs)).
 
 ### The rule, fixed before the run
 
@@ -1865,96 +1873,180 @@ private, with no judge.
 
 ## The deep mode
 
-A second mode of the question page, "Deep research", chosen by the visitor and off unless two settings turn
-it on. A model plans 3 to 6 facets of the question and the web queries; the question and each facet are
-searched in both stores and the queries on the web, side by side; the best web pages are opened whole; a
-grader removes the sources that are off the question or repeat another; facets left with nothing are
-searched once more; and the writer is given up to 14 sources and told to write at length when they hold
-that much. Both checks read the answer as they read any other
-([backend/README.md](backend/README.md#the-deep-mode-deep_mode-off-by-default)).
+A second mode of the question page, "Deep research", chosen by the visitor. A model plans 3 to 6 facets of
+the question and the web queries; the question and each facet are searched in both stores and the queries on
+the web, side by side; the best web pages are opened whole; the cards and the passages of the question's own
+search, which are what a quick answer is written from, always go to the writer, and a grader removes among
+the other sources the ones that are off the question or repeat another; facets left with nothing are
+searched once more; and the writer is given up to 14 sources and told to write at length when they hold that
+much. Both checks read the answer as they read any other
+([backend/README.md](backend/README.md#the-deep-mode-deep_mode-off-by-default)). It is served when the
+backend has `DEEP_MODE=on` and the page was built with `NEXT_PUBLIC_DEEP`; the hosted demo serves it.
 
 ### Read this first
 
-- **One run of twelve questions, and Claude Haiku 5.5 wrote it.** Each question once, on 5 December 2026
-  (03:00 to 03:12 UTC), on a development machine against the hosted stores, the deep mode on, the web as
+- **Two runs of the same twelve questions, and Claude Haiku 5.5 wrote both.** Each question once in each
+  run, on 5 December 2026, on a development machine against the hosted stores, the deep mode on, the web as
   served (the first search key), the short vector on, and `ASK_SHOWN_CHARS=3500` so that the judge read what
-  the writer read. No first writer was set: an OpenAI model as the deep writer was not measured. The run was
-  not repeated, and no setting was changed after it. Its file is `eval/outcomes/deep_v14-deep.json`: counts
-  and marks, no answer, no quote, no passage; of the web no query, no page, no site and no address; of a plan
-  no facet's name.
+  the writer read. **The first run** (03:00 to 03:12 UTC, `eval/outcomes/deep_v14-deep.json`) measured the
+  deep mode as it was first built. A person then read deep answers in private and four changes followed
+  (below). **The second run** (05:18 to 05:30 UTC, `eval/outcomes/deep_v15-deep.json`) measured the deep mode
+  with the four changes, as it is served. The same rule was fixed before each. Neither run was repeated, and
+  no setting was changed after the second. **The numbers below are the second run's; the first run's stand
+  beside them and are always named as the first's.** The files hold counts and marks: no answer, no quote,
+  no passage; of the web no query, no page, no site and no address; of a plan no facet's name.
+- **A difference between the two runs is not the effect of a change.** Between them the code changed in
+  four ways at once, the web searches returned other pages, the plans a model wrote differ, and a model does
+  not write the same answer twice. Each run says whether the rule held for the deep mode as it then was.
+- **No first writer was set:** an OpenAI model as the deep writer was not measured, in either run.
 - **The twelve are not the test set.** Three literature questions of it (`lit-001-en`, `lit-011-en`,
-  `lit-030-es`); the five longer questions kept outside this repository (`long-1` to `long-5` in the file);
+  `lit-030-es`); the five longer questions kept outside this repository (`long-1` to `long-5` in the files);
   and four about issues of 2021 to 2026, which the corpus does not hold (`lack-1` to `lack-4`), also kept
   outside it. Nine of the twelve have no reference answer, so only three have a mark of agreement.
-- **Twelve questions are few.** The rule's first two lines count sentences: 81 shown, 20 of them citing a
-  web page. One run of twelve cannot tell a difference of a few sentences from the spread between runs.
+- **Twelve questions are few.** The rule's first two lines count sentences: 105 shown in the second run, 25
+  of them citing a web page. Its first line holds by one sentence: 93 of 105 are 88.6 in 100, and 92 would
+  have been 87.6. One run of twelve cannot tell a difference of a few sentences from the spread between runs.
 - **The judge is the same** (`gpt-6.1-sol`, high effort, through the Codex CLI), with the same two prompts. Of
   a web page it was given the text the writer was given: for a page opened whole, the part nearest the
   question. No person has checked a mark, and a mark of "supported" says that the page's text states the
   sentence, not that the page is right.
-- **The quick mode was not run again.** What its writer and its checks are told is the same text as in
-  version 1.4.0: the instructions of both writers with and without the web, the message that carries the
-  sources, both checks' instructions, the two schemas and every bound of the format were compared by digest
-  with that version's, and all are equal; the search of the stores and the web search of the quick mode were
-  not edited. Two things did change for it and were not measured: the file of sites
-  (`backend/app/data/web_sites.txt`) names more sites and leaves three more out, and a response shows at
-  most 80 characters of a web page's title.
-- **One working check before the run:** one question of the test set that is not among the twelve, asked once
-  in deep mode to see that the path ran from end to end. Numbers only; nothing was changed after it.
+- **The quick mode was not run again, and two of the four changes touch it.** Before the first run, what the
+  quick mode's writers and checks are told was compared by digest with version 1.4.0's and was equal. That is
+  no longer so: a web page now enters the writer's message and the second check's without its title, the
+  instructions for a message with a web page have one more paragraph, the check of the quotes has one more
+  rule for a sentence that cites a web page, and one site moved to the tier that is not read. All of this
+  changed after the quick mode's runs ([the web inside the answer](#the-web-inside-the-answer), 4 December
+  2026) and was not measured again on the 151 questions. A message with no web page among its sources is
+  given the same texts as before. Earlier, with the first build of the deep mode, the file of sites grew
+  from 25 to 57 sites and a response began to show at most 80 characters of a web page's title; neither was
+  measured on the quick mode.
+- **One working check before each run:** one question of the test set that is not among the twelve, asked
+  once in deep mode to see that the path ran from end to end. Numbers only; nothing was changed after it.
 
-### The rule, fixed before the run
+### The four changes between the two runs
 
-| | The rule | The run | |
-|---|---|---|---|
-| a | Shown sentences the judge marks as supported: at least 88 in 100 | 76 of 81 (93.8 in 100) | holds |
-| b | Shown sentences that cite a web page, marked as supported: at least 85 in 100 | 19 of 20 (95.0 in 100) | holds |
-| c | Of the four questions the corpus lacks, with a written answer that cites a web page: at least two | 4 of 4 | holds |
-| d | Late, cut or not finished in the deep timeout: at most one of the twelve | 0 of 12 | holds |
+Found by a person reading, in private, the deep answers that a first writer of another provider wrote to
+nine of the twelve questions, beside the quick answers to the same questions. No judge read them.
 
-The five sentences not marked as supported were marked as supported in part; none was marked as not
-supported. "Not finished" was fixed as: no answer line, an error line, or an answer in a state the path does
-not decide (`eval/deep_table.py`).
+1. **A web page's title is not evidence** (both modes). One archive's pages carry the day they are read as
+   their title, and a deep answer gave two issues of earlier years as issues of the year the question asked
+   about; both checks let it pass. Now no writer and no check is given a page's title, the writer is told
+   that only a page's text is evidence and not to date a page by the question, and the check of the quotes
+   removes a sentence, an item or a row that cites a web page and states a year or a date that stands in
+   none of the sources it cites. The title still names the source for the reader.
+2. **A floor under the grader** (the deep mode). On one question the grader kept 2 of 40 sources and dropped
+   the passage that states the value asked for, which the quick mode's writer had been given. Now the cards
+   and the passages of the question's own search always reach the deep writer, and the grader removes among
+   the others only.
+3. **One site moved from the specialist tier to the market tier** (both modes): a dealer's shop, whose
+   asking price a deep answer had cited. Market sites are not read.
+4. **Each sentence stands by itself** (the deep writer's instructions only). The checks can remove any
+   sentence, and one answer was left starting with "Separately, ..." after the sentence before it was
+   removed; two others lost their summary. The deep writer is now told that no sentence may lean on the one
+   before it and that the summary's first sentence answers the question by itself.
 
-### What the run shows
+Not changed: the length asked of the deep writer, the answer's text in one piece, the models, the bounds.
 
-No rule was set for these.
+### The rule, fixed before each run
 
-- **The answers are short.** 141.5 words at the median, from 18 to 316, where the deep writer is told 600 to
-  1,500 when the sources hold that much. Claude Haiku 5.5 wrote them from 10 sources at the median (1 to 14);
-  the run does not say whether the sources held more. 2 sections at the median (1 to 4); one answer has a
-  table, two have lists (three lists), three have callouts (four). The five longer questions: 262, 316, 105,
-  120 and 90 words.
-- **The plan and the searches.** Every plan was usable: 5 facets at the median (4 to 6). Ten of the twelve
-  questions had a second round. 8 searches of the stores a question at the median (5 to 10), and 3 web
+| | The rule | The second run (the deep mode as it is) | | The first run | |
+|---|---|---|---|---|---|
+| a | Shown sentences the judge marks as supported: at least 88 in 100 | 93 of 105 (88.6 in 100) | holds | 76 of 81 (93.8 in 100) | holds |
+| b | Shown sentences that cite a web page, marked as supported: at least 85 in 100 | 23 of 25 (92.0 in 100) | holds | 19 of 20 (95.0 in 100) | holds |
+| c | Of the four questions the corpus lacks, with a written answer that cites a web page: at least two | 4 of 4 | holds | 4 of 4 | holds |
+| d | Late, cut or not finished in the deep timeout: at most one of the twelve | 0 of 12 | holds | 0 of 12 | holds |
+
+In the second run the twelve sentences not marked as supported were marked as supported in part, six of them
+in one answer (`lit-011-en`); none was marked as not supported. In the first run there were five, all in
+part. "Not finished" was fixed as: no answer line, an error line, or an answer in a state the path does not
+decide (`eval/deep_table.py`).
+
+### Two counts by program, in the second run
+
+No judge. Both were fixed with the rule; neither is one of its lines.
+
+- **The floor: 12 of 12.** For every question, every source a quick answer would be written from is among
+  the sources the deep writer was given: 120 of 120, ten a question. The backend names those sources, with
+  no text, to a developer's evaluation only, and the count compares them with the evidence of the reply.
+- **A title is not evidence: none.** Of the 25 shown sentences that cite a web page, none holds a number
+  that is in the title of a page it cites and not in the text of a source it cites, and none holds such a
+  word that is not in the question either. The title is the one a response shows, cut to 80 characters. The
+  rule on years and dates removed no unit in this run (0 of 119 written). The count was first tried on the
+  answers kept from the private reading of the first build: it found one such sentence, in the answer that
+  led to the change. On the first run's own answers it finds none.
+
+What the two counts do not show: that a sentence which states no year itself is not read under the year of
+the question; and whether each sentence stands by itself, which no program counts.
+
+### What the second run shows
+
+No rule was set for these. The first run's number is in brackets where both are counted the same way.
+
+- **The answers are short.** 143 words at the median, from 14 to 320 [first run: 141.5, from 18 to 316],
+  where the deep writer is told 600 to 1,500 when the sources hold that much. The length asked was not
+  changed. Claude Haiku 5.5 wrote them from 14 sources for eleven questions and 13 for one; the run does not
+  say whether the sources held more. 3 sections at the median (1 to 4); one answer has a table, four have a
+  list, four have callouts (five). The five longer questions: 237, 320, 106, 242 and 112 words [262, 316,
+  105, 120 and 90].
+- **The plan and the searches.** Every plan was usable: 5 facets at the median (4 to 6). Six of the twelve
+  questions had a second round [ten]. 7 searches of the stores a question at the median (6 to 9), and 3 web
   searches for every question: none made a fourth.
-- **The pages.** 15 results came back for every question; 34 pages were opened whole (3 a question at the
-  median, 1 to 4); 41 web pages went to the writers (4 at the median, 0 to 8: a page that was not opened
-  keeps the pieces the search returned). One question had no web page left after the grader. The writer
-  cited 10 web pages in 7 answers.
-- **The grader.** It read 38 sources a question at the median (32 to 40) and kept 10 (1 to 19). Its 22 calls
-  all ended well.
-- **The checks.** Of 100 units written, the check of the quotes removed 1 and the second check 18; 81 are
-  shown. Every one of the twelve questions has a shown answer.
-- **The web in the answers.** 20 shown sentences cite a web page: 15 of them in the four answers to the
-  questions the corpus lacks (3, 3, 1 and 8), 4 in two of the three literature answers, 1 in one of the five
-  longer ones. Of the four the corpus lacks, the answers have 44, 175, 18 and 202 words.
-- **The three with a reference:** one agrees in full with its reference and two in part; the same three
-  marks for giving what is asked.
-- **The waits.** The first line of progress after 1.0 s at the median (0.9 to 2.1); the evidence after 32.3 s
-  (14.9 to 38.9); the answer, which is its first text and its end, after 53.0 s (37.4 to 75.7). 30
-  heartbeats were sent in the twelve responses. The writing call took 17.3 s at the median (39.4 at most)
-  and the second check 6.5 s (12.4 at most).
-- **The cost of a question:** 0.0671 USD at the median (0.0537 to 0.0753), of which the model calls are
-  0.0071 USD (0.0045 to 0.0113; six calls for ten of the questions and five for two) and the search
-  service's credits 0.060 USD (6 for the searches of every question and 0 to 2 for the pages opened, as the
+- **The floor and the grader.** The floor was 10 sources for every question. The grader read 32 other
+  sources a question at the median (24 to 40) and kept 7 (3 to 21). Its 18 calls all ended well.
+- **The pages.** 15 results came back for every question; 42 pages were opened whole (3 a question at the
+  median, 3 to 5) [34]; 22 web pages went to the writers (2 at the median, 0 to 4) [41]: the floor takes ten
+  of the fourteen places. One question had no web page left after the grader. The writer cited 9 web pages
+  in 7 answers [10 in 7].
+- **The checks.** Of 119 units written, the check of the quotes removed none and the second check 14; 105
+  are shown [100 written, 1 and 18 removed, 81 shown]. Every one of the twelve questions has a shown answer.
+- **The web in the answers.** 25 shown sentences cite a web page [20]: 17 of them in the four answers to the
+  questions the corpus lacks (1, 3, 5 and 8), 7 in two of the three literature answers, 1 in one of the five
+  longer ones. Of the four the corpus lacks, the answers have 14, 118, 61 and 152 words [44, 175, 18 and
+  202]: one of them is a single sentence.
+- **The three with a reference:** all three agree in part with their reference [one in full, two in part].
+  For giving what is asked: one yes, one in part, one no [one yes, two in part].
+- **The waits.** The first line of progress after 1.3 s at the median (0.7 to 1.4); the evidence after 24.6 s
+  (14.7 to 35.2); the answer, which is its first text and its end, after 56.3 s (40.9 to 77.7) [53.0 s, 37.4
+  to 75.7]. 37 heartbeats were sent in the twelve responses. The writing call took 26.3 s at the median
+  (38.4 at most) and the second check 7.8 s (12.1 at most).
+- **The cost of a question:** 0.0714 USD at the median (0.0609 to 0.0752) [0.0671], of which the model calls
+  are 0.0080 USD (0.0049 to 0.0112; six calls for six of the questions and five for six) and the search
+  service's credits 0.064 USD (6 for the searches of every question and 1 or 2 for the pages opened, as the
   service reported them, at 0.008 USD a credit, its pay-as-you-go price read on 5 December 2026). The twelve
-  cost 0.79 USD in all and used 88 credits.
+  cost 0.84 USD in all and used 93 credits [0.79 USD, 88 credits].
+
+### A look through the public service: a look, not a measurement
+
+On 5 December 2026 (05:57 to 06:01 UTC), three of the twelve questions were asked once each in deep mode
+through the public service: one of the five longer questions (`long-2`), one of the four the corpus lacks
+(`lack-3`) and one literature question (`lit-011-en`). **The service then ran the deep mode as it was first
+built: the four changes were not deployed yet.** The backend had `DEEP_MODE=on` and no `DEEP_MODEL`, so the
+deep writer was the quick mode's first writer at effort `medium`; the page's build setting was not set, so
+the page offered no choice and the questions were sent as a developer's evaluation sends them. No judge read
+the answers; the table holds counts.
+
+| Question | Ended | First line of progress | Evidence | Answer | Heartbeats | Model that wrote | Credits: searches, pages opened | Sources to the writer | Words | Units written: removed by the check of the quotes, by the second check, shown | Shown sentences that cite a web page |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `long-2` | whole | 2.1 s | 50.6 s | 105.2 s | 7 | `gpt-6.2-sol` | 6, 1 | 14 | 602 | 15: 0, 0, 15 | 1 |
+| `lack-3` | whole | 1.3 s | 47.7 s | 56.3 s | 3 | `gpt-6.2-sol` | 6, 1 | 3 | 48 | 4: 0, 0, 4 | 4 |
+| `lit-011-en` | whole | 1.3 s | 37.2 s | 59.6 s | 4 | `gpt-6.2-sol` | 6, 2 | 14 | 132 | 10: 0, 1, 9 | 0 |
+
+**No response was cut.** The longest lasted 105.2 seconds, which is longer than any answer of the two runs
+(77.7 s), and it carried 7 heartbeats. That says the host let a response of that length through on that
+day; it says nothing of a response near the longest wait the backend allows (419 seconds with one writer).
+`gpt-6.2-sol` wrote all three; none went to Claude Haiku 5.5. The three used 22 credits of the search
+service. The evidence came later than on the development machine (37.2 to 50.6 s, where the second run's
+median is 24.6 s). One answer has 602 words, inside what the deep writer is told to reach; one has 48, from
+three sources: in that build the grader could leave the writer fewer sources than a quick answer has, which
+the floor now prevents. Three questions asked once say nothing of a rate, and the deep mode with the four
+changes was not looked at through the public service.
 
 ### Not in this stage
 
 Pictures from the web; stored examples of deep answers; a store that outlives a restart. An OpenAI model as
-the deep writer was not measured: nine of the twelve questions were read with one, in private, with no
-judge. The deep mode was not run through the public service, where it is off.
+the deep writer was not measured: it wrote the answers a person read in private, nine questions before the
+four changes and five of them once more after, with no judge, and the three answers of the look above. No
+judged run was made through the public service.
 
 ## Other limits
 
@@ -2011,6 +2103,8 @@ reported as measured; nothing here lets a reader recount them.
 - For the hosted demo's first writer: every count of the side-by-side of three writers (nine questions once
   each; the answers were read and are not published) and of the look of five questions through the public
   service ([The hosted demo's first writer](#the-hosted-demos-first-writer-chosen-by-reading-not-measured)).
+- For the deep mode: every count of the look of three questions through the public service
+  ([The deep mode](#a-look-through-the-public-service-a-look-not-a-measurement)).
 - The cost of all question embeddings, under 0.01 USD ([Data notes](#data-notes)).
 - In the README: the corpus counts (1,424 documents, their years; 653 passages from 296 documents for the First
   Issue), the store-dependent tests that passed on 2026-11-18, and the half minute the demo takes to wake.
