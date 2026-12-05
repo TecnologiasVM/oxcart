@@ -96,27 +96,51 @@ async function next(page: Page) {
 test.describe("a build that offers the deep mode", () => {
   test.skip(!DEEP_BUILD, "built with NEXT_PUBLIC_DEEP off: the test of the off build runs instead");
 
-  test("the choice stands by the box, quick by default, and a question says its mode only when it is deep", async ({ page }) => {
+  test("deep research is a switch by the box, off by default; a question says its mode, and the switch turns itself off once a deep one is sent", async ({ page }) => {
     await mock(page);
     const sent = await chatGives(page, (data) => (data.mode === "deep" ? DEEP_LINES : text([
       { type: "evidence", rewritten: false, evidence: ANSWER }, { type: "answer", answer: STRUCTURED, calls: CALLS }])));
     await page.goto("/");
-    const choice = page.getByTestId("mode-choice");
+    const choice = page.getByRole("switch", { name: "Deep research" });
     await expect(choice).toBeVisible();
-    await expect(choice.getByRole("radio", { name: "Quick" })).toBeChecked();
+    await expect(choice).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByTestId("mode-hint")).toHaveCount(0);
+    // on the first screen, turning it on says under the box what it does and what it costs; off, the words go
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("mode-hint")).toContainText("counts as several questions");
+    // on, it is outlined in navy on a tint: never filled, the button that sends stays the only filled control
+    const look = await choice.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return [c.borderTopColor, c.color, c.backgroundColor];
+    });
+    expect(look).toEqual(["rgb(30, 58, 107)", "rgb(30, 58, 107)", "rgba(30, 58, 107, 0.07)"]);
+    await choice.click();
     await expect(page.getByTestId("mode-hint")).toHaveCount(0);
     await ask(page, "A made-up question?");
     await expect(newest(page).getByTestId("written-answer")).toBeVisible();
     await expect(newest(page).getByTestId("deep-tag")).toHaveCount(0);
+    await expect(newest(page).getByTestId("quick-tag")).toHaveText("Quick");            // the question keeps its mode in its label
     expect(sent[0]).toEqual({ question: "A made-up question?", thread: [] });          // no mode: the request of every version
 
-    // the choice is by the box of the thread too; choosing deep says what it does and what it costs
-    await page.getByRole("radio", { name: "Deep research" }).check();
-    await expect(page.getByTestId("mode-hint")).toContainText("counts as several questions");
+    // the switch is by the box of the thread too; on, one line under it says what a deep question takes
+    await expect(page.getByTestId("deep-note")).toHaveCount(0);
+    await choice.click();
+    await expect(page.getByTestId("deep-note")).toHaveText("About 1 min, sometimes 2 · counts as several of the day's questions");
+    const note = (await page.getByTestId("deep-note").boundingBox())!;
+    const sw = (await choice.boundingBox())!;
+    expect(note.y).toBeGreaterThanOrEqual(sw.y + sw.height - 1);                       // under the switch it explains
     await ask(page, "Another made-up question?");
     await expect(newest(page).getByTestId("deep-tag")).toHaveText("Deep research");
     await expect(newest(page).getByTestId("written-answer")).toBeVisible();
     expect(sent[1].mode).toBe("deep");
+    // one deep question was asked for: the next one is quick again unless the visitor says otherwise
+    await expect(choice).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByTestId("deep-note")).toHaveCount(0);
+    await ask(page, "A third made-up question?");
+    await expect(page.getByTestId("turn")).toHaveCount(3);
+    await expect(newest(page).getByTestId("written-answer")).toBeVisible();
+    expect(sent[2].mode).toBeUndefined();
     await noOverflow(page, "the thread with the choice of mode");
     await page.setViewportSize({ width: 360, height: 740 });
     await noOverflow(page, "the choice of mode on a phone");
@@ -130,14 +154,14 @@ test.describe("a build that offers the deep mode", () => {
       text([...AFTER_IT.slice(1), { type: "answer", answer: DEEP_ANSWER, calls: DEEP_CALLS }]),
     ]);
     await page.goto("/");
-    await page.getByRole("radio", { name: "Deep research" }).check();
+    await page.getByTestId("deep-switch").click();
     await ask(page, "A made-up question?");
     const turn = newest(page);
     await expect(turn.getByTestId("deep-tag")).toBeVisible();          // the tag is there before any line comes
     await next(page);
     const steps = turn.getByTestId("step");
     await expect(steps).toHaveCount(1);
-    await expect(steps.first()).toHaveText("✓Question planned 2 s");
+    await expect(steps.first()).toHaveText("Question planned 2 s");
     await next(page);
     await expect(steps).toHaveCount(3);
     await expect(steps.nth(1)).toHaveAttribute("data-state", "start");
@@ -146,8 +170,8 @@ test.describe("a build that offers the deep mode", () => {
     await expect(turn.getByTestId("step-seconds").first()).toHaveText(/^\d+ s$/);
     await next(page);
     await expect(steps).toHaveCount(4);
-    await expect(steps.nth(1)).toHaveText("✓Catalogue and literature searched 5 s");
-    await expect(steps.nth(3)).toHaveText("✓Pages read, sources chosen 21 s");
+    await expect(steps.nth(1)).toHaveText("Catalogue and literature searched 5 s");
+    await expect(steps.nth(3)).toHaveText("Pages read, sources chosen 21 s");
     await expect(turn.getByTestId("evidence-button")).toHaveCount(0);  // no evidence yet: the sources are being chosen
     await next(page);
     // the evidence is here: its button is, and the steps go on under "Answer"
@@ -171,8 +195,8 @@ test.describe("a build that offers the deep mode", () => {
     await next(page);
     const steps = newest(page).getByTestId("writing").getByTestId("step");
     await expect(steps).toHaveCount(3);
-    await expect(steps.nth(0)).toHaveText("✓Catalogue and literature searched 3 s");
-    await expect(steps.nth(1)).toHaveText("✓Web searched 3 s");
+    await expect(steps.nth(0)).toHaveText("Catalogue and literature searched 3 s");
+    await expect(steps.nth(1)).toHaveText("Web searched 3 s");
     await expect(steps.nth(2)).toContainText("Writing the answer…");
     await next(page);
     await expect(newest(page).getByTestId("written-answer")).toBeVisible();
@@ -184,7 +208,7 @@ test.describe("a build that offers the deep mode", () => {
     await mock(page);
     await chatGives(page, () => DEEP_LINES);
     await page.goto("/");
-    await page.getByRole("radio", { name: "Deep research" }).check();
+    await page.getByTestId("deep-switch").click();
     await ask(page, "A made-up question?");
     await newest(page).getByTestId("evidence-button").click();
     await page.getByTestId("tab-made").click();
@@ -205,7 +229,7 @@ test.describe("a build that offers the deep mode", () => {
     await expect(made.getByTestId("deep-not-graded")).toHaveCount(0);
     await expect(made.getByTestId("written-by")).toHaveText("Written by Claude Haiku 5.5.");
     // the steps stand in the order they were taken
-    expect(await made.locator(".steps > li").evaluateAll((all) => all.map((el) => el.querySelector("h4")?.textContent))).toEqual(
+    expect(await made.locator("ol.made > li").evaluateAll((all) => all.map((el) => el.querySelector("h4")?.textContent))).toEqual(
       ["Query rewriting", "Planned", "Searched", "Web searched", "Sources read and chosen", "Written", "Citations checked"]);
     await noOverflow(page, "how a deep answer was made");
   });
@@ -240,7 +264,7 @@ test.describe("a build that offers the deep mode", () => {
         ? { status: 429, json: { error: code, message: "A message of the backend." } }
         : text([{ type: "evidence", rewritten: false, evidence: ANSWER }, { type: "answer", answer: STRUCTURED, calls: CALLS }])));
       await page.goto("/");
-      await page.getByRole("radio", { name: "Deep research" }).check();
+      await page.getByTestId("deep-switch").click();
       await ask(page, "A made-up question?");
       await expect(newest(page).getByTestId("turn-error")).toHaveText(`!${message}`);
       await expect(box(page)).toBeEnabled();                             // a deep limit does not close the box
@@ -248,7 +272,7 @@ test.describe("a build that offers the deep mode", () => {
       await expect(newest(page).getByTestId("written-answer")).toBeVisible();
       await expect(page.getByTestId("turn")).toHaveCount(1);             // the refused turn gave way to the asked one
       expect(sent.map((data) => data.mode)).toEqual(["deep", undefined]);
-      await expect(page.getByRole("radio", { name: "Deep research" })).toBeChecked();   // the visitor's choice is not changed for them
+      await expect(page.getByTestId("deep-switch")).toHaveAttribute("aria-checked", "false");   // it turned itself off when the deep question was sent
     });
   }
 
@@ -257,17 +281,19 @@ test.describe("a build that offers the deep mode", () => {
     let reply = text([...BEFORE_THE_EVIDENCE.slice(0, 2), { type: "answer", answer: { state: "failed", mode: "deep" }, calls: [] }]);
     await chatGives(page, () => reply);
     await page.goto("/");
-    await page.getByRole("radio", { name: "Deep research" }).check();
+    await page.getByTestId("deep-switch").click();
     await ask(page, "A made-up question?");
     await expect(newest(page).getByTestId("turn-error")).toContainText("The deep research could not be finished this time.");
     await expect(newest(page).getByTestId("ask-quick")).toBeVisible();
     // the stores did not answer: the refusal every question gets, with no offer of another mode
     reply = text([...BEFORE_THE_EVIDENCE.slice(0, 3), { type: "error", error: "stores_unavailable", message: "A message of the backend." }]);
+    await page.getByTestId("deep-switch").click();                       // it turned itself off when the last one was sent
     await ask(page, "A made-up question?");
     await expect(newest(page).getByTestId("turn-error")).toContainText("Neither the catalogue nor the literature could be reached.");
     await expect(newest(page).getByTestId("ask-quick")).toHaveCount(0);
     // the stream ended after some steps, with no evidence and no answer: a host can cut a long request
     reply = text(BEFORE_THE_EVIDENCE.slice(0, 5));
+    await page.getByTestId("deep-switch").click();
     await ask(page, "A made-up question?");
     await expect(newest(page).getByTestId("turn-error")).toContainText("The connection ended before the deep research was finished.");
     await expect(newest(page).getByTestId("ask-quick")).toBeVisible();
@@ -278,7 +304,7 @@ test.describe("a build that offers the deep mode", () => {
     await mock(page);
     await chatGives(page, () => text([...BEFORE_THE_EVIDENCE, { type: "evidence", rewritten: false, evidence: ANSWER }, ...AFTER_IT.slice(0, 2)]));
     await page.goto("/");
-    await page.getByRole("radio", { name: "Deep research" }).check();
+    await page.getByTestId("deep-switch").click();
     await ask(page, "A made-up question?");
     await expect(newest(page).getByTestId("no-written-answer")).toBeVisible();
     await expect(newest(page).getByTestId("evidence-button")).toBeVisible();
@@ -290,13 +316,14 @@ test.describe("a build that offers the deep mode", () => {
     await stepped(page, [text(BEFORE_THE_EVIDENCE.slice(0, 3)), text([{ type: "heartbeat", seconds: 12.4 }])]);
     await page.goto("/");
     await page.getByTestId("lang-toggle").click();
-    await expect(page.getByTestId("mode-choice").getByRole("radio", { name: "Rápido" })).toBeChecked();
-    await page.getByRole("radio", { name: "Investigación profunda" }).check();
+    const choice = page.getByRole("switch", { name: "Investigación profunda" });
+    await expect(choice).toHaveAttribute("aria-checked", "false");
+    await choice.click();
     await expect(page.getByTestId("mode-hint")).toContainText("cuenta como varias preguntas");
     await ask(page, "¿Una pregunta inventada?");
     await next(page);
     await expect(newest(page).getByTestId("deep-tag")).toHaveText("Investigación profunda");
-    await expect(newest(page).getByTestId("step").first()).toHaveText("✓Pregunta planificada 2 s");
+    await expect(newest(page).getByTestId("step").first()).toHaveText("Pregunta planificada 2 s");
     await expect(newest(page).getByTestId("step").nth(1)).toContainText("Buscando en el catálogo y la literatura…");
     await next(page);
     // that piece was the last: the stream ended with no evidence
@@ -307,13 +334,13 @@ test.describe("a build that offers the deep mode", () => {
   test("the privacy paragraph and How it works say what the deep mode sends to which provider", async ({ page }) => {
     await mock(page);
     await page.goto("/");
-    await page.getByTestId("privacy").locator("summary").click();
+    await page.getByTestId("privacy-link").click();
     const full = page.getByTestId("privacy-full");
     await expect(full).toContainText("In deep research mode, a model at Anthropic first writes a plan from your question as it was searched");
     await expect(full).toContainText("Only those queries, and the addresses of the pages to open whole, go to Tavily");
     await expect(full).toContainText("nothing that identifies you");
     await page.goto("/how-it-works");
-    await expect(page.getByTestId("how-deep")).toContainText("Deep research: a second mode, chosen by the question box.");
+    await expect(page.getByTestId("how-deep")).toContainText("Deep research: a second mode, turned on by a switch in the question box, for one question at a time.");
     await expect(page.getByTestId("how-privacy")).toContainText("In deep research mode");
   });
 });
@@ -321,17 +348,25 @@ test.describe("a build that offers the deep mode", () => {
 test.describe("a build without the deep mode", () => {
   test.skip(DEEP_BUILD, "built with NEXT_PUBLIC_DEEP on: run with NEXT_PUBLIC_DEEP empty, after a build with it empty");
 
-  test("no choice is drawn, no request names a mode, and nothing of the deep mode is said", async ({ page }) => {
+  test("no switch is drawn, no request names a mode, nothing of the deep mode is said, and nothing else changes", async ({ page }) => {
     await mock(page);
     const sent = await chatGives(page, () => text([{ type: "evidence", rewritten: false, evidence: ANSWER }, { type: "answer", answer: STRUCTURED, calls: CALLS }]));
     await page.goto("/");
-    await expect(page.getByTestId("mode-choice")).toHaveCount(0);
-    await page.getByTestId("privacy").locator("summary").click();
+    await expect(page.getByTestId("deep-switch")).toHaveCount(0);
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    // the box is the same box: the privacy link at the left of its row, the button that sends at the right
+    await expect(page.getByTestId("send")).toBeVisible();
+    await page.getByTestId("privacy-link").click();
     await expect(page.getByTestId("privacy-full")).not.toContainText("deep research");
+    await page.getByTestId("privacy-close").click();
     await ask(page, "A made-up question?");
     await expect(newest(page).getByTestId("written-answer")).toBeVisible();
     expect(sent[0]).toEqual({ question: "A made-up question?", thread: [] });
-    await expect(page.getByTestId("mode-choice")).toHaveCount(0);
+    await expect(page.getByTestId("deep-switch")).toHaveCount(0);
+    await expect(page.getByTestId("deep-note")).toHaveCount(0);
+    // with one mode there is none to name: the question's label says "Your question" and no more
+    await expect(newest(page).getByTestId("quick-tag")).toHaveCount(0);
+    await expect(newest(page).locator(".turn__q .label")).toHaveText("Your question");
     await newest(page).getByTestId("evidence-button").click();
     await page.getByTestId("tab-made").click();
     await expect(panel(page).getByTestId("made-mode")).toHaveCount(0);

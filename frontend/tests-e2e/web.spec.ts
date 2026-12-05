@@ -233,8 +233,9 @@ test.describe("a build that asks for the web part", () => {
     await expect(block(page).locator(".web__say")).toHaveText(WORDS.es.under);
     await expect(block(page).getByTestId("web-mark").first()).toHaveText("página web W1");
     await expect(block(page).getByTestId("web-link").first()).toContainText("se abre en otra pestaña");
-    await page.getByTestId("privacy").getByText("Detalles").click();
+    await page.getByTestId("privacy-link").click();                    // in a conversation the link is below the list of conversations
     await expect(page.getByTestId("privacy-full")).toContainText(WORDS.es.privacy);
+    await page.getByTestId("privacy-close").click();
     await page.unroute("**/api/chat/web");
     web = await mockWeb(page, { state: "nothing" }, { hold: true });
     await chatWith(page, NONE);
@@ -414,7 +415,7 @@ test.describe("a build that asks for the web part", () => {
         expect(where.ok, `${key}: ${where.what}`).toBe(true);
         if (where.web) {
           seen.add(where.web);
-          expect(where.ring, `the ring on ${where.web}`).toBe("3px solid");
+          expect(where.ring, `the ring on ${where.web}`).toBe("2px solid");
         }
       }
       expect([...seen].sort()).toEqual(["link", "mark", "opener"]);
@@ -535,8 +536,9 @@ test.describe("a build that does not ask for the web part", () => {
     await mock(page, { written: NONE });
     const web = await mockWeb(page);
     await page.goto("/");
-    await page.getByTestId("privacy").getByText("Details").click();
+    await page.getByTestId("privacy-link").click();
     await expect(page.getByTestId("privacy-full")).not.toContainText("Tavily");
+    await page.getByTestId("privacy-close").click();
     await ask(page, "What did a letter to a made-up place cost in 1865?");
     await expect(newest(page).getByTestId("not-covered")).toHaveText(
       "The evidence that was found does not answer this question, so no answer was written. What was found is below.");

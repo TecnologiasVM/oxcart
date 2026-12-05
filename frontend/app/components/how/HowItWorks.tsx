@@ -11,7 +11,7 @@
  * lib/how-i18n.ts. Every text is rendered as text, never as markup.
  *
  * The web search is described only in a build that says the backend searches the web (NEXT_PUBLIC_WEB,
- * lib/web.ts), the same setting the question page's Details reads. It is described as the backend serves it
+ * lib/web.ts), the same setting the question page's privacy text reads. It is described as the backend serves it
  * by default: one search beside the stores, its pages as sources of the answer (backend: app/web_search.py).
  */
 import { useEffect, useState } from "react";
@@ -23,7 +23,7 @@ import { LABELS } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
 import { DEEP } from "@/lib/ask";
 import { WEB } from "@/lib/web";
-import { EVAL_URL, HeaderNav, LANG_KEY, privacyText, REPO_URL } from "../ask/parts";
+import { EVAL_URL, HeaderNav, LANG_KEY, privacyText, REPO_URL, SiteFoot } from "../ask/parts";
 import Pipeline from "./Pipeline";
 
 const F = FIGURES;
@@ -364,6 +364,7 @@ export default function HowItWorks() {
           </div>
         </div>
       </main>
+      <SiteFoot t={t} />
     </>
   );
 }

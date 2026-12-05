@@ -25,7 +25,7 @@ async function at(page: Page, width: number) {
 
 // ===================================================================== page 02: a returning visitor
 
-test("a returning visitor: the first screen with the kept conversations, a rail from 1100 px", async ({ page }) => {
+test("a returning visitor: the first screen with the kept conversations, a rail from 1000 px", async ({ page }) => {
   await at(page, 1440);
   await seedMany(page, three(), "c-new");                              // the open one is new: the first screen
   await mock(page);
@@ -36,7 +36,7 @@ test("a returning visitor: the first screen with the kept conversations, a rail 
   await expect(rail(page).locator("[aria-current]")).toHaveCount(0);  // none of them is open
   await expect(page.getByTestId("new-conversation")).toBeVisible();
   await expect(rail(page)).toContainText("Kept in this browser only.");
-  await expect(page.getByTestId("mine")).toBeHidden();                // the rail holds the list here
+  await expect(page.getByTestId("conversations-button")).toHaveAttribute("aria-expanded", "true");   // the bar's button says the list is showing
   await expect(box(page)).toBeVisible();
   // the rail stands beside the first screen, not over it
   const r = (await rail(page).boundingBox())!;
@@ -44,22 +44,22 @@ test("a returning visitor: the first screen with the kept conversations, a rail 
   await noOverflow(page, "02, 1440");
 });
 
-test("a returning visitor below 1100 px: the list under the box, and all of them one step away", async ({ page }) => {
+test("a returning visitor below 1000 px: the first screen as it is, and the conversations one step away in the bar", async ({ page }) => {
   await at(page, 820);
   await seedMany(page, [...three(), { id: "c-four", turns: [{ question: "A fourth test question?", written: WRITTEN }] }], "c-new");
   await mock(page);
   await page.goto("/");
-  await expect(rail(page)).toBeHidden();
-  const mine = page.getByTestId("mine");
-  await expect(mine).toBeVisible();
-  await expect(mine.getByRole("button")).toHaveCount(4);               // three questions and "All conversations"
-  const boxBottom = (await box(page).boundingBox())!;
-  expect((await mine.boundingBox())!.y).toBeGreaterThan(boxBottom.y + boxBottom.height);   // under the box
-  await page.getByTestId("all-conversations").click();
-  await expect(rail(page)).toHaveAttribute("role", "dialog");
+  await expect(rail(page)).toHaveCount(0);
+  await expect(box(page)).toBeVisible();
+  const button = page.getByTestId("conversations-button");
+  await expect(button).toHaveAccessibleName("Conversations");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(rail(page)).toBeVisible();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(items(page)).toHaveCount(4);
   await items(page).filter({ hasText: "Which test documents mention a perforation?" }).click();
-  await expect(rail(page)).toBeHidden();
+  await expect(rail(page)).toHaveCount(0);
   await expect(newest(page)).toContainText("Which test documents mention a perforation?");
   await noOverflow(page, "02, 820");
 });
@@ -77,9 +77,9 @@ test("a conversation is named by its first question, as text", async ({ page }) 
   await expect(item).toContainText("open now");                       // and says so to a screen reader
 });
 
-// ===================================================================== page 09: the sheet below 1100 px
+// ===================================================================== page 09: the list in the thread's place, below 1000 px
 
-test("below 1100 px the conversations open as a sheet from the bar; keyboard stays inside, Esc closes", async ({ page }) => {
+test("below 1000 px the conversations take the thread's place, opened and closed from the bar; Esc closes too", async ({ page }) => {
   await at(page, 820);
   await seedMany(page, three(), "c-two");
   await mock(page);
@@ -91,28 +91,76 @@ test("below 1100 px the conversations open as a sheet from the bar; keyboard sta
   await expect(button).toHaveAttribute("aria-expanded", "false");
   await button.focus();
   await page.keyboard.press("Enter");
-  const sheet = rail(page);
-  await expect(sheet).toHaveAttribute("role", "dialog");
-  await expect(sheet).toHaveAttribute("aria-modal", "true");
-  await expect(page.getByTestId("rail-close")).toBeFocused();
-  const box1 = (await sheet.boundingBox())!;
-  expect([Math.round(box1.width), Math.round(box1.height)]).toEqual([820, 900]);   // the whole screen
-  await expect(sheet.locator("[aria-current]")).toContainText("Who printed the second test issue?");
-  await expect(sheet.getByRole("link", { name: "How it works" })).toBeVisible();
+  const list = rail(page);
+  await expect(list).toBeVisible();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(button).toHaveAttribute("aria-controls", "conversations");
+  await expect(button).toBeFocused();                                  // the button that opened it closes it: focus stays on it
+  // no dialog and nothing over the thread: the list stands where the thread stood, under the bar, to the window's foot
+  await expect(list).not.toHaveAttribute("role", "dialog");
+  const at1 = (await list.boundingBox())!;
+  expect([Math.round(at1.x), Math.round(at1.y), Math.round(at1.width), Math.round(at1.y + at1.height)]).toEqual([0, 64, 820, 900]);
+  await expect(page.locator(".conv")).toHaveAttribute("inert", "");   // the thread behind it is out of reach
+  await expect(list.locator("[aria-current]")).toContainText("Who printed the second test issue?");
+  await expect(list.getByTestId("rail-hide")).toBeHidden();           // here the bar's button is the way out
+  // the list is centred, about 600 px wide
+  const item = (await items(page).first().boundingBox())!;
+  expect(Math.round(item.width)).toBe(600);
+  expect(Math.round(item.x)).toBe(110);
   for (let i = 0; i < 14; i++) {
     await page.keyboard.press(i % 5 === 4 ? "Shift+Tab" : "Tab");
-    expect(await page.evaluate(() => document.getElementById("conversations")?.contains(document.activeElement))).toBe(true);
+    const where = await page.evaluate(() => {
+      const el = document.activeElement;
+      return Boolean(el && (document.getElementById("conversations")?.contains(el) || document.querySelector("header.masthead")?.contains(el)));
+    });
+    expect(where, `step ${i}: in the list or the bar`).toBe(true);
   }
   await noOverflow(page, "09, 820");
+  await list.getByTestId("new-conversation").focus();
   await page.keyboard.press("Escape");
-  await expect(sheet).toBeHidden();
+  await expect(list).toHaveCount(0);
   await expect(button).toBeFocused();
+  await expect(page.locator(".conv")).not.toHaveAttribute("inert", "");
+  // the same button closes it
+  await button.click();
+  await expect(list).toBeVisible();
+  await button.click();
+  await expect(list).toHaveCount(0);
   // choosing one opens it, and focus comes back to the bar
   await button.click();
   await items(page).filter({ hasText: "When was the test issue placed on sale?" }).click();
   await expect(page.getByTestId("turn")).toHaveCount(1);
   await expect(newest(page)).toContainText("When was the test issue placed on sale?");
   await expect(button).toBeFocused();
+});
+
+test("on a phone the same button is the menu: the conversations, the two pages and the language", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedMany(page, three(), "c-two");
+  await mock(page);
+  await page.goto("/");
+  await expect(page.getByTestId("turn")).toHaveCount(2);
+  const button = page.getByTestId("conversations-button");
+  await expect(button).toHaveAccessibleName("Menu");
+  await expect(page.locator("header.masthead .page-nav")).toBeHidden();   // no room for the pages in the bar
+  await button.click();
+  await expect(button).toHaveAccessibleName("Close the menu");
+  const menu = rail(page);
+  await expect(items(page)).toHaveCount(3);
+  await expect(menu.getByTestId("menu-pages").getByRole("link", { name: "How it works" })).toHaveAttribute("href", "/how-it-works");
+  await expect(menu.getByTestId("menu-pages").getByRole("link", { name: "Source code" })).toHaveAttribute("href", "https://github.com/TecnologiasVM/oxcart");
+  await expect(menu.getByTestId("lang-seg-en")).toHaveAttribute("aria-pressed", "true");
+  for (const row of await menu.getByTestId("menu-pages").getByRole("link").all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await menu.getByTestId("lang-seg-es").click();
+  await expect(menu.getByRole("heading", { name: "Sus conversaciones" })).toBeVisible();
+  await expect(menu.getByTestId("lang-seg-es")).toHaveAttribute("aria-pressed", "true");
+  // the foot stays at the window's edge
+  const foot = (await menu.locator(".rail__foot").boundingBox())!;
+  expect(Math.round(foot.y + foot.height)).toBe(844);
+  await noOverflow(page, "menu, 390");
+  await button.click();
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByTestId("turn")).toHaveCount(2);
 });
 
 // ===================================================================== "New conversation", switching
@@ -298,7 +346,7 @@ test("two tabs on one store do not overwrite each other, and a deletion is never
   await ask(b, "Tab B's made-up question?");
   await expect(newest(b).getByTestId("written-answer")).toBeVisible();
   // both are kept, and each rail lists both: at once (the other tab's write is followed) and after a reload
-  expect((await stored()).map((c) => c[0]).sort()).toEqual(["Tab A's made-up question?", "Tab B's made-up question?"]);
+  await expect.poll(async () => (await stored()).map((c) => c[0]).sort()).toEqual(["Tab A's made-up question?", "Tab B's made-up question?"]);
   await expect(items(a)).toHaveCount(2);
   await expect(items(b)).toHaveCount(2);
   await a.reload();
@@ -312,13 +360,13 @@ test("two tabs on one store do not overwrite each other, and a deletion is never
   await expect(b.getByTestId("turn")).toHaveCount(2);
   await expect(newest(b).getByTestId("written-answer")).toBeVisible();
   await deleteConversation(a);
-  expect(await stored()).toEqual([["Tab B's made-up question?", "Tab B's second made-up question?"]]);
+  await expect.poll(stored).toEqual([["Tab B's made-up question?", "Tab B's second made-up question?"]]);
   await expect(items(b)).toHaveCount(1);                               // gone from the other tab's rail too
   // B saving after A's deletion does not bring it back
   await ask(b, "Tab B's third made-up question?");
   await expect(b.getByTestId("turn")).toHaveCount(3);
   await expect(newest(b).getByTestId("written-answer")).toBeVisible();
-  expect(await stored()).toEqual([["Tab B's made-up question?", "Tab B's second made-up question?", "Tab B's third made-up question?"]]);
+  await expect.poll(stored).toEqual([["Tab B's made-up question?", "Tab B's second made-up question?", "Tab B's third made-up question?"]]);
   // a tab showing a conversation deleted in another tab closes it, and keeps what was being typed
   await items(a).filter({ hasText: "Tab B's made-up question?" }).click();
   await expect(a.getByTestId("turn")).toHaveCount(3);                  // A sees B's turns, written by B
@@ -326,7 +374,7 @@ test("two tabs on one store do not overwrite each other, and a deletion is never
   await deleteConversation(b);
   await expect(a.getByTestId("turn")).toHaveCount(0);
   await expect(box(a)).toHaveValue("A question being typed in tab A");
-  expect(await stored()).toEqual([]);
+  await expect.poll(stored).toEqual([]);
   // and two tabs asking in one conversation keep each other's turns
   await box(a).fill("");
   await ask(a, "A shared conversation's first question?");
@@ -336,14 +384,14 @@ test("two tabs on one store do not overwrite each other, and a deletion is never
   await expect(newest(b).getByTestId("written-answer")).toBeVisible();
   await ask(a, "Asked in the shared conversation from tab A?");
   await expect(newest(a).getByTestId("written-answer")).toBeVisible();
-  expect(await stored()).toEqual([[
+  await expect.poll(stored).toEqual([[
     "A shared conversation's first question?", "Asked in the shared conversation from tab B?", "Asked in the shared conversation from tab A?",
   ]]);
 });
 
 // ===================================================================== page 40: a long list
 
-test("a long list: 'Today' and 'Earlier', and it scrolls between New conversation and the foot", async ({ page }) => {
+test("a long list: 'Today' and 'Earlier'; it scrolls above the foot, which stays put", async ({ page }) => {
   await at(page, 1440);
   const many: SeedConversation[] = Array.from({ length: 24 }, (_, i) => ({
     id: `c-${i}`,
@@ -356,13 +404,20 @@ test("a long list: 'Today' and 'Earlier', and it scrolls between New conversatio
   const groups = rail(page).locator(".rail__group h3");
   await expect(groups).toHaveText(["Today", "Earlier"]);
   await expect(rail(page).locator(".rail__group").first().getByTestId("conversation")).toHaveCount(5);
-  const list = page.getByTestId("conversation-list");
+  const list = rail(page).locator(".rail__scroll");
   expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   await expect(page.getByTestId("new-conversation")).toBeInViewport();
   await expect(page.getByTestId("delete-all")).toBeInViewport();
   await list.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-  await expect(page.getByTestId("new-conversation")).toBeInViewport();   // they stay put
-  await expect(page.getByTestId("delete-all")).toBeInViewport();
+  await expect(items(page).last()).toBeInViewport();
+  await expect(page.getByTestId("delete-all")).toBeInViewport();        // the foot stays put
+  await expect(page.getByTestId("new-short")).toBeInViewport();         // and "New" is always in the bar
+  // a title shows up to three lines, at regular weight; the open one is heavier, with its bar
+  const title = await items(page).nth(6).evaluate((el) => ({ clamp: getComputedStyle(el.querySelector(".rail__t")!).webkitLineClamp, weight: getComputedStyle(el).fontWeight }));
+  expect(title).toEqual({ clamp: "3", weight: "400" });
+  const open = rail(page).locator("[data-testid=conversation][aria-current]");   // wherever the list's order puts it
+  await expect(open).toHaveCount(1);
+  expect(await open.evaluate((el) => [getComputedStyle(el).fontWeight, getComputedStyle(el).borderLeftColor])).toEqual(["500", "rgb(196, 146, 58)"]);
   await noOverflow(page, "40, 1440");
 });
 
@@ -386,7 +441,7 @@ test("the rail stands under the site header, at the top of a long thread and at 
 
 // ===================================================================== pages 53 to 55: the rail hidden
 
-test("the rail can be hidden: 'Conversations' stands where 'Hide' was, and the choice is remembered", async ({ page }) => {
+test("the rail can be hidden, from its own corner or from the bar, and the choice is remembered", async ({ page }) => {
   await at(page, 1440);
   await seedMany(page, three(), "c-two");
   await mock(page);
@@ -394,21 +449,19 @@ test("the rail can be hidden: 'Conversations' stands where 'Hide' was, and the c
   const hide = page.getByTestId("rail-hide");
   await expect(hide).toHaveAccessibleName("Hide (Your conversations)");
   await expect(hide).toHaveAttribute("aria-expanded", "true");
-  const hideBox = (await hide.boundingBox())!;
+  const back = page.getByTestId("conversations-button");
+  await expect(back).toHaveAttribute("aria-expanded", "true");
   await hide.focus();
   await page.keyboard.press("Enter");
-  await expect(rail(page)).toBeHidden();
-  const back = page.getByTestId("conversations-button");
+  await expect(rail(page)).toHaveCount(0);
   await expect(back).toBeVisible();
   await expect(back).toBeFocused();                                    // no travel to undo it
+  await expect(back).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByTestId("new-short")).toBeVisible();
-  const backBox = (await back.boundingBox())!;
-  expect(Math.abs(backBox.x - hideBox.x)).toBeLessThan(40);           // the same corner
-  expect(Math.abs(backBox.y - hideBox.y)).toBeLessThan(40);
   expect(await page.evaluate(() => window.localStorage.getItem("oxcart-rail"))).toBe("hidden");
   await page.reload();
   await expect(page.getByTestId("turn")).toHaveCount(2);
-  await expect(rail(page)).toBeHidden();
+  await expect(rail(page)).toHaveCount(0);
   await expect(back).toBeVisible();
   await noOverflow(page, "54, 1440");
   // hidden, with Evidence open (page 55)
@@ -422,9 +475,13 @@ test("the rail can be hidden: 'Conversations' stands where 'Hide' was, and the c
   await page.reload();
   await expect(rail(page)).toBeVisible();
   expect(await page.evaluate(() => window.localStorage.getItem("oxcart-rail"))).toBe("open");
+  // the bar's button hides it as well
+  await back.click();
+  await expect(rail(page)).toHaveCount(0);
+  expect(await page.evaluate(() => window.localStorage.getItem("oxcart-rail"))).toBe("hidden");
 });
 
-test("with Evidence open the rail steps aside between 1280 and 1599 px; from 1600 px all three stand together", async ({ page }) => {
+test("with Evidence open the rail steps aside between 1200 and 1539 px; from 1540 px all three stand together", async ({ page }) => {
   await seedMany(page, three(), "c-two");
   await mock(page);
   await at(page, 1440);
@@ -432,38 +489,41 @@ test("with Evidence open the rail steps aside between 1280 and 1599 px; from 160
   await expect(rail(page)).toBeVisible();
   await newest(page).getByTestId("evidence-button").click();
   await expect(panel(page)).toBeVisible();
-  await expect(rail(page)).toBeHidden();
-  await expect(page.getByTestId("conversations-button")).toBeVisible();
+  await expect(rail(page)).toHaveCount(0);
+  await expect(page.getByTestId("conversations-button")).toHaveAttribute("aria-expanded", "false");
   expect(await page.evaluate(() => window.localStorage.getItem("oxcart-rail"))).toBeNull();   // nothing was chosen
   await noOverflow(page, "ev, 1440");
   await page.getByTestId("conversations-button").click();              // the way back to the rail closes Evidence
   await expect(panel(page)).toHaveCount(0);
   await expect(rail(page)).toBeVisible();
-  await at(page, 1600);
-  await newest(page).getByTestId("evidence-button").click();
-  await expect(panel(page)).toBeVisible();
-  await expect(rail(page)).toBeVisible();
-  await expect(page.getByTestId("conversations-button")).toBeHidden();
-  const r = (await rail(page).boundingBox())!;
-  const q = (await newest(page).locator(".turn__text").boundingBox())!;
-  const ev = (await panel(page).boundingBox())!;
-  expect(r.x + r.width).toBeLessThanOrEqual(q.x);
-  expect(q.x + q.width).toBeLessThanOrEqual(ev.x);
-  await noOverflow(page, "ev, 1600");
+  for (const width of [1540, 1858]) {
+    await at(page, width);
+    if (!(await panel(page).count())) await newest(page).getByTestId("evidence-button").click();
+    await expect(panel(page)).toBeVisible();
+    await expect(rail(page)).toBeVisible();
+    await expect(page.getByTestId("conversations-button")).toHaveAttribute("aria-expanded", "true");
+    const r = (await rail(page).boundingBox())!;
+    const thread = (await page.locator(".conv").boundingBox())!;
+    const ev = (await panel(page).boundingBox())!;
+    expect(Math.round(r.x + r.width)).toBe(Math.round(thread.x));     // beside, never over
+    expect(Math.round(thread.x + thread.width)).toBe(Math.round(ev.x));
+    expect(thread.width, `the thread at ${width}`).toBeGreaterThanOrEqual(560);
+    await noOverflow(page, `ev, ${width}`);
+  }
 });
 
 // ===================================================================== widths and pictures
 
-test("no horizontal overflow with conversations kept, at 360, 820, 1100, 1280, 1440 and 1600 px", async ({ page }) => {
+test("no horizontal overflow with conversations kept, at 360, 820, 1000, 1280, 1440 and 1600 px", async ({ page }) => {
   test.setTimeout(120_000);
   await seedMany(page, three(), "c-new");
   await mock(page);
-  for (const width of [360, 820, 1100, 1280, 1440, 1600]) {
+  for (const width of [360, 820, 1000, 1280, 1440, 1600]) {
     await at(page, width);
     await page.goto("/");
     await expect(box(page)).toBeVisible();
     await noOverflow(page, `first screen, ${width}`);
-    if (width < 1100) await page.getByTestId("all-conversations").click();   // the sheet
+    if (width < 1000) await page.getByTestId("conversations-button").click();   // the list, in the thread's place
     await items(page).filter({ hasText: "Who printed the second test issue?" }).click();
     await expect(page.getByTestId("turn")).toHaveCount(2);
     await noOverflow(page, `thread, ${width}`);
@@ -473,10 +533,10 @@ test("no horizontal overflow with conversations kept, at 360, 820, 1100, 1280, 1
     await newest(page).getByTestId("evidence-button").click();
     await noOverflow(page, `evidence, ${width}`);
     await page.keyboard.press("Escape");
-    if (width < 1100) {
+    if (width < 1000) {
       await page.getByTestId("conversations-button").click();
-      await noOverflow(page, `sheet, ${width}`);
-      await page.keyboard.press("Escape");
+      await noOverflow(page, `list, ${width}`);
+      await page.getByTestId("conversations-button").click();
     } else {
       await page.getByTestId("rail-hide").click();
       await noOverflow(page, `rail hidden, ${width}`);
@@ -497,13 +557,14 @@ test("screenshots of the kept conversations at 360, 820, 1440 and 1600 px (kept 
   for (const width of [360, 820, 1440, 1600]) {
     await at(page, width);
     await page.goto("/");
-    await expect(items(page).first()).toBeAttached();                  // the kept conversations are read
+    await expect(page.getByTestId("conversations-button")).toBeVisible();
     if (await page.getByTestId("turn").count()) await startNew(page);  // the last width's conversation
     await expect(box(page)).toBeVisible();
     await shot("01-first-returning", width);
-    if (width < 1100) {
-      await page.getByTestId("all-conversations").click();
-      await shot("02-sheet", width);
+    if (width < 1000) {
+      await page.getByTestId("conversations-button").click();
+      await expect(items(page).first()).toBeVisible();                 // the kept conversations are read
+      await shot("02-list", width);
       await items(page).filter({ hasText: "Who printed the second test issue?" }).click();
     } else {
       await items(page).filter({ hasText: "Who printed the second test issue?" }).click();
@@ -515,7 +576,7 @@ test("screenshots of the kept conversations at 360, 820, 1440 and 1600 px (kept 
     await page.waitForTimeout(150);                                     // the page's own scroll, not the test's
     await shot("04-delete-one", width);
     await page.keyboard.press("Escape");
-    if (width >= 1100) {
+    if (width >= 1000) {
       await page.getByTestId("delete-all").click();
       await shot("05-delete-all", width);
       await page.keyboard.press("Escape");
@@ -535,12 +596,10 @@ test("screenshots of the kept conversations at 360, 820, 1440 and 1600 px (kept 
 // ===================================================================== nothing asked under the pinned box
 // (tabbing through a thread is tested in chat.spec.ts)
 
-/** The box pinned at the foot of the window: the form on a phone, the whole dock from 720 px. */
+/** The box pinned at the foot of the window: the dock. */
 async function pinned(page: Page) {
   return page.evaluate(() => {
-    const dock = document.querySelector<HTMLElement>(".dock")!;
-    const el = getComputedStyle(dock).display === "contents" ? document.querySelector<HTMLElement>("form.composer")! : dock;
-    const r = el.getBoundingClientRect();
+    const r = document.querySelector<HTMLElement>(".dock")!.getBoundingClientRect();
     return { top: r.top, bottom: r.bottom };
   });
 }

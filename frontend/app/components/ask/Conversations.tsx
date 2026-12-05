@@ -1,33 +1,40 @@
 "use client";
 
 /*
- * The conversations kept in this browser: a rail beside the thread from 1100 px, the same
- * list as a sheet below that (opened from the bar above a thread).
+ * The conversations kept in this browser: a rail beside the thread while the thread keeps about
+ * 560 px (from 1000 px of window), and below that the same list in the thread's place, opened and
+ * closed from the bar ("Conversations"; on a phone, the menu). It never floats over the thread.
  *
  * Each conversation is named by its first question, in the visitor's own words and as text:
- * no model call, and nothing a model wrote. The open one is marked by a bar, a tint and a
- * heavier weight, never by colour alone. "New conversation" stays at the top and the foot at
- * the bottom; the list scrolls between them, in two groups when it holds both, "Today" and
- * "Earlier".
+ * no model call, and nothing a model wrote. The open one is marked by a bar, a paper of its own and
+ * a heavier weight, never by colour alone. The list scrolls above the foot, which stays at the
+ * bottom, in two groups when it holds both, "Today" and "Earlier" ("New" is always in the bar).
+ * The foot says where the conversations are kept and holds "Privacy" (inside a conversation; on
+ * the first screen that link is in the question box) and "Delete all".
+ *
+ * Where the bar has no room for them (the phone's menu, and up to 760 px) the two pages and the
+ * language stand under the list.
  */
-import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import type { Conversation, Keeping } from "@/lib/conversation";
 import { lastAt } from "@/lib/conversation";
-import type { Labels } from "@/lib/i18n";
-import { Confirm, HOW_URL, keepFocusIn, KeepNote, REPO_URL } from "./parts";
+import type { Labels, Lang } from "@/lib/i18n";
+import { Confirm, HOW_URL, KeepNote, LangSwitch, PRIVACY_ID, REPO_URL } from "./parts";
 
 export const RAIL_ID = "conversations";
 
 type Props = {
   t: Labels;
+  lang: Lang;
+  setLang: (lang: Lang) => void;
   list: Conversation[];
   current: string;
   keeping: Keeping;
-  sheet: boolean; // open as a sheet over the page (below 1100 px)
-  behind: boolean; // Evidence is open over the page: the rail is out of reach behind it
+  place: boolean; // it stands in the thread's place (no room beside it)
+  behind: boolean; // Evidence stands in the thread's place: the list is out of reach behind it
   confirmAll: boolean;
   deleteAllRef: RefObject<HTMLButtonElement | null>;
+  privacy?: { open: boolean; show: (opener: HTMLElement) => void }; // inside a conversation the link to the privacy text is here
   onOpen: (id: string) => void;
   onNew: () => void;
   onHide: () => void;
@@ -43,14 +50,7 @@ const sameDay = (iso: string, now: Date) => {
 };
 
 export default function Conversations(props: Props) {
-  const { t, list, current, keeping, sheet, confirmAll, deleteAllRef } = props;
-  const box = useRef<HTMLDivElement | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-
-  // opened as a sheet: focus goes into it
-  useEffect(() => {
-    if (sheet) closeRef.current?.focus();
-  }, [sheet]);
+  const { t, list, current, keeping, place, confirmAll, deleteAllRef } = props;
 
   const now = new Date();
   const today = list.filter((c) => sameDay(lastAt(c), now));
@@ -76,35 +76,26 @@ export default function Conversations(props: Props) {
 
   return (
     <div
-      ref={box}
       id={RAIL_ID}
-      className="rail"
-      role={sheet ? "dialog" : undefined}
-      aria-modal={sheet || undefined}
-      aria-labelledby="rail-h"
+      className={`rail${place ? " rail--place" : ""}`}
       inert={props.behind}
       data-testid="rail"
       onKeyDown={(e) => {
-        if (!sheet) return;
-        if (e.key === "Escape") {
-          e.preventDefault();
-          props.onClose();
-          return;
-        }
-        keepFocusIn(e, box.current);
+        if (!place || e.key !== "Escape") return;
+        e.preventDefault();
+        props.onClose();
       }}
     >
-      <nav className="rail__in" aria-labelledby="rail-h">
+      <nav className="rail__scroll" aria-labelledby="rail-h">
         <div className="rail__head">
-          <button type="button" className="rail__hide" aria-expanded="true" aria-controls={RAIL_ID} onClick={props.onHide} data-testid="rail-hide">
-            <span className="rail__hide-sign" aria-hidden="true">«</span>{t.hideRail}<span className="vh"> ({t.convs})</span>
-          </button>
           <h2 id="rail-h" className="label">{t.convs}</h2>
-          <button type="button" ref={closeRef} className="rail__close linkbtn" onClick={props.onClose} data-testid="rail-close">{t.close}</button>
+          <button type="button" className="rail__hide" aria-expanded="true" aria-controls={RAIL_ID} onClick={props.onHide} data-testid="rail-hide">
+            <span aria-hidden="true">«</span>{t.hideRail}<span className="vh"> ({t.convs})</span>
+          </button>
         </div>
         <button type="button" className="newbtn" onClick={props.onNew} data-testid="new-conversation">
-          {/* one run of text, so a long name wraps under itself and the sign stays with its first word */}
-          <span><span aria-hidden="true">+</span>{"\u00a0"}{t.newConv}</span>
+          <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0v14M0 7h14" stroke="currentColor" strokeWidth="1.6" /></svg>
+          <span>{t.newConv}</span>
         </button>
         {keeping !== "kept" && <KeepNote text={keeping === "full" ? t.noRoom : t.notKept} />}
         <ol className="rail__list" data-testid="conversation-list">
@@ -119,20 +110,38 @@ export default function Conversations(props: Props) {
             ),
           )}
         </ol>
-        {keeping !== "blocked" && (
-          <div className="rail__foot">
-            {confirmAll ? (
-              <Confirm text={t.delAllAsk(list.length)} yes={t.delAllYes} no={t.delAllNo} onYes={props.onDeleteAll} onNo={props.onKeepAll} testId="confirm-all" />
-            ) : (
-              <>
-                <p>{t.kept}</p>
-                <button type="button" ref={deleteAllRef} className="linkbtn" onClick={props.onAskDeleteAll} data-testid="delete-all">{t.delAll}</button>
-              </>
-            )}
-          </div>
-        )}
-        <p className="rail__links"><a href={HOW_URL}>{t.how}</a><a href={REPO_URL}>{t.code}</a></p>
+        {/* the pages and the language, where the bar has no room for them */}
+        <ul className="rail__rows" data-testid="menu-pages">
+          <li><a href={HOW_URL}><span>{t.how}</span><span aria-hidden="true">→</span></a></li>
+          <li><a href={REPO_URL}><span>{t.code}</span><span aria-hidden="true">↗</span></a></li>
+        </ul>
+        <div className="rail__setting">
+          <span className="label">{t.langLabel}</span>
+          <LangSwitch t={t} lang={props.lang} setLang={props.setLang} seg />
+        </div>
       </nav>
+      <div className="rail__foot">
+        {confirmAll ? (
+          <Confirm text={t.delAllAsk(list.length)} yes={t.delAllYes} no={t.delAllNo} onYes={props.onDeleteAll} onNo={props.onKeepAll} testId="confirm-all" />
+        ) : (
+          <>
+            {keeping !== "blocked" && <p>{t.kept}</p>}
+            <div className="rail__links">
+              {props.privacy && (
+                <button
+                  type="button" className="textlink" aria-expanded={props.privacy.open} aria-controls={PRIVACY_ID}
+                  onClick={(e) => props.privacy!.show(e.currentTarget)} data-testid="privacy-link"
+                >
+                  {t.privacy}
+                </button>
+              )}
+              {keeping !== "blocked" && list.length > 0 && (
+                <button type="button" ref={deleteAllRef} className="textlink" onClick={props.onAskDeleteAll} data-testid="delete-all">{t.delAll}</button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

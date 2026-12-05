@@ -364,7 +364,8 @@ test("the three links: the evaluation, the source, and back to the question page
   await expect(links.getByRole("link", { name: "The full evaluation, with every table and limit" })).toHaveAttribute("href", EVAL);
   await expect(links.getByRole("link", { name: "Source code" })).toHaveAttribute("href", REPO);
   await expect(links.getByRole("link", { name: "Ask about Costa Rican stamps" })).toHaveAttribute("href", "/");
-  await expect(page.locator("footer.site-foot").getByRole("link", { name: "How it works" })).toHaveAttribute("href", URL);
+  await expect(page.getByTestId("site-foot").getByRole("link", { name: "How it works" })).toHaveAttribute("href", URL);
+  await expect(page.locator("footer.site-foot")).toBeHidden();         // the research tools' footer is not on this page
   await expect(page.locator("header.masthead").getByRole("link", { name: "How it works" })).toHaveAttribute("href", URL);
   // from the question page, the header's link leads here
   await page.unrouteAll({ behavior: "ignoreErrors" });

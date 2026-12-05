@@ -28,8 +28,9 @@ The page, in Next.js (App Router), React and TypeScript. Two parts:
 
 - Next.js (App Router) + React + TypeScript.
 - Cytoscape.js core (not a React wrapper), for the explorer's graph, mounted client-side in
-  `app/components/GraphView.tsx`. The Evidence panel's graph is SVG (`app/components/ask/EvidencePanel.tsx`,
-  laid out by `lib/answer-graph.ts`).
+  `app/components/GraphView.tsx`. The Evidence panel's graph needs no library: `lib/answer-graph.ts` says what
+  it holds, as a tree, and `app/components/ask/EvidencePanel.tsx` draws it as boxes laid out by the stylesheet,
+  joined by SVG wires measured from the boxes' own positions, and again as a nested list.
 - Design system: **ink-cobalt-paper v2.0** — editorial, reductionist, flat. Palette tokens in
   `app/globals.css`; Cytoscape node styling in `lib/cytoscape-style.ts`.
 
@@ -68,6 +69,37 @@ hosted site), `POST /api/ask`, `POST /api/chat`, `POST /api/chat/web` (the web p
 The explorer (`lib/types.ts` + `lib/api.ts`): `GET /api/overview`, `/api/graph`, `/api/graph/stamp/{cno}`,
 `/api/node?node_id=`, `/api/examples`, `/api/mena/*`, and `POST /api/query`.
 
+## The screen
+
+One stylesheet (`app/globals.css`) and the repository's own font files. The page scrolls as a document; the bar
+stays at the top (64 px, 56 px on a phone) and the question box at the foot.
+
+- **The question box holds its tools:** the privacy link (on the first screen; in a conversation it stands at the
+  foot of the conversations), the deep switch in a build that has it, and the button that sends. Empty, the box
+  and the bar leave 765 px to read at 1858 x 958 and 677 px at 390 x 844 (`tests-e2e/screen.spec.ts` holds them
+  to 750 and 650). The box grows with a long question up to 40 % of the visual viewport, which is what a phone's
+  keyboard leaves in sight, and then scrolls inside.
+- **Enter sends and Shift+Enter is a new line** where there is a keyboard and a mouse. Where the keyboard is on
+  the screen (`(hover: none) and (pointer: coarse)`), Enter is a new line and only the button sends.
+- **A side panel is beside the thread where that leaves the thread 560 px or more.** Where it would not, the
+  panel covers the thread from the bar down, and the thread is `inert` until it closes (Esc, or its own button). The
+  conversations stand beside from 1000 px, Evidence from 1200 px, and both together from 1540 px. Nothing ever
+  floats over a thread that can still be reached. Up to 760 px the page's links and the language are in the
+  conversations panel, which is then the menu; up to 900 px the bar's two buttons are signs with their names
+  kept for a screen reader.
+- **Stop.** While an answer is being made, "Stop" stands where the button that sends does, with a border and
+  no fill. Pressed, the request is cancelled (`chat`'s `stop` signal, `lib/ask.ts`), the question stays in the
+  thread with the step it was at and one line that says when it was stopped, and a link puts it back in the
+  box. A stopped question is not kept in the browser, and the next question takes its place. The line promises
+  nothing about the day's questions: the backend gives none back.
+- **What is pressed is at least 44 x 44 px,** a source's mark inside the text excepted. The focus ring is 2 px,
+  offset 2 px.
+- **The page's foot** is under the frame, in the page's language: it is met at the end of the page, never
+  between the thread and the box.
+
+Not tested on a device: the cap of the box against a real phone's keyboard, and a real touch keyboard's Enter.
+The browser tests emulate both.
+
 ## Pictures
 
 The question page draws pictures from one figures host, named at build time by
@@ -94,7 +126,7 @@ it was searched, the answer's text and the ticket to `POST /api/chat/web`, once,
 the turn: the block, the line "A web search found nothing to add." under "not covered", or nothing. Titles, hosts
 and sentences are text; an address becomes a link only after the page checks it again (https, no user name), with
 `rel="noopener noreferrer"`, in a new tab. The web part is kept with its turn; its ticket is not, so a turn read
-back from storage never asks again. A follow-up never sends it. The privacy paragraph under "Details" names Tavily
+back from storage never asks again. A follow-up never sends it. The privacy text (the "Privacy" link) names Tavily
 only in such a build.
 
 Off (the default) a ticket is ignored, no request is made, and the page is what it was. The browser tests are built
@@ -103,11 +135,19 @@ the off build: `tests-e2e/web.spec.ts` then runs its off tests and skips the oth
 
 ## The deep mode
 
-With the build setting `NEXT_PUBLIC_DEEP` on (`1`, `true`, `yes`, `on`) the first screen and the composer show a
-choice of two, "Quick" and "Deep research", in both languages (`ModeChoice`, `app/components/ask/parts.tsx`). Quick
-is chosen at every load. A deep question sends `"mode": "deep"` with the usual body of `POST /api/chat`
-(`lib/ask.ts`); a quick one sends no mode. Off (the default) there is no choice, no request names a mode, and the
-page is what it was but for the steps below.
+With the build setting `NEXT_PUBLIC_DEEP` on (`1`, `true`, `yes`, `on`) the question box has a switch, "Deep
+research", in both languages (`QuestionBox`, `app/components/ask/parts.tsx`). It is off at every load and turns itself
+off once a deep question is sent: a deep question is asked for one at a time. A deep question sends
+`"mode": "deep"` with the usual body of `POST /api/chat` (`lib/ask.ts`) and is marked "Deep research" in the
+thread; a quick one sends no mode and, in such a build, is marked "Quick". Off (the default) there is no switch,
+no mark, no request names a mode, and nothing else of the page changes: the whole of `tests-e2e/` but the deep
+tests passes on a build with it empty.
+
+- **The line under the switch** says "About 1 min, sometimes 2" and that the question counts as several of the
+  day's. The time rests on fifteen deep answers and no more: the twelve questions of the second run, asked once
+  each (40.9 to 77.7 s, 56.3 s at the median), and three asked once through the public service (56.3, 59.6 and
+  105.2 s); [EVALUATION.md](../EVALUATION.md#the-deep-mode) has both. The page does not say how many questions a
+  deep one counts as: that is a setting of the backend.
 
 - **The steps and the seconds, in both modes.** The response's lines of progress (`plan`, `corpus`, `web`,
   `reading`, `writing`, `checking`) are drawn as a list while the answer is made, each with its state and the
@@ -123,8 +163,8 @@ page is what it was but for the steps below.
   its message the page shows a button that asks the same question in quick mode. The same when a deep answer
   failed or the response ended before its answer (`deep_failed`, `deep_cut`).
 - **The waits.** A deep question's first line is waited for 90 s, any later line 45 s, and the whole response 540 s.
-- **The privacy paragraph** under "Details" says what goes to which provider in deep mode, and "How it works" has a
-  paragraph on it, only in such a build.
+- **The privacy text** (the "Privacy" link) says what goes to which provider in deep mode, and "How it works" has
+  a paragraph on it, only in such a build.
 
 The browser tests are built with `NEXT_PUBLIC_DEEP=1` (CI, `playwright.config.ts`); build and run them with
 `NEXT_PUBLIC_DEEP=` (empty) to test the off build: `tests-e2e/deep.spec.ts` then runs its off test and skips the others of that file.

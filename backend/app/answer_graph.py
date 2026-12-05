@@ -112,6 +112,7 @@ class ChatState(TypedDict, total=False):
     evidence: dict              # what POST /api/ask returns for search_question
     read: list                  # what the model is given of each shown passage, in their order: in no response
     error: str                  # set when no store answered
+    left: bool                  # set when a deep question's searches were not made: nobody waited for them any more
     draft: dict                 # the model's reply, before the check
     answer: dict                # what the page gets
     quoted: list                # a structured answer's quotes, a list for each shown unit: in no response
@@ -807,6 +808,8 @@ def deep_search(state: Researched, runtime: Runtime[Deps]) -> dict:
     question = state.get("search_question") or state["question"]
     made, note, have = state["plan"], dict(state["deep"]), state.get("found") or []
     round_, lang, web = state.get("round", 0) + 1, question_language(question), deps.deep_web
+    if deps.gone.is_set():          # the visitor stopped, or the route gave up: no store is searched, and the run ends
+        return {"round": round_, "left": True}
     empty = deep.facets_without(have, len(made["facets"])) if round_ > 1 else []
     stores = deep.store_searches(made, question, state.get("also"), lang, round_, empty)
     why = "off" if web is None else web.paid_ready()
@@ -907,7 +910,7 @@ def _after_contextualize(state: ChatState) -> Literal["plan", "retrieve"]:
 
 
 def _after_deep_search(state: ChatState) -> Literal["deep_grade", "__end__"]:
-    return END if state.get("error") else "deep_grade"
+    return END if state.get("error") or state.get("left") else "deep_grade"
 
 
 def _after_deep_grade(state: ChatState) -> Literal["deep_search", "deep_select"]:

@@ -29,5 +29,5 @@ test("finding 15: after the first question, focus is in the conversation's quest
   await box(page).fill("A made-up question?");
   await box(page).press("Enter");
   await expect(newest(page)).toContainText(WRITTEN.sentences[0].text);
-  await expect(page.locator("form.composer #q")).toBeFocused();
+  await expect(page.locator(".dock form.qbox #q")).toBeFocused();
 });
