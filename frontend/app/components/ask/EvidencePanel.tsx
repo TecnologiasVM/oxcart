@@ -15,8 +15,8 @@ import type { KeyboardEvent } from "react";
 import { answerGraph } from "@/lib/answer-graph";
 import { ESTIMATE, markBox, markRoom } from "@/lib/answer-graph";
 import type { AnswerGraph, GNode, Measure, TreeIssue } from "@/lib/answer-graph";
-import { markOf } from "@/lib/ask";
-import type { AnswerSource, AskAnswer, IssueCard, ModelCall, WebSearchNote } from "@/lib/ask";
+import { DEEP, markOf } from "@/lib/ask";
+import type { AnswerSource, AskAnswer, DeepNote, IssueCard, ModelCall, WebSearchNote } from "@/lib/ask";
 import { linkOf } from "@/lib/web";
 import type { Turn } from "@/lib/conversation";
 import { actLine, dateLabel, formatDate, sourceTitle } from "@/lib/evidence-text";
@@ -602,12 +602,16 @@ function Timings({ evidence, t }: { evidence: AskAnswer; t: Labels }) {
  * the model was given, or why none was; then the counts. When no page was read it says that what follows was
  * written from the catalogue and the literature alone.
  */
-function WebStep({ note, t }: { note: WebSearchNote; t: Labels }) {
+function WebStep({ note, t, deep = false }: { note: WebSearchNote; t: Labels; deep?: boolean }) {
   return (
     <li data-testid="step-web">
       <h4>{t.stepWeb}</h4>
-      {note.search && <p data-testid="web-ran" data-search={note.search}>{t.webRan[note.search]}</p>}
+      {/* a deep answer: several searches, with queries a model wrote, and pages opened whole */}
+      {note.search && (deep
+        ? <p data-testid="web-ran" data-search={note.search}>{t.webRanDeep(note.searches ?? 1)}</p>
+        : <p data-testid="web-ran" data-search={note.search}>{t.webRan[note.search]}</p>)}
       {note.search && !note.why && <p data-testid="web-pages">{t.webPages(note.returned, note.read)}</p>}
+      {deep && note.search && <p data-testid="web-opened">{t.webOpened(note.opened ?? 0)}</p>}
       {note.why && <p data-testid="web-none" data-why={note.why}>{t.webNone[note.why] ?? t.webNoneOther}</p>}
       {note.read === 0 && <p data-testid="web-alone">{t.webAlone}</p>}
       {note.search && (
@@ -623,9 +627,42 @@ function WebStep({ note, t }: { note: WebSearchNote; t: Labels }) {
   );
 }
 
+/**
+ * What the deep steps did before the writer. The plan: the names it gave the parts of the question, as text, or
+ * why there was none, and how many searches were made. The sources: how many a model read, kept and passed on.
+ */
+function DeepPlan({ note, web, t }: { note: DeepNote; web?: WebSearchNote; t: Labels }) {
+  return (
+      <li data-testid="step-plan">
+        <h4>{t.stepPlanned}</h4>
+        {note.plan === "ok" && note.facets.length > 0 ? (
+          <>
+            <p>{t.deepFacets}</p>
+            <p className="facets" data-testid="deep-facets">{note.facets.join(" · ")}</p>
+          </>
+        ) : (
+          <p data-testid="deep-no-plan" data-why={note.plan}>{note.plan === "out_of_scope" ? t.deepOutOfScope : t.deepNoPlan}</p>
+        )}
+        <p data-testid="deep-searches">{t.deepSearches(note.corpus_searches, web?.searches ?? 0)}</p>
+        {note.rounds > 1 && <p data-testid="deep-rounds">{t.deepRounds}</p>}
+      </li>
+  );
+}
+
+function DeepGraded({ note, t }: { note: DeepNote; t: Labels }) {
+  return (
+      <li data-testid="step-graded">
+        <h4>{t.stepGraded}</h4>
+        <p data-testid="deep-graded">{t.deepGraded(note.graded, note.kept, note.to_writer)}</p>
+        {note.grader !== undefined && note.grader !== "ok" && <p data-testid="deep-not-graded">{t.deepNotGraded}</p>}
+      </li>
+  );
+}
+
 function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
   const evidence = turn.answer!;
   const written = turn.written;
+  const deep = written?.mode === "deep";
   const call = (purpose: string) => (turn.calls ?? []).find((c) => c.purpose === purpose);
   const keyword = evidence.mode.embedding !== "ok";
   const also = evidence.searches?.[1]; // the question in the other language
@@ -633,6 +670,8 @@ function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
   return (
     <>
       <h3>{ok ? t.evMade : t.evMadeNone}</h3>
+      {/* the mode is named when the answer says it, or when this build offers the choice */}
+      {written && !turn.writing && (deep || DEEP) && <p className="made__mode" data-testid="made-mode" data-mode={deep ? "deep" : "quick"}>{t.madeMode[deep ? "deep" : "quick"]}</p>}
       <ol className="steps">
         {(turn.rewritten || also || call("rewrite")) && (
           <li data-testid="step-rewrite">
@@ -642,6 +681,7 @@ function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
             <CallLine call={call("rewrite")} t={t} />
           </li>
         )}
+        {deep && written?.deep && !turn.writing && <DeepPlan note={written.deep} web={written.web_search} t={t} />}
         <li>
           <h4>{t.stepSearched}</h4>
           <p data-testid="mode-line" data-mode={keyword ? "keyword" : "vector"}>{keyword ? t.modeKeyword : t.modeVector}</p>
@@ -654,7 +694,8 @@ function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
           </dl>
           <Timings evidence={evidence} t={t} />
         </li>
-        {written?.web_search && !turn.writing && <WebStep note={written.web_search} t={t} />}
+        {written?.web_search && !turn.writing && <WebStep note={written.web_search} t={t} deep={deep} />}
+        {deep && written?.deep && !turn.writing && <DeepGraded note={written.deep} t={t} />}
         {ok && (
           <li>
             <h4>{t.stepWritten}</h4>

@@ -12,7 +12,7 @@
  * (key `oxcart-chat-v1`: a bare list of turns, newest first) is read once and carried over.
  */
 import { tidyWritten } from "./ask";
-import type { AskAnswer, ModelCall, ThreadTurn, WrittenAnswer } from "./ask";
+import type { AskAnswer, ModelCall, Progress, ThreadTurn, WrittenAnswer } from "./ask";
 import { keepWeb, withoutTicket } from "./web";
 import type { WebPart } from "./web";
 
@@ -42,6 +42,8 @@ export type Turn = {
   writing?: boolean; // the evidence is here, the answer is being written
   check?: "waiting" | "failed"; // the turn waits for the human check, or it did not pass
   error?: TurnError;
+  asked?: "deep"; // the question was asked in the deep mode (a kept answer says so itself: `written.mode`)
+  progress?: Progress[]; // what the backend said it was doing, as it came
 };
 
 export type Conversation = { id: string; started: string; turns: Turn[] };
@@ -77,7 +79,7 @@ function validWritten(w: unknown): WrittenAnswer | undefined {
 function keepable(turn: Turn): Turn | null {
   if (!isObject(turn) || !isText(turn.id) || !isText(turn.question) || !isText(turn.at) || Number.isNaN(Date.parse(turn.at))) return null;
   if (!validAnswer(turn.answer) || turn.pending) return null;
-  const { pending: _p, writing: _w, check: _c, error: _e, web, written, calls, thread, lang, ...kept } = turn;
+  const { pending: _p, writing: _w, check: _c, error: _e, asked: _a, progress: _g, web, written, calls, thread, lang, ...kept } = turn;
   const out: Turn = { ...kept, answer: { ...turn.answer, timings: isObject(turn.answer.timings) ? turn.answer.timings : {} } };
   const w = written === undefined ? undefined : validWritten(written);
   if (w) out.written = w;

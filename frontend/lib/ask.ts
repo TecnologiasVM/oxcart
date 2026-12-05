@@ -94,6 +94,30 @@ export type WebSearchNote = {
   returned: number;
   read: number;
   dropped: { unusable: number; site: number; gate: number };
+  searches?: number; // a deep answer only: how many web searches ran
+  opened?: number; // a deep answer only: how many pages were opened whole
+};
+/**
+ * The two modes a question can be asked in. "quick" is the answer of every version; "deep" (the backend's
+ * DEEP_MODE, and this build's NEXT_PUBLIC_DEEP) plans the question, searches each part of it in the catalogue,
+ * the literature and the web, opens the best pages whole, and writes a longer answer under the same checks.
+ */
+export type AskMode = "quick" | "deep";
+/** Whether this build offers the deep mode: the choice is drawn only then, and no request names a mode without it. */
+export const DEEP = ["1", "true", "yes", "on"].includes((process.env.NEXT_PUBLIC_DEEP ?? "").trim().toLowerCase());
+/** The steps the chat route names while an answer is made, in the order a deep question takes them. */
+export const STEPS = ["plan", "corpus", "web", "reading", "writing", "checking"] as const;
+export type Step = (typeof STEPS)[number];
+/** One line of progress: a step started or ended, so many seconds after the question arrived. */
+export type Progress = { step: Step; state: "start" | "done"; seconds: number };
+/**
+ * What the deep steps did for an answer (the backend's `answer.deep`): the names the plan gave the parts of the
+ * question (text a model wrote: drawn as text), and counts. `plan` and `grader` are "ok" or a fixed word for
+ * why there was none.
+ */
+export type DeepNote = {
+  plan: string; facets: string[]; rounds: number; corpus_searches: number; opened: number;
+  graded: number; kept: number; to_writer: number; grader?: string;
 };
 /**
  * How a structured answer arranges its sentences: every number is an index into the answer's `sentences`.
@@ -127,6 +151,8 @@ export type WrittenAnswer = {
   covers?: "all" | "part"; // with the backend's ASK_WEB: whether the answer covers all of the question or part
   web?: WebTicket; // with the backend's WEB_BOX: the ticket for the web part (lib/web.ts); never kept
   web_search?: WebSearchNote; // with the web inside the answer: what the web search did
+  mode?: "deep"; // the answer of a question asked in the deep mode
+  deep?: DeepNote; // and what its steps did
 };
 /**
  * What the check of the citations found: sentences written and removed, citations given and not holding.
@@ -183,8 +209,14 @@ export const MAX_QUESTION_CHARS = 300;
  *             search, 14 s at most (its 8 s and what may come before it): 124 s, with room (135 s)
  *   request   any other request of the question path: a session, the evidence-only route (90 s)
  * What has arrived when a wait ends is kept: evidence without its answer stays on the page.
+ *
+ * A deep question has other waits: its evidence comes after its plan, its searches and its reading, and the
+ * backend sends a line at least every 10 s while it works (a step, or a heartbeat).
+ *   silence   between two lines of a deep question, once the first has come: four missed heartbeats (45 s)
+ *   deep      a deep question in all: above the backend's own longest wait for one (every step at its longest:
+ *             419 s with one writer, 509 s with two) and the time a service asleep takes to wake (540 s)
  */
-export const DEADLINES = { evidence: 90_000, answer: 135_000, request: 90_000 };
+export const DEADLINES = { evidence: 90_000, answer: 135_000, request: 90_000, silence: 45_000, deep: 540_000 };
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 
 /** A refusal from the backend: a code the page can translate, and a wait when there is one. */
@@ -302,7 +334,33 @@ export function keepWebSearch(value: unknown): WebSearchNote | null {
   if (search !== null && search !== "advanced" && search !== "basic") return null;
   if (why !== null && !(typeof why === "string" && /^[a-z_]{1,40}$/.test(why))) return null;
   if (!count(returned) || !count(read) || !count(dropped.unusable) || !count(dropped.site) || !count(dropped.gate)) return null;
-  return { search, why, returned, read, dropped: { unusable: dropped.unusable, site: dropped.site, gate: dropped.gate } };
+  const { searches, opened } = value;
+  return {
+    search, why, returned, read, dropped: { unusable: dropped.unusable, site: dropped.site, gate: dropped.gate },
+    ...(count(searches) ? { searches } : {}), ...(count(opened) ? { opened } : {}),
+  };
+}
+
+const word = (v: unknown): v is string => typeof v === "string" && /^[a-z_]{1,40}$/.test(v);
+
+/** What the deep steps did, kept only when it is of its shape: at most six names of at most 80 characters, and counts. */
+export function keepDeep(value: unknown): DeepNote | null {
+  if (!isRecord(value)) return null;
+  const { plan, facets, rounds, corpus_searches, opened, graded, kept, to_writer, grader } = value;
+  if (!word(plan) || !isTexts(facets) || facets.length > 6 || facets.some((name) => name.length > 80)) return null;
+  if (![rounds, corpus_searches, opened, graded, kept, to_writer].every(count)) return null;
+  return {
+    plan, facets, rounds: rounds as number, corpus_searches: corpus_searches as number, opened: opened as number,
+    graded: graded as number, kept: kept as number, to_writer: to_writer as number, ...(word(grader) ? { grader } : {}),
+  };
+}
+
+/** A line of progress, kept only when it names one of the steps and a time. */
+export function keepProgress(value: unknown): Progress | null {
+  if (!isRecord(value)) return null;
+  const { step, state, seconds } = value;
+  if (!STEPS.includes(step as Step) || (state !== "start" && state !== "done")) return null;
+  return { step: step as Step, state, seconds: typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 0 ? seconds : 0 };
 }
 
 /** What a web page's source carries beside its title, each kept only when it is text of its kind. */
@@ -319,10 +377,10 @@ function webFields(source: Record<string, unknown>): Pick<AnswerSource, "host" |
 /**
  * A written answer as the page keeps it: a layout it cannot draw is left out, and a source's id that is not
  * one; a web page keeps its host, address, tier and text only when each is of its kind, and no other source has
- * them; the web search's note is kept only when it is of its shape.
+ * them; the web search's note is kept only when it is of its shape, and so are the deep mode's word and note.
  */
 export function tidyWritten(written: WrittenAnswer): WrittenAnswer {
-  const { layout, web_search, ...rest } = written;
+  const { layout, web_search, mode, deep, ...rest } = written;
   const kept = layout === undefined ? null : keepLayout(layout, Array.isArray(written.sentences) ? written.sentences.length : 0);
   const sources = Array.isArray(written.sources)
     ? written.sources.map((source) => {
@@ -332,7 +390,11 @@ export function tidyWritten(written: WrittenAnswer): WrittenAnswer {
       })
     : written.sources;
   const note = web_search === undefined ? null : keepWebSearch(web_search);
-  return { ...rest, ...(sources !== undefined ? { sources } : {}), ...(kept ? { layout: kept } : {}), ...(note ? { web_search: note } : {}) };
+  const steps = mode === "deep" && deep !== undefined ? keepDeep(deep) : null;
+  return {
+    ...rest, ...(sources !== undefined ? { sources } : {}), ...(kept ? { layout: kept } : {}), ...(note ? { web_search: note } : {}),
+    ...(mode === "deep" ? { mode } : {}), ...(steps ? { deep: steps } : {}),
+  };
 }
 
 /** What a source's mark says: its id in a structured answer ("L3"), its number otherwise. */
@@ -393,13 +455,21 @@ export async function ask(question: string, session: string | null): Promise<Ask
 
 /**
  * One question through the route that also writes an answer. The response is lines of
- * JSON sent as they are ready: the evidence first (`onEvidence` is called with it, and with
+ * JSON sent as they are ready: the evidence (`onEvidence` is called with it, and with
  * whether a follow-up was rewritten before it was searched; the evidence itself says which two
  * texts were searched, `searches`), then the written answer and
- * the model calls made for it, which is what this resolves to.
+ * the model calls made for it, which is what this resolves to. Between them the route says what it is doing
+ * (`onProgress`: a step started or ended) and, while a step is long, that it is still there (a heartbeat).
+ * The answer's text comes in one piece, after both checks have read it.
  *
  * `thread` holds the earlier turns of the conversation when the question is a follow-up;
  * it is kept by this browser and is the only memory the conversation has.
+ *
+ * `mode: "deep"` asks the deep mode. Its steps come before its evidence, so its waits are others (DEADLINES):
+ * the first line as any question's evidence, then no silence longer than four heartbeats, and a limit in all.
+ * A refusal of the deep mode has a code that starts with "deep_". A deep stream that ends with no evidence
+ * throws "deep_cut" (the connection ended: a host can cut a long request) or "deep_failed" (the backend said
+ * the answer failed); the page then offers the quick mode.
  *
  * Throws an AskError with code "no_chat_route" when the backend has no such route, so the
  * caller can ask the evidence-only route instead.
@@ -409,46 +479,68 @@ export async function chat(
   thread: ThreadTurn[],
   session: string | null,
   onEvidence: (answer: AskAnswer, rewritten: boolean) => void,
+  options: { mode?: AskMode; onProgress?: (progress: Progress) => void } = {},
 ): Promise<ChatResult> {
+  const deep = options.mode === "deep";
   // one deadline for the evidence, then a new one for the answer; when one passes, the request is cancelled
   const controller = new AbortController();
   let timer = setTimeout(() => controller.abort(), DEADLINES.evidence);
+  const cap = deep ? setTimeout(() => controller.abort(), DEADLINES.deep) : undefined;
+  const stop = () => {
+    clearTimeout(timer);
+    clearTimeout(cap);
+  };
   const ended = new Promise<null>((resolve) => controller.signal.addEventListener("abort", () => resolve(null), { once: true }));
   let res: Response;
   try {
     res = await fetch(`${API_BASE}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(session ? { "X-Oxcart-Session": session } : {}) },
-      body: JSON.stringify({ question, thread }),
+      body: JSON.stringify({ question, thread, ...(deep ? { mode: "deep" } : {}) }),
       signal: controller.signal,
     });
   } catch {
-    clearTimeout(timer);
+    stop();
     throw controller.signal.aborted ? new AskError("timeout", "The search took too long.", 0) : new AskError("unreachable", "The service could not be reached.", 0);
   }
   if (res.status === 404 || res.status === 405) {
-    clearTimeout(timer);
+    stop();
     throw new AskError("no_chat_route", "", res.status);
   }
   if (!res.ok) {
-    clearTimeout(timer);
+    stop();
     throw await refusal(res);
   }
 
   let seen = false;
   let written: WrittenAnswer | null = null;
   let calls: ModelCall[] = [];
+  let refused: AskError | null = null;
   const take = (line: string) => {
     if (!line.trim()) return;
-    const data = JSON.parse(line) as { type?: string; evidence?: AskAnswer; rewritten?: boolean; answer?: WrittenAnswer; calls?: ModelCall[] };
+    const data = JSON.parse(line) as {
+      type?: string; evidence?: AskAnswer; rewritten?: boolean; answer?: WrittenAnswer; calls?: ModelCall[]; error?: string; message?: string;
+    };
+    if (deep) {
+      // a deep question: any line says the backend is still at work
+      clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(), DEADLINES.silence);
+    }
     if (data.type === "evidence" && data.evidence) {
       seen = true;
-      clearTimeout(timer);
-      timer = setTimeout(() => controller.abort(), DEADLINES.answer);
+      if (!deep) {
+        clearTimeout(timer);
+        timer = setTimeout(() => controller.abort(), DEADLINES.answer);
+      }
       onEvidence(clean(data.evidence), Boolean(data.rewritten));
     } else if (data.type === "answer" && data.answer) {
       written = tidyWritten(data.answer);
       calls = Array.isArray(data.calls) ? data.calls : [];
+    } else if (data.type === "progress") {
+      const progress = keepProgress(data);
+      if (progress) options.onProgress?.(progress);
+    } else if (data.type === "error") {
+      refused = new AskError(typeof data.error === "string" ? data.error : "unreachable", typeof data.message === "string" ? data.message : "", 503);
     }
   };
   try {
@@ -478,9 +570,15 @@ export async function chat(
   } catch {
     /* the connection broke: what arrived before it stands */
   } finally {
-    clearTimeout(timer);
+    stop();
   }
-  if (!seen) throw controller.signal.aborted ? new AskError("timeout", "The search took too long.", 0) : new AskError("unreachable", "The service could not be reached.", 0);
+  if (refused) throw refused;
+  if (!seen) {
+    if (controller.signal.aborted) throw new AskError("timeout", "The search took too long.", 0);
+    // a deep question whose stream ended before its evidence: the backend said it failed, or the connection ended
+    if (deep) throw new AskError(written ? "deep_failed" : "deep_cut", "", 200);
+    throw new AskError("unreachable", "The service could not be reached.", 0);
+  }
   return { answer: written ?? { state: "failed" }, calls };
 }
 

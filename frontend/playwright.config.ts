@@ -15,6 +15,9 @@ process.env.NEXT_PUBLIC_FIGURES_BASE ??= "https://figures.invalid";
 // The web part is asked for (lib/web.ts): the browser tests mock its route. A build with it off is tested by
 // building and running the tests with NEXT_PUBLIC_WEB set to an empty value (tests-e2e/web.spec.ts says which run).
 process.env.NEXT_PUBLIC_WEB ??= "1";
+// The deep mode is offered (lib/ask.ts, DEEP): the choice of mode is on the page the browser tests open. A build
+// without it is tested by building and running the tests with NEXT_PUBLIC_DEEP empty (tests-e2e/deep.spec.ts).
+process.env.NEXT_PUBLIC_DEEP ??= "1";
 
 export default defineConfig({
   testDir: "./tests-e2e",

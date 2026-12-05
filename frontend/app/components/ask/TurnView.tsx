@@ -19,7 +19,7 @@
  */
 import type { ReactNode } from "react";
 import { markLabel } from "@/lib/ask";
-import type { AnswerBlock, AnswerLayout, AnswerSentence } from "@/lib/ask";
+import type { AnswerBlock, AnswerLayout, AnswerSentence, AskMode } from "@/lib/ask";
 import type { Turn } from "@/lib/conversation";
 import { sourceTitle } from "@/lib/evidence-text";
 import type { FigureGroup } from "@/lib/figures";
@@ -29,7 +29,7 @@ import type { Service } from "./hooks";
 import { WAIT_LINES_AFTER_SECONDS } from "./hooks";
 import { isPdf, linkOf, WEB } from "@/lib/web";
 import type { WebPart, WebResult } from "@/lib/web";
-import { answered, Bar, Notice, PANEL_ID, Waiting, Warn } from "./parts";
+import { answered, Bar, Notice, PANEL_ID, Steps, Waiting, Warn } from "./parts";
 
 type Props = {
   turn: Turn;
@@ -40,7 +40,7 @@ type Props = {
   storedNote: string | null;
   busy: boolean;
   onEvidence: (turnId: string, opener: HTMLElement, source?: number, figures?: number) => void;
-  onAskNow: (question: string) => void;
+  onAskNow: (question: string, as?: AskMode) => void;
 };
 
 export default function TurnView({ turn, t, newest, service, open, storedNote, busy, onEvidence, onAskNow }: Props) {
@@ -52,6 +52,7 @@ export default function TurnView({ turn, t, newest, service, open, storedNote, b
         <p className="label">{t.you}</p>
         <h2 className="turn__text" id={`q-${turn.id}`} lang={turn.lang}>{turn.question}</h2>
         {turn.stored && <span className="ask-chip" data-testid="stored-tag">{t.stored}</span>}
+        {(turn.asked === "deep" || turn.written?.mode === "deep") && <span className="ask-chip" data-testid="deep-tag">{t.deepTag}</span>}
         {turn.rewritten && turn.answer && <p className="turn__as" data-testid="searched-as">{t.searchedAs} “{turn.answer.question}”</p>}
         {also && <p className="turn__as" data-testid="searched-also">{t.searchedAlso(also.lang)} <span lang={also.lang}>“{also.question}”</span></p>}
       </header>
@@ -63,10 +64,19 @@ export default function TurnView({ turn, t, newest, service, open, storedNote, b
       ) : turn.pending ? (
         <section className="a a--wait">
           <Bar testId="searching-bar" />
-          <Waiting service={service} t={t} from={WAIT_LINES_AFTER_SECONDS} searching />
+          {/* a deep question's steps come before its evidence: they take the place of the waiting lines */}
+          {turn.progress?.length ? <Steps progress={turn.progress} since={turn.at} t={t} /> : <Waiting service={service} t={t} from={WAIT_LINES_AFTER_SECONDS} searching />}
         </section>
       ) : turn.error ? (
-        <section className="a a--wait"><Warn text={errorText} testId="turn-error" /></section>
+        <section className="a a--wait">
+          <Warn text={errorText} testId="turn-error" />
+          {turn.error.code.startsWith("deep_") && newest && (
+            // the deep mode refused or did not finish: the same question, in the quick mode, is one step away
+            <p className="asknow">
+              <button type="button" className="ask-btn" disabled={busy} onClick={() => onAskNow(turn.question, "quick")} data-testid="ask-quick">{t.askQuick}</button>
+            </p>
+          )}
+        </section>
       ) : turn.answer ? (
         <>
           <Answered turn={turn} t={t} newest={newest} open={open} storedNote={storedNote} busy={busy} onEvidence={onEvidence} onAskNow={onAskNow} />
@@ -132,7 +142,7 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
         <p className="label">{t.answer}</p>
         <div className="a__wait" data-testid="writing">
           <Bar />
-          <p className="wait__line" role="status">{t.writing}</p>
+          {turn.progress?.length ? <Steps progress={turn.progress} since={turn.at} t={t} /> : <p className="wait__line" role="status">{t.writing}</p>}
         </div>
         {parts}
         <div className="a__foot">{evrow}</div>

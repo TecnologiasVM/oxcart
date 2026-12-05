@@ -10,13 +10,13 @@
  * room is kept: the first screen is as it was.
  */
 import { useEffect, useState } from "react";
-import type { Example, StoredExample } from "@/lib/ask";
+import type { AskMode, Example, StoredExample } from "@/lib/ask";
 import { MAX_QUESTION_CHARS } from "@/lib/ask";
 import type { Conversation } from "@/lib/conversation";
 import type { PlateItem } from "@/lib/figures";
 import { figureFailed, figureSrc, plateList, plateShown, useFigureFailures } from "@/lib/figures";
 import type { Labels } from "@/lib/i18n";
-import { HOW_URL, PrivacyLine } from "./parts";
+import { HOW_URL, ModeChoice, PrivacyLine } from "./parts";
 
 type Props = {
   t: Labels;
@@ -32,11 +32,13 @@ type Props = {
   mine: Conversation[]; // the kept conversations, newest first: listed here where there is no rail
   onOpen: (id: string) => void;
   onAll: () => void;
+  mode: AskMode; // quick or deep: the choice is drawn only in a build that offers the deep mode
+  setMode: (mode: AskMode) => void;
 };
 
 const MINE_SHOWN = 3;
 
-export default function FirstScreen({ t, draft, setDraft, submit, busy, closed, examples, stored, pick, onBoxFocus, mine, onOpen, onAll }: Props) {
+export default function FirstScreen({ t, draft, setDraft, submit, busy, closed, examples, stored, pick, onBoxFocus, mine, onOpen, onAll, mode, setMode }: Props) {
   const left = MAX_QUESTION_CHARS - draft.length;
   const [plate, setPlate] = useState<PlateItem[]>([]);
   useEffect(() => {
@@ -75,6 +77,7 @@ export default function FirstScreen({ t, draft, setDraft, submit, busy, closed, 
               }
             }}
           />
+          <ModeChoice mode={mode} setMode={setMode} t={t} name="mode-first" />
           <PrivacyLine t={t} />
           <div className="ask-form__row">
             <button type="submit" className="ask-btn ask-btn--primary" disabled={busy || closed || !draft.trim()}>
