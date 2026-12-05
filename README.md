@@ -42,8 +42,9 @@ nobody uses it; waking it takes about half a minute ([how it is run](docs/OPERAT
 Pictures of the page as version 1.1 built it, running against the hosted stores: its answers were a few
 sentences in one paragraph, with numbered marks. Since version 1.2 an answer is a summary and sections, with
 lists and tables, and a mark says its source's id (`C1` a card, `L3` a passage); no picture of that has been
-taken yet. The first and the last hold crops of the scanned literature and are served, as the page's figures
-are, from the figures host.
+taken yet. The screen around the answers is the earlier one too: the bar, the question box with its tools
+inside, and the panels that stand beside the thread were drawn after these pictures. The first and the last
+hold crops of the scanned literature and are served, as the page's figures are, from the figures host.
 
 ## Results, in short
 
@@ -161,9 +162,9 @@ sources. With every sentence, list item and table row the writer types the words
 rests on, and a sentence is shown only if those words are found there and, read once more by Claude Haiku
 5.5, state it. With a search key on the backend, one web search runs beside the stores for a question in
 scope, and the pages it keeps are sources of the same answer, cited and checked the same way and marked as
-web pages: read by AI, not checked by a person. A second mode, deep research, is chosen beside the question
-box: a plan of the question's facets, more searches, web pages opened whole, a grader and a longer answer
-([below](#what-works-today)). A passage is shown in its own language; nothing is translated. The steps are a LangGraph
+web pages: read by AI, not checked by a person. A second mode, deep research, is turned on by a switch in
+the question box, for one question at a time: a plan of the question's facets, more searches, web pages
+opened whole, a grader and a longer answer ([below](#what-works-today)). A passage is shown in its own language; nothing is translated. The steps are a LangGraph
 graph in a FastAPI backend in Python; the page is Next.js and React in TypeScript.
 
 ```mermaid
@@ -376,10 +377,11 @@ no answer.
   - *The web box of the version before* (a short part under the answer, `POST /api/chat/web`,
     `backend/app/web_step.py`) stays for one release behind the backend's `WEB_BOX`
     ([what was measured for it](EVALUATION.md#a-web-part-three-markers-and-a-trial-with-real-searches)).
-- **A deep mode, chosen by the visitor** (`backend/app/deep.py`, more steps of the same graph). A visitor
-  chooses between "Quick", which is the answer described above, and "Deep research". It is served only when
-  the backend has `DEEP_MODE=on` and the page was built with `NEXT_PUBLIC_DEEP`; without them there is no
-  choice and nothing else changes. The hosted demo serves it.
+- **A deep mode, chosen by the visitor** (`backend/app/deep.py`, more steps of the same graph). A question
+  is a quick one, which is the answer described above, unless the visitor turns on the "Deep research"
+  switch in the question box; the switch turns itself off once that question is sent, so each deep question
+  is asked for on purpose. It is served only when the backend has `DEEP_MODE=on` and the page was built with
+  `NEXT_PUBLIC_DEEP`; without them there is no switch and nothing else changes. The hosted demo serves it.
   - *What it does:* a model plans 3 to 6 facets of the question, other names of its subject and web queries
     in Spanish and English (Claude Haiku 5.5, a fixed shape). The question and each facet are searched in
     both stores and the queries on the web, side by side. The best web pages are opened whole through the
@@ -406,6 +408,15 @@ no answer.
     and drop repeated sentences over the whole answer, and the second is one call, so a section shown early
     could change when the rest arrived. "How it was made" names the mode, the facets, the searches, the
     pages opened, the sources chosen and the model.
+  - *Stopping a question, in both modes:* while an answer is being made, "Stop" stands where the button that
+    sends does. The page closes the response and shows the question as stopped, with a link that puts it
+    back in the box; nothing of a stopped question is kept. The backend sees the closed response and begins
+    no further step: the model call or the searches under way end by themselves, and no later search, opened page,
+    grader, writer or check is asked for. A quick question's response begins with its evidence, so one
+    stopped before that has made its rewriting call and its searches, the web search among them, and its
+    answer is then not written. A stopped question counts against the visitor's limits as the question it
+    was: nothing is given back. Tested with a made-up connection that closes; not looked at through the
+    public service.
   - *Measured in two runs of the same twelve questions,* each question once in each, Claude Haiku 5.5
     writing, against a rule of four lines fixed before each ([EVALUATION.md](EVALUATION.md#the-deep-mode)).
     The first run measured the deep mode as first built; four changes followed from a model's reading of
