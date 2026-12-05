@@ -300,6 +300,35 @@ links."""
 assert INSTRUCTIONS.count(_LENGTH) == 1
 FIRST_INSTRUCTIONS = INSTRUCTIONS.replace(_LENGTH, _COVERAGE)
 
+# What the writer of a deep answer is told (settings.DEEP; app/deep.py), whichever model it is: the same text
+# with the same one paragraph changed, for one that asks for a researched answer from more sources. The fields,
+# the citations, the scope, the language and every rule on sources are the same words as in the quick mode.
+_RESEARCH = """\
+What to give: a researched answer, built from all the sources. Read every source before you write and use \
+each one that bears on the question: do not stop at the first that answers. 600 to 1,500 words of answer in all \
+when the sources hold that much about the question, and fewer when they do not: the answer is as long as what \
+the sources hold about the question, and no longer.
+
+- The summary first: the direct answer, in one to three sentences.
+- Then sections, each under a heading of its own, that together give everything the sources say that bears on \
+the question.
+- Where the sources enumerate, give all that they enumerate of what the question asks, in the form that fits: a \
+fact sheet (a table of two columns: the kind of fact, and the fact) for the facts of one issue or one stamp; a \
+census (a table with one row for each recorded example) when the sources list examples; a timeline (a list in \
+the order of the dates) when they date events; a table when several things share the same kinds of fact.
+- Where two sources disagree, say so in a "contradiction" callout that cites both. A question the sources \
+themselves leave open goes in an "open_question" callout, and a limit a source states of its own record in a \
+"caution" callout.
+- "bibliography": the id of every source you cited.
+
+Never pad: no sentence that repeats the question, announces what follows or sums up what was said; no fact \
+twice (what the summary says is not said again in a section); no section that has nothing of its own to say. \
+When the sources hold little about the question, the answer is short. At most eight sections. No markup, no \
+links."""
+DEEP_INSTRUCTIONS = INSTRUCTIONS.replace(_LENGTH, _RESEARCH)
+# The bounds of a deep answer (``check``): it is longer than a quick one.
+DEEP_BOUNDS = {"sections": 8, "blocks": 8, "units": 160}
+
 
 # What a writer is told when the message holds web pages (W sources): the same text, with the sources named in
 # its first paragraph, one paragraph added on what a web page may add, and the last-but-one saying what a web
@@ -347,15 +376,19 @@ def _with_web(text: str) -> str:
 
 
 WEB_INSTRUCTIONS, FIRST_WEB_INSTRUCTIONS = _with_web(INSTRUCTIONS), _with_web(FIRST_INSTRUCTIONS)
+DEEP_WEB_INSTRUCTIONS = _with_web(DEEP_INSTRUCTIONS)
 
 
 def has_web(sources: list) -> bool:
     return any(source.get("kind") == "web" for source in sources)
 
 
-def instructions(sources: list, first: bool = False) -> str:
+def instructions(sources: list, first: bool = False, deep: bool = False) -> str:
     """What a writer is told for a message with these sources: the first writer's text or the usual one, and
-    the text for web pages when one of the sources is a web page."""
+    the text for web pages when one of the sources is a web page. ``deep``: the deep mode's text, the same for
+    any writer."""
+    if deep:
+        return DEEP_WEB_INSTRUCTIONS if has_web(sources) else DEEP_INSTRUCTIONS
     if has_web(sources):
         return FIRST_WEB_INSTRUCTIONS if first else WEB_INSTRUCTIONS
     return FIRST_INSTRUCTIONS if first else INSTRUCTIONS
@@ -564,15 +597,19 @@ def flat_row(columns: list, cells: list) -> str:
     return "; ".join(f"{column}: {cell}" if column else cell for column, cell in zip(columns, cells) if cell)
 
 
-def check(data: Any, sources: list, question: str, lang: str, quoted: Optional[list] = None) -> dict:
+def check(data: Any, sources: list, question: str, lang: str, quoted: Optional[list] = None,
+          bounds: Optional[dict] = None) -> dict:
     """The answer the page gets from a writer's reply (the module's note). Never raises on a reply of another
     shape than the schema's: what cannot be read is not shown.
 
     ``quoted``, when a list is given, gets one entry for every shown unit, in the order of ``sentences``: its
     cites as (source id, the quote as the writer typed it). It is what the second check reads; it is in no
-    response."""
+    response. ``bounds``: how many sections, blocks and units an answer may hold, when not the module's own
+    (a deep answer: DEEP_BOUNDS)."""
     if not isinstance(data, dict):
         return {"state": "unreadable"}
+    max_sections, max_blocks, max_units = ((bounds or {}).get(name, usual) for name, usual in
+                                           (("sections", MAX_SECTIONS), ("blocks", MAX_BLOCKS), ("units", MAX_UNITS)))
     status = data.get("status")
     if status == OUT_OF_SCOPE:
         # without the web step the page has one notice for both, as a flat answer has one marker for both
@@ -595,7 +632,7 @@ def check(data: Any, sources: list, question: str, lang: str, quoted: Optional[l
 
     def kept(raw: Any, where: str, text: Optional[str] = None, guards: bool = True) -> Optional[int]:
         """The index, in ``sentences``, of a unit that is shown; None for one that is not."""
-        if not isinstance(raw, dict) or len(sentences) >= MAX_UNITS:
+        if not isinstance(raw, dict) or len(sentences) >= max_units:
             return None
         text = " ".join(str(raw.get("text") if text is None else text or "").split())
         if not _HAS_ALNUM.search(text) or len(text) > UNIT_CHARS:
@@ -658,11 +695,11 @@ def check(data: Any, sources: list, question: str, lang: str, quoted: Optional[l
 
     summary = units(data.get("summary"), "summary")
     drafted = []                # sections as the reply has them, with what is shown of each block
-    for s, section in enumerate((data.get("sections") if isinstance(data.get("sections"), list) else [])[:MAX_SECTIONS]):
+    for s, section in enumerate((data.get("sections") if isinstance(data.get("sections"), list) else [])[:max_sections]):
         if not isinstance(section, dict):
             continue
         blocks = []
-        for b, block in enumerate((section.get("blocks") if isinstance(section.get("blocks"), list) else [])[:MAX_BLOCKS]):
+        for b, block in enumerate((section.get("blocks") if isinstance(section.get("blocks"), list) else [])[:max_blocks]):
             if not isinstance(block, dict):
                 continue
             where, kind = f"sections.{s}.blocks.{b}", block.get("type")

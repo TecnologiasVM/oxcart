@@ -232,6 +232,7 @@ def keep(raw: Any, words: frozenset, sites: Sites = SITES) -> tuple[list, dict]:
 # --------------------------------------------------------------------------- the search service
 DEPTH_CREDITS = {"advanced": 2, "basic": 1}
 REFUSED_STATUSES = (401, 432, 433)      # a key not accepted; the key's or the plan's limit; the pay-as-you-go limit
+EXTRACT_CREDITS_FOR_FIVE = {"advanced": 2, "basic": 1}     # the extract route: the price of five pages opened
 
 
 class Client:
@@ -278,6 +279,45 @@ class Client:
         except Exception as exc:
             log.warning("web search failed: %s", type(exc).__name__)
             return "failed", [], price
+
+
+    def extract(self, key: str, urls: list, depth: str, timeout: float) -> tuple[str, dict, int]:
+        """(state, {address: the page's text}, the credits used): the pages opened whole through the
+        service's extract route (the deep mode). The states are ``search``'s. The request (the service's
+        API reference, read 2026-12-05): ``urls`` (one to twenty); ``extract_depth`` "basic" or "advanced";
+        ``format`` "text"; no ``query`` (with one the service returns pieces of a page, not the page); no
+        images; ``timeout``; ``include_usage``. It is billed by pages opened: every five cost one credit at
+        "basic" and two at "advanced", and a page that could not be opened costs nothing. The reply names
+        the pages it could not open apart (``failed_results``); they are simply not in what is returned."""
+        import httpx
+
+        price = EXTRACT_CREDITS_FOR_FIVE[depth]
+        body = {"urls": list(urls), "extract_depth": depth, "format": "text", "include_images": False,
+                "timeout": max(1.0, min(60.0, float(timeout))), "include_usage": True}
+        try:
+            with httpx.Client(timeout=timeout + 2.0, transport=self.transport) as client:
+                response = client.post(settings.TAVILY_EXTRACT_URL, json=body, headers={"Authorization": f"Bearer {key}"})
+            if response.status_code in REFUSED_STATUSES:
+                return "refused", {}, 0
+            if response.status_code == 429:
+                return "rate_limited", {}, 0
+            if response.status_code != 200:
+                return "failed", {}, price
+            data = response.json()
+            results = data.get("results") if isinstance(data, dict) else None
+            if not isinstance(results, list):
+                return "failed", {}, price
+            pages = {r["url"]: r["raw_content"] for r in results
+                     if isinstance(r, dict) and isinstance(r.get("url"), str) and isinstance(r.get("raw_content"), str)}
+            usage = data.get("usage")
+            used = usage.get("credits") if isinstance(usage, dict) else None
+            return "ok", pages, used if type(used) is int and used >= 0 else (price if pages else 0)
+        except httpx.TimeoutException as exc:
+            log.warning("web extract failed: %s", type(exc).__name__)
+            return "timeout", {}, price
+        except Exception as exc:
+            log.warning("web extract failed: %s", type(exc).__name__)
+            return "failed", {}, price
 
 
 class DayCredits:
@@ -398,6 +438,74 @@ class WebSearch:
                     "returned": len(raw), "read": len(pages), "dropped": dropped, "credits": credits, "seconds": 0.0}
             return ended({"results": pages, "note": note})
         return ended(no_web(why))
+
+
+    # ----------------------------------------------------------------------- the deep mode (app/deep.py)
+    def paid_ready(self) -> Optional[str]:
+        """Why the paid key cannot be asked now ("no_key", "refused": stopped after a refusal), or None when
+        it can. The deep mode asks that key only."""
+        if not self.paid.key():
+            return "no_key"
+        with self._lock:
+            return "refused" if self.now() < self.paid.refused_until else None
+
+    def _paid_call(self, price: int, call: Callable[[], tuple]) -> tuple:
+        """One request with the paid key, its credits counted in the key's day: (state, what it gave, the
+        credits used). "not_allowed" when the day has no room; after a refusal the key is stopped, as in
+        ``find``."""
+        why = self.paid_ready()
+        if why:
+            return why, None, 0
+        if not self.paid_day.take(price):
+            return "not_allowed", None, 0
+        state, given, credits = call()
+        if state in ("refused", "rate_limited"):
+            self.paid_day.add(-price)
+            if state == "refused":
+                with self._lock:
+                    self.paid.refused_until = self.now() + settings.WEB_REFUSED_PAUSE_SECONDS
+                log.warning("web search refused: the paid key is not asked for %d s", settings.WEB_REFUSED_PAUSE_SECONDS)
+            return state, None, 0
+        self.paid_day.add(credits - price)
+        return state, given, credits
+
+    def search_paid(self, query: str, words: frozenset, timeout: float) -> dict:
+        """One "advanced" search of the paid key for a query written for a deep question:
+        {"results": the pages kept (``keep``), "note": what ran}, as ``find`` gives it."""
+        started = time.monotonic()
+        depth = self.paid.depth
+        state, raw, credits = self._paid_call(
+            DEPTH_CREDITS[depth], lambda: self.client.search(self.paid.key(), query, depth, self.sites.left_out(), timeout))
+        if state != "ok":
+            outcome = no_web(state, search=depth if credits else None, credits=credits)
+        else:
+            pages, dropped = keep(raw, words, self.sites)
+            outcome = {"results": pages,
+                       "note": {"search": depth, "why": None if pages else ("no_result" if not raw else "none_kept"),
+                                "returned": len(raw), "read": len(pages), "dropped": dropped, "credits": credits, "seconds": 0.0}}
+        outcome["note"]["seconds"] = round(time.monotonic() - started, 3)
+        return outcome
+
+    def open_pages(self, urls: list, timeout: float) -> tuple[str, dict, int]:
+        """The pages of these addresses opened whole (``Client.extract``), with the paid key:
+        (state, {address: text}, the credits used)."""
+        depth = settings.DEEP_EXTRACT_DEPTH
+        state, pages, credits = self._paid_call(
+            EXTRACT_CREDITS_FOR_FIVE[depth], lambda: self.client.extract(self.paid.key(), urls, depth, timeout))
+        return state, pages or {}, credits
+
+
+def short_title(title: Any) -> str:
+    """A web page's title as a response shows it: WEB_TITLE_SHOWN_CHARS at most, cut at a word, with "…". A
+    site's banner text often follows the page's own title; the writer is still given the title whole."""
+    text = " ".join(str(title or "").split())
+    limit = max(8, settings.WEB_TITLE_SHOWN_CHARS)
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 1]
+    if " " in cut[limit // 2:]:
+        cut = cut[:cut.rindex(" ")]
+    return cut.rstrip(" ,;:.-–—|·") + "…"
 
 
 class Question:

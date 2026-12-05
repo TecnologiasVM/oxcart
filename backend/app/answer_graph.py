@@ -21,6 +21,21 @@
     verify          a structured answer only: reads each kept sentence beside its quotes and        one model call
                     drops one that its quotes do not state, or that is about another thing.
 
+**The deep mode** (settings.DEEP; a question asked with ``"mode": "deep"``; app/deep.py). After
+``contextualize`` such a question takes other nodes to its evidence, and then the same three:
+
+    contextualize ──> plan ──> deep_search ──> deep_grade ──> deep_select ──> write ──> check ──> verify
+                                   ▲                │
+                                   └──(a facet with nothing, once)
+
+    plan          three to six facets of the question, other names of its subject, web queries         one model call
+    deep_search   the question and every facet searched in both stores, the web queries on the web,    no model
+                  side by side; the best pages opened whole
+    deep_grade    drops the sources that are off the question and the ones that repeat another         one model call
+    deep_select   the sources that go to the writer, as the evidence the page shows                    no model
+
+A quick question never enters them, and with the setting off no question does.
+
 **Two formats of answer** (settings.ANSWER_FORMAT). "structured": the writer replies with one JSON object
 (a summary, sections with paragraphs, lists, tables and callouts, what was not found) in which every
 sentence, item and row quotes the words of the source it rests on; ``check`` hands it to
@@ -99,6 +114,14 @@ class ChatState(TypedDict, total=False):
     answer: dict                # what the page gets
     quoted: list                # a structured answer's quotes, a list for each shown unit: in no response
     calls: Annotated[list, operator.add]     # one entry per model call: what for, its state, tokens, seconds
+    # The deep mode only (app/deep.py):
+    mode: str                   # "deep" for a question asked in the deep mode; absent for a quick one
+    plan: dict                  # the facets, the other names, the web queries, and "state": "ok" or why there is no plan
+    round: int                  # how many rounds of searches were made
+    found: list                 # the candidates the grader was or will be given, with their text: in no response
+    main: dict                  # the evidence of the question's own search
+    web_notes: list             # the note of every web search made
+    deep: dict                  # what the deep steps did, in counts
 
 
 class FollowUp(TypedDict, total=False):
@@ -121,6 +144,7 @@ class Found(TypedDict, total=False):
     evidence: dict
     read: list
     web: dict
+    mode: str
 
 
 class Written(TypedDict, total=False):
@@ -139,6 +163,22 @@ class Checked(TypedDict, total=False):
     web: dict
     answer: dict
     quoted: list
+    mode: str
+
+
+class Researched(TypedDict, total=False):
+    """All that the deep nodes are given: the question that stands alone and what the deep steps hold. No
+    earlier turn, and not the follow-up as it was typed."""
+    question: str
+    search_question: str
+    also: dict
+    in_scope: bool
+    plan: dict
+    round: int
+    found: list
+    main: dict
+    web_notes: list
+    deep: dict
 
 
 @dataclass
@@ -162,6 +202,24 @@ class Deps:
     # This question's web search (web_search.Question), with the web inside the answer; None without it.
     # ``retrieve`` starts it, ``web_pages`` waits for it.
     web: Any = None
+    # The deep mode: who writes a deep answer (None: ``model`` does, told to write a deep one), and the web
+    # search service (web_search.WebSearch) its searches and its opened pages are asked of; None without the web.
+    deep_writer: Any = None
+    deep_web: Any = None
+    # Told what a node is doing, as it does it: {"step": .., "state": "start" | "done", counts}. The route
+    # sends it as a progress line. None: nobody is told.
+    progress: Optional[Callable[[dict], None]] = None
+
+
+def _tell(deps: Deps, step: str, state: str, **counts: Any) -> None:
+    """A step started or ended: said to whoever listens. It carries counts and names of a fixed list, never a
+    text; and a listener that fails changes nothing of the answer."""
+    if deps.progress is None:
+        return
+    try:
+        deps.progress({"step": step, "state": state, **counts})
+    except Exception:
+        pass
 
 
 def _somebody_waits(deps: Deps) -> bool:
@@ -511,9 +569,11 @@ def retrieve(state: Asked, runtime: Runtime[Deps]) -> dict:
     question = state.get("search_question") or state["question"]
     if runtime.context.web is not None:         # the web search runs beside the stores, in a thread of its own
         runtime.context.web.start(question, (state.get("also") or {}).get("question"), state.get("in_scope"))
+    _tell(runtime.context, "corpus", "start")
     try:
         found = runtime.context.retrieve(question, state.get("also"))
         evidence, read = found if isinstance(found, tuple) else (found, [])
+        _tell(runtime.context, "corpus", "done", cards=len(evidence.get("issues") or []), passages=len(evidence.get("passages") or []))
         return {"search_question": question, "evidence": evidence, "read": read}
     except Unavailable:
         return {"search_question": question, "error": "stores_unavailable"}
@@ -525,7 +585,10 @@ def web_pages(state: Asked, runtime: Runtime[Deps]) -> dict:
     deps = runtime.context
     if deps.web is None:
         return {}
-    return {"web": deps.web.wait(deps.gone)}
+    _tell(deps, "web", "start")
+    found = deps.web.wait(deps.gone)
+    _tell(deps, "web", "done", pages=len(found.get("results") or []))
+    return {"web": found}
 
 
 def write(state: Found, runtime: Runtime[Deps]) -> dict:
@@ -540,14 +603,24 @@ def write(state: Found, runtime: Runtime[Deps]) -> dict:
     if not deps.take():
         return {"draft": {"state": "daily_cap"}}
     question = state["search_question"]
+    _tell(deps, "writing", "start")
     if settings.STRUCTURED:
         lang = question_language(state["evidence"].get("question") or question)      # the language of the cards' lines
-        reply = (deps.writer or deps.model).write_structured(question, lang, sources)
+        in_depth = state.get("mode") == "deep"
+        if in_depth:                # a deep answer: its own writer, or the usual model told to write a deep one
+            reply = (deps.deep_writer.write_structured(question, lang, sources) if deps.deep_writer is not None
+                     else deps.model.write_structured(question, lang, sources, deep=True))
+        else:
+            reply = (deps.writer or deps.model).write_structured(question, lang, sources)
         wrote = getattr(reply, "writer", None)          # with two writers in order: who wrote, and why the second
+        _tell(deps, "writing", "done")
+        if reply.state == "ok":
+            _tell(deps, "checking", "start")
         return {"draft": {"state": reply.state, "data": reply.data, "question": question, "lang": lang,
-                          **({"writer": wrote} if wrote else {})},
+                          **({"writer": wrote} if wrote else {}), **({"deep": True} if in_depth else {})},
                 "calls": [_call("write", call) for call in (*(getattr(reply, "earlier", None) or []), reply)]}
     reply = deps.model.write(question, sources)
+    _tell(deps, "writing", "done")
     return {"draft": {"state": reply.state, "blocks": reply.blocks}, "calls": [_call("write", reply)]}
 
 
@@ -558,7 +631,8 @@ def check(state: Written) -> dict:
     sources = sources_of(state["evidence"], state.get("read"), state.get("web"))
     if "data" in draft:                 # a structured answer: every quote is looked for in its source
         quoted: list = []
-        answer = answer_format.check(draft["data"], sources, draft.get("question") or "", draft.get("lang") or "en", quoted)
+        answer = answer_format.check(draft["data"], sources, draft.get("question") or "", draft.get("lang") or "en", quoted,
+                                     **({"bounds": answer_format.DEEP_BOUNDS} if draft.get("deep") else {}))
         if settings.ANSWER_KEEP_DRAFT:          # a developer's evaluation only (settings.py)
             answer["draft"] = draft["data"]
         if draft.get("writer"):
@@ -607,7 +681,10 @@ def verify(state: Checked, runtime: Runtime[Deps]) -> dict:
         return not_read("daily_cap")
     quoted = state.get("quoted") or []
     claimed = answer_format.claims(answer, quoted, sources_of(state["evidence"], state.get("read"), state.get("web")))
-    reply = deps.model.verify(state.get("search_question") or "", claimed)
+    if state.get("mode") == "deep":     # a deep answer has more units: the same check, with more room and time
+        reply = deps.model.verify(state.get("search_question") or "", claimed, deep=True)
+    else:
+        reply = deps.model.verify(state.get("search_question") or "", claimed)
     calls = [_call("verify", reply)]
     if reply.state != "ok":
         return not_read(reply.state, calls)
@@ -617,6 +694,7 @@ def verify(state: Checked, runtime: Runtime[Deps]) -> dict:
         return not_read("unreadable", calls)
     if answer.get("writer"):            # who wrote it stays said, whatever the check removed
         read_again["writer"] = answer["writer"]
+    _tell(deps, "checking", "done", removed=read_again.get("counts", {}).get("units_not_stated", 0))
     return {"answer": read_again, "calls": calls}
 
 
@@ -683,9 +761,152 @@ def cited_sentences(blocks: list, sources: list, markers: tuple = ()) -> tuple[l
     return sentences, [source for source in used if source["n"] in cited_numbers], counts
 
 
+# --------------------------------------------------------------------------- the deep mode's nodes (app/deep.py)
+# Imported here and not at the top: app.web_search reads app.web_step, which reads this module's _call and
+# cited_sentences, so both must stand before the import.
+from app import deep, web_search  # noqa: E402
+
+
+def plan(state: Researched, runtime: Runtime[Deps]) -> dict:
+    """The plan of a deep question: one model call that reads the question that stands alone. Whatever keeps
+    it from giving three facets, the question is searched alone and the answer says why (``deep.plan``). A
+    question the rewriting step called out of scope gets no plan and no web query: the writer still decides."""
+    deps = runtime.context
+    question = state.get("search_question") or state["question"]
+    also, lang = state.get("also"), question_language(question)
+    _tell(deps, "plan", "start")
+    made, calls = None, []
+    if state.get("in_scope") is False:
+        why = "out_of_scope"
+    elif deps.gone.is_set():
+        why = "nobody_waiting"
+    elif not deps.model.configured:
+        why = "no_key"
+    elif not deps.take():
+        why = "daily_cap"
+    else:
+        reply = deps.model.plan(question, (also or {}).get("question"))
+        calls = [_call("plan", reply)]
+        made = deep.read_plan(reply.data) if reply.state == "ok" else None
+        why = "ok" if made else (reply.state if reply.state != "ok" else "unreadable")
+    made = made or deep.no_plan(question, also, lang, web=state.get("in_scope") is not False)
+    _tell(deps, "plan", "done", facets=len(made["facets"]))
+    note = {"plan": why, "facets": [facet["name"] for facet in made["facets"]], "rounds": 0, "corpus_searches": 0,
+            "web_asked": 0, "opened": 0, "search_credits": 0, "extract_credits": 0, "graded": 0, "grader": None,
+            "kept": 0, "to_writer": 0, "web": None, "started": time.time()}
+    return {"plan": {**made, "state": why}, "round": 0, "found": [], "web_notes": [], "deep": note, "calls": calls}
+
+
+def deep_search(state: Researched, runtime: Runtime[Deps]) -> dict:
+    """One round of a deep question's searches (``deep.search``): the stores for the question and every facet
+    (a later round: for the facets left with nothing), the web queries the credits pay for, and the best pages
+    opened whole. What is new goes to the grader."""
+    deps = runtime.context
+    question = state.get("search_question") or state["question"]
+    made, note, have = state["plan"], dict(state["deep"]), state.get("found") or []
+    round_, lang, web = state.get("round", 0) + 1, question_language(question), deps.deep_web
+    empty = deep.facets_without(have, len(made["facets"])) if round_ > 1 else []
+    stores = deep.store_searches(made, question, state.get("also"), lang, round_, empty)
+    why = "off" if web is None else web.paid_ready()
+    if state.get("in_scope") is False:
+        why = "out_of_scope"
+    note["web"] = note["web"] or why
+    price = web_search.DEPTH_CREDITS["advanced"]
+    queries = [] if why else deep.web_queries(made, round_, settings.DEEP_SEARCH_CREDITS - note["search_credits"],
+                                              note["web_asked"], price)
+    if not stores and not queries:
+        return {"round": round_}                    # nothing more to search: the grader has nothing new
+    _tell(deps, "corpus", "start", searches=len(stores))
+    if queries:
+        _tell(deps, "web", "start", searches=len(queries))
+    words = web_search.words_that_matter(question, (state.get("also") or {}).get("question"), *made["other_names"])
+    try:
+        found, outcomes = deep.search(deps.retrieve, web if queries else None, stores, queries, words, deps.gone)
+    except Unavailable:
+        return {"round": round_, "error": "stores_unavailable"}
+    main = state.get("main") or next(evidence for n, evidence, _ in found if n == 0)
+    cards, passages, pages = deep.candidates_of(found, outcomes, round_, have, lambda issue: card_lines(issue, lang))
+    room = settings.DEEP_GRADED - len(have)
+    if round_ == 1 and settings.DEEP_MORE_ROUNDS > 0:
+        room -= settings.DEEP_GRADED // 5           # room kept for a later round's sources
+    new = deep.to_grade(cards, passages, pages, max(0, room))
+    _tell(deps, "corpus", "done", cards=sum(c["kind"] == "issue" for c in new), passages=sum(c["kind"] == "passage" for c in new))
+    if queries:
+        _tell(deps, "web", "done", pages=sum(c["kind"] == "web" for c in new))
+    _tell(deps, "reading", "start")
+    opened, credits, _ = deep.open_pages(web, new, question, settings.DEEP_EXTRACT_CREDITS - note["extract_credits"], deps.gone)
+    note.update({"rounds": round_, "corpus_searches": note["corpus_searches"] + len(found),
+                 "web_asked": note["web_asked"] + len(queries), "opened": note["opened"] + opened,
+                 "search_credits": note["search_credits"] + sum(o["note"]["credits"] for o in outcomes),
+                 "extract_credits": note["extract_credits"] + credits})
+    return {"found": have + new, "round": round_, "main": main, "deep": note,
+            "web_notes": (state.get("web_notes") or []) + [o["note"] for o in outcomes]}
+
+
+def deep_grade(state: Researched, runtime: Runtime[Deps]) -> dict:
+    """The grader: one model call that reads the round's new sources. When it cannot be asked, or its reply
+    holds no grade, every source stays (``deep.not_graded``) and the answer says so."""
+    deps = runtime.context
+    question = state.get("search_question") or state["question"]
+    found, note, facets = state.get("found") or [], dict(state["deep"]), state["plan"]["facets"]
+    lang = question_language(question)
+    new = [candidate for candidate in found if "on" not in candidate]
+    calls, why = [], "ok"
+    if not new:
+        why = note["grader"] or "ok"
+    elif deps.gone.is_set():
+        why = "nobody_waiting"
+    elif not deps.model.configured:
+        why = "no_key"
+    elif not deps.take():
+        why = "daily_cap"
+    else:
+        reply = deps.model.grade(question, [f"{facet['name']}: {facet[lang]}" for facet in facets], deep.graded(new, question))
+        calls = [_call("grade", reply)]
+        if reply.state != "ok":
+            why = reply.state
+        elif not deep.apply_grades(new, reply.data, len(facets)):
+            why = "unreadable"
+    if why != "ok":
+        deep.not_graded(new)
+    note.update({"graded": len(found), "kept": len(deep.kept(found)),
+                 "grader": why if note["grader"] in (None, "ok") else note["grader"]})
+    _tell(deps, "reading", "done", opened=note["opened"], read=note["graded"], kept=note["kept"])
+    return {"found": found, "deep": note, "calls": calls}
+
+
+def deep_select(state: Researched, runtime: Runtime[Deps]) -> dict:
+    """The sources that go to the writer, as the evidence the page shows (``deep.select``, ``deep.evidence_of``)."""
+    found, note = state.get("found") or [], dict(state["deep"])
+    chosen = deep.select(found, len(state["plan"]["facets"]))
+    evidence, read, pages = deep.evidence_of(chosen, state["main"], note["started"])
+    note["to_writer"] = len(chosen)
+    web = {"results": pages, "note": deep.web_note(state.get("web_notes") or [], len(pages), note["opened"],
+                                                    note["extract_credits"], note["web"])}
+    return {"evidence": evidence, "read": read, "web": web, "deep": note}
+
+
 # --------------------------------------------------------------------------- the graph
 def _after_retrieve(state: ChatState) -> Literal["web_pages", "__end__"]:
     return END if state.get("error") else "web_pages"
+
+
+def _after_contextualize(state: ChatState) -> Literal["plan", "retrieve"]:
+    """A question asked in the deep mode, with the setting on, takes the deep nodes; any other, the quick ones."""
+    return "plan" if settings.DEEP and state.get("mode") == "deep" else "retrieve"
+
+
+def _after_deep_search(state: ChatState) -> Literal["deep_grade", "__end__"]:
+    return END if state.get("error") else "deep_grade"
+
+
+def _after_deep_grade(state: ChatState) -> Literal["deep_search", "deep_select"]:
+    """Once more, for the facets no kept source serves: only while a round is left and the grader has room."""
+    facets = len((state.get("plan") or {}).get("facets") or [])
+    found = state.get("found") or []
+    again = (state.get("round", 0) <= settings.DEEP_MORE_ROUNDS and len(found) < settings.DEEP_GRADED
+             and bool(deep.facets_without(found, facets)))
+    return "deep_search" if again else "deep_select"
 
 
 def _after_check(state: ChatState) -> Literal["verify", "__end__"]:
@@ -702,8 +923,16 @@ def build():
     graph.add_node("write", write)
     graph.add_node("check", check)
     graph.add_node("verify", verify)
+    graph.add_node("plan", plan)
+    graph.add_node("deep_search", deep_search)
+    graph.add_node("deep_grade", deep_grade)
+    graph.add_node("deep_select", deep_select)
     graph.add_edge(START, "contextualize")              # every question, a conversation's first one too
-    graph.add_edge("contextualize", "retrieve")
+    graph.add_conditional_edges("contextualize", _after_contextualize)
+    graph.add_edge("plan", "deep_search")
+    graph.add_conditional_edges("deep_search", _after_deep_search)
+    graph.add_conditional_edges("deep_grade", _after_deep_grade)
+    graph.add_edge("deep_select", "write")
     graph.add_conditional_edges("retrieve", _after_retrieve)
     graph.add_edge("web_pages", "write")
     graph.add_edge("write", "check")

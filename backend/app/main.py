@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import secrets
+import threading
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -72,6 +73,15 @@ def create_app(public: bool | None = None) -> FastAPI:
     # answers it writes in a day. None: the model above writes, as before.
     app.state.answer_first = answer_model.OpenAIWriter() if settings.PREMIUM else None
     app.state.premium_allowance = public_guard.DayCount(settings.PREMIUM_LIMIT_PER_DAY)
+    # The deep mode (DEEP_MODE on): its two counts of questions (a visitor's in a day, the service's in a day),
+    # how many are answered at once, and its first writer when a model of OpenAI writes a deep answer (the two
+    # writers of that account stop together after a refusal).
+    app.state.deep_limiter = public_guard.Limiter(10 ** 6, settings.DEEP_LIMIT_PER_VISITOR_PER_DAY, settings.DEEP_LIMIT_PER_DAY)
+    app.state.deep_places = threading.BoundedSemaphore(max(1, settings.DEEP_AT_ONCE))
+    app.state.deep_first = None
+    if settings.DEEP_FIRST:
+        shared = app.state.answer_first.pause if app.state.answer_first is not None else None
+        app.state.deep_first = answer_model.OpenAIWriter(pause=shared, deep=True)
     # The web inside the answer (ASK_WEB on, the default with a search key): the two keys and their counts.
     app.state.web_search = web_search.WebSearch() if settings.WEB_IN_ANSWER else None
     # The web box of the version before, only with WEB_BOX on: its ticket key is made here, at the start, and
