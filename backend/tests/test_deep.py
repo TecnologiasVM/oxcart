@@ -17,7 +17,7 @@ from app.routers import chat
 from app.web_search import Client
 
 from test_ask import Fakes, fakes, make_client, session_of  # noqa: F401  (fakes and make_client are fixtures)
-from test_chat import all_lines_of, ask, claude, lines_of, response, text_block
+from test_chat import CountingAllowance, all_lines_of, ask, claude, graphs_ended, lines_of, recorded_deps, response, text_block
 from test_structured import cite, reply, unit
 from test_web_search import PAGE_TEXT, PAID, RESULTS, SECOND, FakeService, WebModel, logged, searching, service, web_on  # noqa: F401
 
@@ -697,6 +697,64 @@ def test_no_model_is_called_for_a_deep_question_once_nobody_waits():
     graded = answer_graph.deep_grade({"question": QUESTION, "found": some, "plan": planned["plan"], "deep": planned["deep"]},
                                      type("R", (), {"context": deps})())
     assert model.grades == [] and graded["deep"]["grader"] == "nobody_waiting" and taken == []
+
+
+def test_a_deep_question_the_visitor_stops_ends_at_its_next_step(deep_client, deep_service, fakes, monkeypatch):
+    """The page's Stop closes the stream. The step under way is not cut short (its call or its searches were
+    already asked for); after it nothing is searched, opened, graded, written or checked, and the run ends."""
+    import asyncio
+
+    monkeypatch.setattr(settings, "EVAL_ACCESS_KEY", "s" * 32)
+    client = deep_client()
+    model = client.app.state.answer_model
+    allowance = client.app.state.answer_allowance = CountingAllowance()
+    made = recorded_deps(monkeypatch)
+    release = threading.Event()
+    plan = model.plan
+
+    def a_plan_under_way(question, also=None):
+        release.wait(10)                            # the visitor stops while the plan is being made
+        return plan(question, also)
+
+    model.plan = a_plan_under_way
+    body = json.dumps({"question": QUESTION, "mode": "deep"}).encode()
+    sent = []
+
+    async def visit():
+        closed, given = asyncio.Event(), [False]
+
+        async def receive():
+            if not given[0]:
+                given[0] = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            await closed.wait()
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            sent.append(message)
+            if message["type"] == "http.response.body" and b'"step":"plan"' in message.get("body", b""):
+                closed.set()                        # the line that says the plan started was read: Stop
+
+        scope = {"type": "http", "asgi": {"version": "3.0", "spec_version": "2.3"}, "http_version": "1.1",
+                 "method": "POST", "scheme": "http", "path": "/api/chat", "raw_path": b"/api/chat", "query_string": b"",
+                 "root_path": "", "client": ("192.0.2.7", 50000), "server": ("testserver", 80),
+                 "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode()),
+                             (b"x-oxcart-eval", b"s" * 32)]}
+        await client.app(scope, receive, send)
+
+    asyncio.run(visit())
+    assert made[0].gone.wait(2)                     # the graph was told while the plan was still under way
+    searched_before = len(fakes.seen.get("searches", []))
+    release.set()
+    assert graphs_ended()
+    bodies = b"".join(m.get("body", b"") for m in sent if m["type"] == "http.response.body")
+    assert b'"type":"evidence"' not in bodies and b'"type":"answer"' not in bodies
+    # the rewriting step and the plan: the two calls made before the stop was known. Nothing after them
+    assert (len(model.rewrites), len(model.plans), allowance.taken) == (1, 1, 2)
+    assert len(fakes.seen.get("searches", [])) == searched_before == 0      # no store was searched
+    assert deep_service.calls == [] and deep_service.extracts == []         # no web search paid for, no page opened
+    assert model.grades == [] and model.writes == [] and model.in_depth == []
+    assert client.app.state.deep_places.acquire(blocking=False)             # its place was given back
 
 
 # ---------------------------------------------------------------- the lines of both modes
