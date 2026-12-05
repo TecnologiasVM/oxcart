@@ -4,7 +4,8 @@
     python -m eval.chat_arm table --label <name> [--grades <judge dir>/grades.json] [--asked <dir>/asked.json] [--publish]
 
 `run` asks every question once (catalogue, literature, out of scope) and the follow-up
-threads, and keeps what came back under local-data/eval/chat/<label>/:
+threads (or, with `--ids` and `--more`, the questions named; with `--mode deep`, in the deep mode: its
+numbers are eval/deep_table.py's), and keeps what came back under local-data/eval/chat/<label>/:
 
     answers.jsonl    one line per question: the evidence line and the answer line as received.
                      THIS FILE HOLDS TEXT OF THE LITERATURE (passages, and answers written from them).
@@ -88,26 +89,46 @@ def cost(calls: list) -> float:
     return total / 1e6
 
 
-def chat(question: str, thread: list | None = None, timeout: float = 120.0, attempts: int = 6) -> dict:
-    """{"evidence": .., "rewritten": .., "answer": .., "calls": .., "first_seconds": .., "seconds": ..} or {"error": ..}."""
+def chat(question: str, thread: list | None = None, timeout: float = 120.0, attempts: int = 6, mode: str | None = None) -> dict:
+    """{"evidence": .., "rewritten": .., "answer": .., "calls": .., "first_seconds": .., "seconds": ..} or {"error": ..}.
+
+    ``first_seconds``: until the evidence line. Since the route says what it is doing, also ``progress_seconds``
+    (until its first progress line), ``steps`` (the progress lines: a step, "start" or "done", seconds and
+    counts; no text) and ``heartbeats`` (how many came). ``mode``: "deep" asks the deep mode; a deep question is
+    asked with ``attempts=1``, so that no question is asked twice. A stream that ends with an error line, or
+    with no answer line, is an error; what was timed of it is kept."""
     headers = {"Content-Type": "application/json"}
     if os.environ.get("OXCART_EVAL_KEY"):
         headers["X-Oxcart-Eval"] = os.environ["OXCART_EVAL_KEY"]
-    body = json.dumps({"question": question, "thread": thread or []}).encode("utf-8")
-    error = None
+    body = json.dumps({"question": question, "thread": thread or [], **({"mode": mode} if mode else {})}).encode("utf-8")
+    error, timed = None, {}
     for _ in range(attempts):
         request = urllib.request.Request(API + "/api/chat", data=body, headers=headers)
-        t0, first, lines = time.time(), None, []
+        t0, first, told, steps, beats, by_type = time.time(), None, None, [], 0, {}
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 for raw in response:
-                    if first is None:
-                        first = time.time() - t0
-                    lines.append(json.loads(raw))
-            by_type = {line["type"]: line for line in lines}
+                    line = json.loads(raw)
+                    kind = line.get("type")
+                    if kind == "progress":
+                        told = time.time() - t0 if told is None else told
+                        steps.append({k: v for k, v in line.items() if k != "type"})
+                    elif kind == "heartbeat":
+                        beats += 1
+                    else:
+                        if kind == "evidence":
+                            first = time.time() - t0
+                        by_type[kind] = line
+            timed = {"seconds": round(time.time() - t0, 3), "steps": steps, "heartbeats": beats,
+                     **({"progress_seconds": round(told, 3)} if told is not None else {})}
+            if "error" in by_type:
+                error = str(by_type["error"].get("error"))
+                break
+            if "answer" not in by_type or "evidence" not in by_type:
+                raise LookupError("the stream ended with no answer line")
             return {"evidence": by_type["evidence"]["evidence"], "rewritten": by_type["evidence"]["rewritten"],
                     "answer": by_type["answer"]["answer"], "calls": by_type["answer"].get("calls", []),
-                    "first_seconds": round(first or 0.0, 3), "seconds": round(time.time() - t0, 3)}
+                    "first_seconds": round(first or 0.0, 3), **timed}
         except urllib.error.HTTPError as exc:
             error = f"HTTP {exc.code}"
             if exc.code == 429:
@@ -119,7 +140,7 @@ def chat(question: str, thread: list | None = None, timeout: float = 120.0, atte
         except Exception as exc:
             error = type(exc).__name__
             time.sleep(3)
-    return {"error": error}
+    return {"error": error, **timed}
 
 
 def text_of(answer: dict) -> str:
@@ -135,6 +156,16 @@ def run(args) -> None:
     by_id = {q["id"]: q for rows in parts.values() for q in rows}
     threads = ask_arm.load("threads.jsonl")
     wanted = [args.only] if args.only else ["catalogue", "literature", "out_of_scope", "threads"]
+    ids = set(args.ids.split(",")) if args.ids else None
+    more = json.loads(Path(args.more).read_text(encoding="utf-8")) if args.more else []
+    if ids is not None or more:             # a run of named questions: these of the test set, and the file's own
+        unknown = (ids or set()) - set(by_id)
+        if unknown:
+            raise SystemExit(f"not in the test set: {sorted(unknown)}")
+        parts = {part: [q for q in rows if q["id"] in (ids or set())] for part, rows in parts.items()}
+        wanted = [part for part in wanted if part != "threads"]
+    mode = args.mode if args.mode != "quick" else None
+    asking = {"mode": mode, "timeout": args.timeout, **({"attempts": 1} if mode == "deep" else {})}
     path = folder / "answers.jsonl"
     done = {row["id"] for row in _rows(path)} if path.exists() and args.resume else set()
     with path.open("a" if args.resume else "w", encoding="utf-8") as out:
@@ -148,9 +179,16 @@ def run(args) -> None:
             for q in parts[part]:
                 if q["id"] in done:
                     continue
-                keep({"id": q["id"], "part": part, "lang": q["lang"], **chat(q["question"])})
+                keep({"id": q["id"], "part": part, "lang": q["lang"], **chat(q["question"], **asking)})
                 time.sleep(args.pace)
             print(f"{part}: {len(parts[part])} asked")
+        for q in more:                      # questions that are not of the test set: the row keeps the question
+            if q["id"] in done:
+                continue
+            keep({"id": q["id"], "part": "more", "lang": q["lang"], "question": q["question"], **chat(q["question"], **asking)})
+            time.sleep(args.pace)
+        if more:
+            print(f"more: {len(more)} asked")
         if "threads" in wanted:
             for t in threads:
                 if t["id"] in done:
@@ -733,6 +771,10 @@ def main() -> None:
     r.add_argument("--pace", type=float, default=0.0, help="seconds to wait between questions")
     r.add_argument("--only", choices=["catalogue", "literature", "out_of_scope", "threads"])
     r.add_argument("--resume", action="store_true", help="keep the answers already in the file and ask the rest")
+    r.add_argument("--mode", choices=["quick", "deep"], default="quick", help="deep: the deep mode, each question asked once")
+    r.add_argument("--ids", help="only these questions of the test set, by id, with commas; no follow-up thread")
+    r.add_argument("--more", help="a JSON file of questions that are not of the test set: [{id, lang, question}]")
+    r.add_argument("--timeout", type=float, default=120.0, help="seconds a read of the reply may take")
     r.set_defaults(fn=run)
     t = sub.add_parser("table")
     t.add_argument("--label", required=True)

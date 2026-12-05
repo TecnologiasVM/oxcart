@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from eval import answer_judge, chat_arm
+from eval import answer_judge, chat_arm, deep_table
 
 
 def test_cost_adds_every_call_at_the_listed_prices():
@@ -470,3 +470,85 @@ def test_the_judge_reads_of_a_web_page_the_text_the_writer_was_given(tmp_path, m
     given = json.loads((out / "inputs" / "cat-1.json").read_text(encoding="utf-8"))
     assert [s["text"] for s in given["sources"]] == [json.dumps({"a": "a made-up card"}), "The made-up text of a made-up page."]
     assert given["sources"][1]["title"] == "A made-up page" and "society.example" not in json.dumps(given)
+
+
+# ---------------------------------------------------------------- a run of deep questions (eval/deep_table.py)
+def deep_row(id_="q-1", state="ok", web_cites=1, **more):
+    """A made-up row of a deep run: three shown sentences, ``web_cites`` of them citing the web page."""
+    sentences = [{"text": f"Sentence {n}.", "cites": [2] if n < web_cites else [1]} for n in range(3)]
+    answer = {"state": state, "mode": "deep",
+              "deep": {"plan": "ok", "facets": ["One", "Two", "Three"], "rounds": 1, "corpus_searches": 4, "opened": 2,
+                       "graded": 30, "grader": "ok", "kept": 20, "to_writer": 14, "search_credits": 6, "extract_credits": 2},
+              "web_search": {"search": "advanced", "why": None, "returned": 15, "read": 3, "credits": 6, "searches": 3,
+                             "opened": 2, "extract_credits": 2}}
+    if state == "ok":
+        answer.update({"sentences": sentences, "covers": "all",
+                       "sources": [{"n": 1, "kind": "passage"}, {"n": 2, "kind": "web"}],
+                       "counts": {"sentences": 6, "sentences_without_citation": 1, "units_not_stated": 2, "words": 640},
+                       "layout": {"sections": [{"blocks": [{"type": "table"}, {"type": "list"}]}, {"blocks": []}]}})
+    return {"id": id_, "part": "more", "lang": "en", "answer": answer, "first_seconds": 14.2, "seconds": 61.5,
+            "progress_seconds": 0.4, "heartbeats": 3,
+            "steps": [{"step": "plan", "state": "start", "seconds": 0.4}, {"step": "plan", "state": "done", "seconds": 2.0},
+                      {"step": "writing", "state": "start", "seconds": 14.3}],
+            "calls": [{"purpose": "write", "state": "ok", "seconds": 40.0, "input_tokens": 1_000_000, "output_tokens": 0}], **more}
+
+
+def test_a_deep_question_is_told_as_counts_and_holds_no_text():
+    grade = {"id": "q-1", "sentences": [{"n": 1, "supported": "yes"}, {"n": 2, "supported": "partly"}, {"n": 3, "supported": "yes"}],
+             "correct": "no reference"}
+    got = deep_table.question_numbers(deep_row(), grade)
+    assert got["state"] == "ok" and got["finished"] and got["facets"] == 3 and got["words"] == 640
+    assert got["form"] == {"sections": 2, "lists": 1, "tables": 1, "callouts": 0}
+    assert got["units"] == {"written": 6, "shown": 3, "removed_by_the_first_check": 1, "removed_by_the_second_check": 2,
+                            "without_a_citation_that_holds": 1, "in_another_language": 0, "repeated": 0}
+    assert got["pages"] == {"returned": 15, "opened": 2, "to_writer": 3} and got["credits"] == {"search": 6, "extract": 2}
+    assert got["usd"] == {"model_calls": chat_arm.USD_PER_MTOK_IN, "credits": 0.064, "total": chat_arm.USD_PER_MTOK_IN + 0.064}
+    assert got["seconds"] == {"first_progress": 0.4, "evidence": 14.2, "answer": 61.5, "steps": {"plan": 0.4, "writing": 14.3}}
+    assert got["judged"] == {"sentences": 3, "yes": 2, "partly": 1, "no": 0, "web": {"sentences": 1, "yes": 1, "partly": 0, "no": 0},
+                             "correct": "no reference"}
+    assert "Sentence" not in json.dumps(got) and "One" not in json.dumps(got)        # no sentence, no facet's name
+
+
+def test_what_counts_as_not_finished_in_a_deep_run():
+    assert deep_table.finished(deep_row()) and deep_table.finished(deep_row(state="not_covered"))
+    assert deep_table.finished(deep_row(state="unstated"))                           # a check decided it: it finished
+    assert not deep_table.finished(deep_row(state="timeout")) and not deep_table.finished(deep_row(state="failed"))
+    cut = {"id": "q-2", "part": "more", "lang": "en", "error": "LookupError", "seconds": 300.0, "steps": [], "heartbeats": 29}
+    assert not deep_table.finished(cut)
+    assert deep_table.question_numbers(cut)["state"] == "error: LookupError" and "usd" not in deep_table.question_numbers(cut)
+
+
+def test_the_rule_of_a_deep_run_holds_only_when_its_four_lines_do():
+    def judged(yes, of, web_yes, web_of):
+        return {"sentences": of, "yes": yes, "partly": of - yes, "no": 0, "web": {"sentences": web_of, "yes": web_yes, "partly": web_of - web_yes, "no": 0}}
+
+    def question(id_, state="ok", web=1, finished=True, marks=None):
+        return {"id": id_, "state": state, "finished": finished, "sentences_citing_a_web_page": web, **({"judged": marks} if marks else {})}
+
+    questions = [question("a", marks=judged(44, 50, 17, 20)), question("b", marks=judged(44, 50, 0, 0), web=0),
+                 question("lack-1", marks=judged(9, 10, 9, 10)), question("lack-2", web=2, marks=judged(9, 10, 8, 10)),
+                 question("lack-3", state="not_covered", web=0), question("late", state="timeout", finished=False, web=0)]
+    rule = deep_table.rule_of(questions, {"lack-1", "lack-2", "lack-3"})
+    assert rule["a"] == {"supported": 106, "of": 120, "holds": True}            # 88.3 in 100
+    assert rule["b"] == {"supported": 34, "of": 40, "holds": True}              # 85 in 100, at the line
+    assert rule["c"] == {"with_a_web_cite": 2, "of": 3, "holds": True} and rule["d"] == {"not_finished": 1, "of": 6, "holds": True}
+    # one sentence fewer, one answer fewer, one more question late: each line fails alone
+    questions[0]["judged"] = judged(43, 50, 16, 20)
+    worse = deep_table.rule_of(questions + [question("late-2", state="failed", finished=False, web=0)], {"lack-1", "lack-3"})
+    assert [worse[line]["holds"] for line in "abcd"] == [False, False, False, False]
+    # with nothing judged, a and b were not shown to hold
+    assert not deep_table.rule_of([question("a")], set())["a"]["holds"] and not deep_table.rule_of([question("a")], set())["b"]["holds"]
+
+
+def test_the_judge_reads_a_question_that_is_not_of_the_test_set_from_its_row(tmp_path, monkeypatch):
+    row = {"id": "more-1", "part": "more", "lang": "en", "question": "A made-up question?",
+           "evidence": {"issues": [], "passages": [{"text": "A made-up passage."}]},
+           "answer": {"state": "ok", "sentences": [{"text": "One.", "cites": [1]}, {"text": "Two.", "cites": [2]}],
+                      "sources": [{"n": 1, "kind": "passage", "index": 0, "title": "A bulletin", "quotes": ["made-up"]},
+                                  {"n": 2, "kind": "web", "title": "A page", "quotes": ["page"], "text": "A made-up page."}]}}
+    monkeypatch.setattr(chat_arm, "_load", lambda label: [row])
+    out = tmp_path / "local-data" / "judge"
+    answer_judge.prepare(type("Args", (), {"dir": str(out), "label": "x", "references": None})())
+    given = json.loads((out / "inputs" / "more-1.json").read_text())
+    assert given["question"] == "A made-up question?" and given["reference"] is None
+    assert [s["text"] for s in given["sources"]] == ["A made-up passage.", "A made-up page."]

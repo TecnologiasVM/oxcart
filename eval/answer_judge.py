@@ -156,7 +156,7 @@ def prepare(args) -> None:
         answer = row.get("answer", {})
         if row["part"] == "threads" or answer.get("state") != "ok":
             continue
-        q = questions[row["id"]]
+        q = questions.get(row["id"]) or {"question": row["question"]}     # a question outside the test set: the row has it
         reference = _reference(row, q, references)
         with_reference += reference is not None
         from_card = {i: issue for i, issue in enumerate(row["evidence"]["issues"])}
