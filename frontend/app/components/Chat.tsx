@@ -555,8 +555,6 @@ export default function Chat() {
         {railShown ? (
           <Conversations
             t={t}
-            lang={lang}
-            setLang={setLang}
             list={conv.list}
             current={conv.current}
             keeping={conv.keeping}

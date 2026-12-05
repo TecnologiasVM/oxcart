@@ -84,9 +84,9 @@ stays at the top (64 px, 56 px on a phone) and the question box at the foot.
 - **A side panel is beside the thread where that leaves the thread 560 px or more.** Where it would not, the
   panel covers the thread from the bar down, and the thread is `inert` until it closes (Esc, or its own button). The
   conversations stand beside from 1000 px, Evidence from 1200 px, and both together from 1540 px. Nothing ever
-  floats over a thread that can still be reached. Up to 760 px the page's links and the language are in the
-  conversations panel, which is then the menu; up to 900 px the bar's two buttons are signs with their names
-  kept for a screen reader.
+  floats over a thread that can still be reached. Up to 760 px the page's links are in the conversations
+  panel, which is then the menu; the language is in the bar at every width, and nowhere else. Up to 900 px
+  the bar's two buttons are signs with their names kept for a screen reader.
 - **Stop.** While an answer is being made, "Stop" stands where the button that sends does, with a border and
   no fill. Pressed, the request is cancelled (`chat`'s `stop` signal, `lib/ask.ts`), the question stays in the
   thread with the step it was at and one line that says when it was stopped, and a link puts it back in the

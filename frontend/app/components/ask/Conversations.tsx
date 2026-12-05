@@ -18,15 +18,13 @@
 import type { RefObject } from "react";
 import type { Conversation, Keeping } from "@/lib/conversation";
 import { lastAt } from "@/lib/conversation";
-import type { Labels, Lang } from "@/lib/i18n";
-import { Confirm, HOW_URL, KeepNote, LangSwitch, PRIVACY_ID, REPO_URL } from "./parts";
+import type { Labels } from "@/lib/i18n";
+import { Confirm, HOW_URL, KeepNote, PRIVACY_ID, REPO_URL } from "./parts";
 
 export const RAIL_ID = "conversations";
 
 type Props = {
   t: Labels;
-  lang: Lang;
-  setLang: (lang: Lang) => void;
   list: Conversation[];
   current: string;
   keeping: Keeping;
@@ -110,15 +108,11 @@ export default function Conversations(props: Props) {
             ),
           )}
         </ol>
-        {/* the pages and the language, where the bar has no room for them */}
+        {/* the two pages, where the bar has no room for them. The language is in the bar at every width */}
         <ul className="rail__rows" data-testid="menu-pages">
           <li><a href={HOW_URL}><span>{t.how}</span><span aria-hidden="true">→</span></a></li>
           <li><a href={REPO_URL}><span>{t.code}</span><span aria-hidden="true">↗</span></a></li>
         </ul>
-        <div className="rail__setting">
-          <span className="label">{t.langLabel}</span>
-          <LangSwitch t={t} lang={props.lang} setLang={props.setLang} seg />
-        </div>
       </nav>
       <div className="rail__foot">
         {confirmAll ? (
