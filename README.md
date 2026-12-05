@@ -408,8 +408,8 @@ no answer.
     pages opened, the sources chosen and the model.
   - *Measured in two runs of the same twelve questions,* each question once in each, Claude Haiku 5.5
     writing, against a rule of four lines fixed before each ([EVALUATION.md](EVALUATION.md#the-deep-mode)).
-    The first run measured the deep mode as first built; four changes followed from a person's reading of
-    deep answers (a page's title is not evidence; the floor under the grader; one dealer's site moved to the
+    The first run measured the deep mode as first built; four changes followed from a model's reading of
+    deep answers in private, which no person and no judge read (a page's title is not evidence; the floor under the grader; one dealer's site moved to the
     tier that is not read; each sentence stands by itself); the second run measured it as it is served. All
     four lines hold in both. In the second: 93 of 105 shown sentences were marked as supported (the other 12
     in part; the line holds by one sentence), 23 of the 25 that cite a web page, all four questions the
@@ -424,6 +424,10 @@ no answer.
     once each on the hosted backend, before the four changes were deployed. All three ended whole, none was
     cut; `gpt-6.2-sol` wrote each; the answer came after 56.3, 59.6 and 105.2 seconds. Three questions asked
     once say nothing of a rate.
+  - *One question asked five times in private, with another first writer:* in two of the five readings
+    the second check removed 13 of the 17 units written and about 100 words were shown; in the other three
+    it removed 0 to 2 and 459 to 541 words were shown. Counts only, no judge and no person; nothing was
+    changed after them ([EVALUATION.md](EVALUATION.md#one-question-asked-five-times-in-private)).
   - *Not in this version:* pictures from the web, stored examples of deep answers, and a store that outlives
     a restart.
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](EVALUATION.md)): 151 questions in Spanish

@@ -431,7 +431,7 @@ passages (`app/web_search.py`; the graph's node `web_pages`, between `retrieve` 
   before. The check of the quotes looks for a `W` quote in the stored text of its page, and the second check
   reads a sentence that cites a page as it reads any other (it is told what a web page is only then).
 - **A page's title is not evidence.** A site's title can say anything: one archive's pages carry the day they
-  are read as their title, and an answer read by a person gave two issues of earlier years as issues of the
+  are read as their title, and an answer read in private by a model gave two issues of earlier years as issues of the
   year the question asked about. So a web page enters the writer's message and the second check's with its
   id, its host and its tier, and its text, and without its title; the writer is told that only the text is
   evidence and not to date a page by the question. And the check of the quotes holds a sentence, an item or a
@@ -476,7 +476,7 @@ is the default and writes what it wrote before. The deep path is more nodes of t
   cards and `ASK_PASSAGES` + `ASK_PASSAGES_OTHER_LANGUAGE` passages: 10 with the defaults). They are the
   floor (`deep.floor_of`): the grader does not read them and cannot drop them, and they are the first sources
   of the deep writer, under the ids they have in a quick answer. With the defaults that leaves at least 4 of
-  the 14 places for what the facets and the web added. Before this, on one question read by a person, the
+  the 14 places for what the facets and the web added. Before this, on one question whose answers a model read in private, the
   grader had kept 2 of 40 sources and dropped the passage that states the value asked for.
 - **Bounds, each a setting:** at most 6 facets (`DEEP_MAX_FACETS`), 1 more round (`DEEP_MORE_ROUNDS`), 8 search
   credits and 4 extract credits a question (`DEEP_SEARCH_CREDITS`, `DEEP_EXTRACT_CREDITS`), 40 sources graded

@@ -19,8 +19,9 @@
 #
 # This list was proposed by a model, each site asked once on 2026-12-05 (scripts/check_web_sites.py asks
 # each one again), and it was not reviewed by a person of the field. One did not answer that day:
-# correos.go.cr (a timeout; it had answered on 2026-12-04). One tier was changed after that, by a person who
-# read an answer that cited an asking price: estampillascr.com, a dealer's shop, from specialist to market.
+# correos.go.cr (a timeout; it had answered on 2026-12-04). One tier was changed after that: a model that read
+# answers in private, not a person, found one that cited an asking price, and the change was approved by a
+# person: estampillascr.com, a dealer's shop, from specialist to market.
 # After an edit, run that script and the backend's tests: a line that cannot be read stops the backend from
 # starting.
 

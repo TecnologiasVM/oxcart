@@ -130,7 +130,8 @@ answer quotes of a page goes to Anthropic for the second check. No model call is
 still three. Pages of video and social sites, of marketplaces, dealers' shops and price guides, and of the
 search service itself are never read; the list is a file, `backend/app/data/web_sites.txt`, which also names
 the sites whose kind is shown beside a source. A person should look at that list from time to time: one site
-was moved to the tier that is not read after a person read an answer that cited an asking price. A page's
+was moved to the tier that is not read after an answer cited an asking price (a model reading answers in
+private saw it; no person had). A page's
 title is shown to the reader and given to no writer and to no check, since a site's title can say anything;
 a sentence that cites a web page and states a year or a date found in none of the sources it cites is
 removed, with no model.

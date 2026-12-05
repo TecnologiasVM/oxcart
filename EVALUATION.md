@@ -1889,8 +1889,8 @@ backend has `DEEP_MODE=on` and the page was built with `NEXT_PUBLIC_DEEP`; the h
   run, on 5 December 2026, on a development machine against the hosted stores, the deep mode on, the web as
   served (the first search key), the short vector on, and `ASK_SHOWN_CHARS=3500` so that the judge read what
   the writer read. **The first run** (03:00 to 03:12 UTC, `eval/outcomes/deep_v14-deep.json`) measured the
-  deep mode as it was first built. A person then read deep answers in private and four changes followed
-  (below). **The second run** (05:18 to 05:30 UTC, `eval/outcomes/deep_v15-deep.json`) measured the deep mode
+  deep mode as it was first built. Deep answers were then read in private by a model, not by a person and
+  not by the judge, and four changes followed (below). **The second run** (05:18 to 05:30 UTC, `eval/outcomes/deep_v15-deep.json`) measured the deep mode
   with the four changes, as it is served. The same rule was fixed before each. Neither run was repeated, and
   no setting was changed after the second. **The numbers below are the second run's; the first run's stand
   beside them and are always named as the first's.** The files hold counts and marks: no answer, no quote,
@@ -1925,12 +1925,14 @@ backend has `DEEP_MODE=on` and the page was built with `NEXT_PUBLIC_DEEP`; the h
 
 ### The four changes between the two runs
 
-Found by a person reading, in private, the deep answers that a first writer of another provider wrote to
-nine of the twelve questions, beside the quick answers to the same questions. No judge read them.
+Found by a model that read, in private and in a session apart from the one that built the deep mode, the
+deep answers that a first writer of another provider wrote to nine of the twelve questions, beside the quick
+answers to the same questions. No person read those answers and the judge did not: the model proposed the
+four changes, and a person approved them without reading the answers.
 
 1. **A web page's title is not evidence** (both modes). One archive's pages carry the day they are read as
-   their title, and a deep answer gave two issues of earlier years as issues of the year the question asked
-   about; both checks let it pass. Now no writer and no check is given a page's title, the writer is told
+   their title (the same model opened the two public pages and saw it), and a deep answer gave two issues
+   of earlier years as issues of the year the question asked about; both checks let it pass. Now no writer and no check is given a page's title, the writer is told
    that only a page's text is evidence and not to date a page by the question, and the check of the quotes
    removes a sentence, an item or a row that cites a web page and states a year or a date that stands in
    none of the sources it cites. The title still names the source for the reader.
@@ -2015,6 +2017,33 @@ No rule was set for these. The first run's number is in brackets where both are 
   service reported them, at 0.008 USD a credit, its pay-as-you-go price read on 5 December 2026). The twelve
   cost 0.84 USD in all and used 93 credits [0.79 USD, 88 credits].
 
+### One question asked five times in private
+
+No judge and no person. One of the five longer questions (`long-2`) was asked in deep mode with `gpt-6.2-sol`
+at effort `medium` as the deep writer, on a development machine: once before the four changes and once with
+them, in the two private readings named above, and then three times more with the four changes, because in
+the second reading the second check had removed most of the answer. Of the three last only counts were kept:
+no model and no person read those answers. A rule was fixed before them: had the second check removed more
+than a third of the units written in two of the three, this stage would not have been delivered.
+
+| Reading | Words | Units written | Removed by the check of the quotes | Removed by the second check (in part, another subject) | Shown | The second check's call: seconds, output tokens |
+|---|---|---|---|---|---|---|
+| Before the four changes | 541 | 20 | 0 | 2 (2, 0) | 18 | 18.6, 4,606 |
+| With the four changes | 98 | 17 | 0 | 13 (11, 2) | 4 | 2.0, 384 |
+| With them, first of three | 466 | 19 | 0 | 0 | 19 | 11.6, 2,775 |
+| With them, second of three | 101 | 17 | 0 | 13 (10, 3) | 4 | 2.6, 383 |
+| With them, third of three | 459 | 16 | 0 | 1 (1, 0) | 15 | 16.3, 3,775 |
+
+It did so in one of the three, so the rule let the stage go on; counted with the reading before them, in
+two of the four made with the four changes. **The same question got an answer of about 460 words or one of
+about 100, and the difference is the second check's.** In the two readings where it removed 13 units its
+reply was 383 and 384 tokens long and came after 2.0 and 2.6 seconds; in the other three it was 2,775 to
+4,606 tokens long and took 11.6 to 18.6 seconds. Why was not looked into, and nothing was changed after
+these readings. The second check is a model's judgment: what these counts show is that it does not judge
+the same question twice alike, and that for this question and this writer a visitor can be shown 4 of the
+17 units that were written. In the look below the same question was asked once more, through the public service and
+before the four changes: the second check removed none of 15 units.
+
 ### A look through the public service: a look, not a measurement
 
 On 5 December 2026 (05:57 to 06:01 UTC), three of the twelve questions were asked once each in deep mode
@@ -2044,8 +2073,9 @@ changes was not looked at through the public service.
 ### Not in this stage
 
 Pictures from the web; stored examples of deep answers; a store that outlives a restart. An OpenAI model as
-the deep writer was not measured: it wrote the answers a person read in private, nine questions before the
-four changes and five of them once more after, with no judge, and the three answers of the look above. No
+the deep writer was not measured: it wrote the answers a model read in private, nine questions before the
+four changes and five of them once more after, with no judge and no person reading; the three answers to
+one of those questions of which only counts were kept; and the three answers of the look above. No
 judged run was made through the public service.
 
 ## Other limits
@@ -2104,7 +2134,8 @@ reported as measured; nothing here lets a reader recount them.
   each; the answers were read and are not published) and of the look of five questions through the public
   service ([The hosted demo's first writer](#the-hosted-demos-first-writer-chosen-by-reading-not-measured)).
 - For the deep mode: every count of the look of three questions through the public service
-  ([The deep mode](#a-look-through-the-public-service-a-look-not-a-measurement)).
+  ([The deep mode](#a-look-through-the-public-service-a-look-not-a-measurement)), and of the five readings
+  of one question in private ([the same section](#one-question-asked-five-times-in-private)).
 - The cost of all question embeddings, under 0.01 USD ([Data notes](#data-notes)).
 - In the README: the corpus counts (1,424 documents, their years; 653 passages from 296 documents for the First
   Issue), the store-dependent tests that passed on 2026-11-18, and the half minute the demo takes to wake.
