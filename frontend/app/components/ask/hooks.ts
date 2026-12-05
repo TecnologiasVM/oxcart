@@ -136,7 +136,8 @@ export function useConversations() {
     setConversations((prev) => {
       const open = prev.find((c) => c.id === current);
       if (!open) return [...prev, { id: current, started: turn.at, turns: [turn] }];
-      return prev.map((c) => (c.id === current ? { ...c, turns: [...c.turns.filter((t) => !t.error), turn] } : c));
+      // a refused turn, or one the visitor stopped, has done its work once the next question is asked
+      return prev.map((c) => (c.id === current ? { ...c, turns: [...c.turns.filter((t) => !t.error && t.stopped === undefined), turn] } : c));
     });
   }, [current]);
   /** A change to a turn, wherever it is: an answer lands in its own conversation even after another was opened. */
@@ -435,7 +436,12 @@ export function useHumanCheck() {
     });
   }, [siteKey, current, settle]);
 
-  return { needsCheck: Boolean(siteKey), warm, host: setHost, waiting, asking, sessionFor };
+  /** The visitor stopped the question that waited for the check: it waits no more (the widget goes on by itself). */
+  const cancel = useCallback(() => {
+    if (resolver.current) settle({ session: null });
+  }, [settle]);
+
+  return { needsCheck: Boolean(siteKey), warm, host: setHost, waiting, asking, sessionFor, cancel };
 }
 
 // ---------------------------------------------------------------- the screen
@@ -453,41 +459,23 @@ export function useMedia(query: string): boolean {
   return matches;
 }
 
-/** The header's height, as a CSS variable, so what sticks under it knows where to stop. */
-export function useHeaderHeight() {
-  useEffect(() => {
-    const header = document.querySelector<HTMLElement>("header.masthead");
-    if (!header) return;
-    const set = () => document.documentElement.style.setProperty("--masthead-h", `${header.offsetHeight}px`);
-    set();
-    const observer = new ResizeObserver(set);
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
-}
-
 /**
- * How much of the window the pinned parts cover: the box at the foot (the form on a phone,
- * the whole dock from 720 px) and, at the top, the header where it sticks and any bar pinned
- * above the thread (`.threadbar`). Kept as CSS variables that the page's scroll padding uses,
- * so that whatever takes focus, or is brought into view, is never left under them.
+ * How much of the window the pinned parts cover: the dock at the foot (the box, and the privacy text
+ * when it is open above it) and the bar at the top. Kept as CSS variables that the page's scroll
+ * padding uses, so that whatever takes focus, or is brought into view, is never left under them.
  */
 export function usePinnedEdges(watch: unknown) {
   useEffect(() => {
     const root = document.documentElement;
     const measure = () => {
       const dock = document.querySelector<HTMLElement>(".dock");
-      const foot = dock && getComputedStyle(dock).display === "contents" ? document.querySelector<HTMLElement>("form.composer") : dock;
       const header = document.querySelector<HTMLElement>("header.masthead");
-      const bar = document.querySelector<HTMLElement>(".threadbar");
-      const top = (header && getComputedStyle(header).position === "sticky" ? header.offsetHeight : 0)
-        + (bar && getComputedStyle(bar).display !== "none" ? bar.offsetHeight : 0);
-      root.style.setProperty("--pinned-foot", `${foot?.offsetHeight ?? 0}px`);
-      root.style.setProperty("--pinned-top", `${top}px`);
+      root.style.setProperty("--pinned-foot", `${dock?.offsetHeight ?? 0}px`);
+      root.style.setProperty("--pinned-top", `${header?.offsetHeight ?? 0}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
-    for (const el of document.querySelectorAll<HTMLElement>(".dock, form.composer, header.masthead, .threadbar")) observer.observe(el);
+    for (const el of document.querySelectorAll<HTMLElement>(".dock, header.masthead")) observer.observe(el);
     window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();

@@ -18,7 +18,7 @@
  * answer's section: under the Evidence row, and under the pictures when there are any.
  */
 import type { ReactNode } from "react";
-import { markLabel } from "@/lib/ask";
+import { DEEP, markLabel } from "@/lib/ask";
 import type { AnswerBlock, AnswerLayout, AnswerSentence, AskMode } from "@/lib/ask";
 import type { Turn } from "@/lib/conversation";
 import { sourceTitle } from "@/lib/evidence-text";
@@ -41,22 +41,36 @@ type Props = {
   busy: boolean;
   onEvidence: (turnId: string, opener: HTMLElement, source?: number, figures?: number) => void;
   onAskNow: (question: string, as?: AskMode) => void;
+  onEditAgain: (question: string) => void; // a stopped question goes back to the box
 };
 
-export default function TurnView({ turn, t, newest, service, open, storedNote, busy, onEvidence, onAskNow }: Props) {
+export default function TurnView({ turn, t, newest, service, open, storedNote, busy, onEvidence, onAskNow, onEditAgain }: Props) {
   const errorText = turn.error ? t.errors[turn.error.code] ?? (turn.error.message || t.errors.unreachable) : "";
   const also = turn.answer?.searches?.[1]; // the question in the other language, which the literature was searched with too
+  const deep = turn.asked === "deep" || turn.written?.mode === "deep";
   return (
     <article className={`turn${newest ? "" : " turn--old"}`} aria-labelledby={`q-${turn.id}`} data-testid="turn" data-turn={turn.id}>
       <header className="turn__q">
-        <p className="label">{t.you}</p>
+        {/* the question keeps its mode in its label: a deep one always, a quick one in a build that offers the choice */}
+        <p className="label">
+          {t.question}
+          {deep ? <> · <b data-testid="deep-tag">{t.modeDeep}</b></> : DEEP && !turn.stored ? <> · <span data-testid="quick-tag">{t.modeQuick}</span></> : null}
+        </p>
         <h2 className="turn__text" id={`q-${turn.id}`} lang={turn.lang}>{turn.question}</h2>
         {turn.stored && <span className="ask-chip" data-testid="stored-tag">{t.stored}</span>}
-        {(turn.asked === "deep" || turn.written?.mode === "deep") && <span className="ask-chip" data-testid="deep-tag">{t.deepTag}</span>}
         {turn.rewritten && turn.answer && <p className="turn__as" data-testid="searched-as">{t.searchedAs} “{turn.answer.question}”</p>}
         {also && <p className="turn__as" data-testid="searched-also">{t.searchedAlso(also.lang)} <span lang={also.lang}>“{also.question}”</span></p>}
       </header>
-      {turn.check === "waiting" ? (
+      {turn.stopped !== undefined ? (
+        // stopped by the visitor: the step it was at, one line, and the way back to the box
+        <section className="a a--wait" data-testid="stopped">
+          {turn.progress?.length ? <Steps progress={turn.progress} since={turn.at} t={t} halted={turn.stopped} /> : null}
+          <div className="stopped">
+            <p><span className="label">{t.stoppedLabel}</span> {t.stoppedAt(turn.stopped)}</p>
+            <button type="button" className="textlink" onClick={() => onEditAgain(turn.question)} data-testid="ask-again">{t.askAgain}</button>
+          </div>
+        </section>
+      ) : turn.check === "waiting" ? (
         // the check's words and its room stand right under this question (Chat.tsx, `.check`)
         null
       ) : turn.check === "failed" ? (
@@ -87,7 +101,7 @@ export default function TurnView({ turn, t, newest, service, open, storedNote, b
   );
 }
 
-function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNow }: Omit<Props, "service">) {
+function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNow }: Omit<Props, "service" | "onEditAgain">) {
   const evidence = turn.answer!;
   const written = turn.written;
   const ok = !turn.writing && answered(written);

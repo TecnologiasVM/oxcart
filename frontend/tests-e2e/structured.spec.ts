@@ -52,8 +52,8 @@ test("a mark of a structured answer opens Evidence at its source, where the same
   await expect(page.getByTestId("tab-sources")).toHaveAttribute("aria-selected", "true");
   const sources = panel(page).getByTestId("ev-source");
   await expect(sources.first()).toBeFocused();
-  await expect(sources.first().locator(".mark")).toHaveText("C1");
-  await expect(sources.nth(1).locator(".mark")).toHaveText("L1");
+  await expect(sources.first().locator(".badge")).toHaveText("C1");
+  await expect(sources.nth(1).locator(".badge")).toHaveText("L1");
   // the check's two more counts are said
   await page.getByTestId("tab-made").click();
   await expect(panel(page)).toContainText("removed for being in another language than the question's");
@@ -173,7 +173,7 @@ test("a passage the answer was written from at greater length than the page show
   await expect(passages.first().getByTestId("passage-read-more")).toHaveText("The answer was written from 2400 characters of this passage. The page shows this excerpt of it.");
   await expect(passages.nth(1).getByTestId("passage-read-more")).toHaveCount(0);
   // the cited passage's mark there is its id
-  await expect(passages.first().locator("summary .mark")).toHaveText("L1");
+  await expect(passages.first().locator("summary .badge")).toHaveText("L1");
 });
 
 test("How it was made counts what the second check removed", async ({ page }) => {

@@ -57,14 +57,14 @@ for (const width of [1100, 1280, 1440]) {
   });
 }
 
-test("the English rail is as it was: '+ New conversation' on one line", async ({ page }) => {
+test("the English rail: 'New conversation' on one line", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.addInitScript(() => window.localStorage.setItem("oxcart-lang", "en"));
   await mock(page);
   await seed(page, THREAD);
   await page.goto("/");
   const rail = page.getByTestId("new-conversation");
-  await expect(rail).toHaveText(/^\+\s*New conversation$/);
+  await expect(rail).toHaveText("New conversation");
   // the lines its characters stand on, told by the top of each character's box
   const lines = await rail.evaluate((b) => {
     const tops = new Set<number>();
@@ -101,17 +101,17 @@ const CITED = {
   ],
 };
 
-/** Every text of every node of the graph that runs past its box, in the drawing's units. */
+/** Every box of the graph whose text runs past it, sideways or down, and every box that runs past the drawing. */
 const overflowing = (page: Page) =>
   page.getByTestId("graph-drawing").evaluate((drawing) => {
     const bad: string[] = [];
-    drawing.querySelectorAll<SVGGElement>('[data-testid="graph-node"]').forEach((node, k) => {
-      const rect = node.querySelector("rect")!.getBBox();
-      node.querySelectorAll<SVGTextElement>("text").forEach((text) => {
-        const b = text.getBBox();
-        if (b.x < rect.x - 0.5 || b.x + b.width > rect.x + rect.width - 2 || b.y + b.height > rect.y + rect.height + 0.5)
-          bad.push(`node ${k} "${(text.textContent || "").slice(0, 24)}": ${Math.round(b.x + b.width - rect.x - rect.width)} past its right side`);
-      });
+    const frame = drawing.getBoundingClientRect();
+    drawing.querySelectorAll<HTMLElement>(".dg__root, .dn, .db").forEach((box, k) => {
+      const say = `box ${k} "${(box.textContent || "").slice(0, 24)}"`;
+      if (box.scrollWidth > box.clientWidth + 1) bad.push(`${say}: ${box.scrollWidth - box.clientWidth} past its right side`);
+      if (box.scrollHeight > box.clientHeight + 1) bad.push(`${say}: ${box.scrollHeight - box.clientHeight} past its foot`);
+      const r = box.getBoundingClientRect();
+      if (r.left < frame.left - 0.5 || r.right > frame.right + 0.5) bad.push(`${say}: outside the drawing`);
     });
     return bad;
   });
@@ -126,8 +126,25 @@ for (const width of [760, 1100, 1280, 1440, 1920]) {
     await expect(panel(page).getByTestId("graph-drawing")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await expect.poll(() => overflowing(page)).toEqual([]);
-    // the found card's long title takes two lines, and its box is the taller for it
+    // the found card's long title takes more than one line, and its box is the taller for it
     const found = panel(page).locator('[data-testid="graph-node"][aria-label$="(CR-TEST-WIDE-FOUND)"]');
-    await expect(found.locator("text:not(.g-mono)")).toHaveCount(2);
+    const lines = await found.evaluate((el) => {
+      const title = el.querySelector("span")!;
+      const range = document.createRange();
+      range.selectNodeContents(title.firstChild!);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    });
+    expect(lines).toBeGreaterThanOrEqual(2);
+    // the wires end on the boxes they join, wherever the wrapping put them
+    const off = await panel(page).getByTestId("graph-drawing").evaluate((dg) => {
+      const o = dg.getBoundingClientRect();
+      const lefts = [...dg.querySelectorAll(".dn, .db")].map((b) => Math.round(b.getBoundingClientRect().left - o.left));
+      return [...dg.querySelectorAll("path.w")].map((w) => {
+        const nums = w.getAttribute("d")!.match(/-?[\d.]+/g)!.map(Number);
+        const end = Math.round(nums[nums.length - 1]);
+        return lefts.some((l) => Math.abs(l - end) <= 1) ? 0 : end;
+      }).filter(Boolean);
+    });
+    expect(off).toEqual([]);
   });
 }

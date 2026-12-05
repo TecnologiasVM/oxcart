@@ -377,7 +377,7 @@ export const WEB_OK = {
   sentences: [{ text: "A made-up page says a made-up thing.", cites: [1] }],
   results: [{ n: 1, title: "A made-up page", host: "pages.example", url: "https://pages.example/made-up" }],
 };
-export const submitButton = (page: Page) => page.locator("form.composer button[type=submit]");
+export const submitButton = (page: Page) => page.locator("form.qbox button[type=submit]");
 /** Let the page's clock run, in steps, as the specs of the waking notice do. */
 export async function runClock(page: Page, seconds: number) {
   for (let s = 0; s < seconds; s += 2) {

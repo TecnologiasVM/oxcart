@@ -71,7 +71,7 @@ test("the mark opens Evidence at the page: its title, its host, its tier, a link
   await expect(page.getByTestId("tab-sources")).toHaveAttribute("aria-selected", "true");
   const source = panel(page).locator('[data-testid="ev-source"][data-kind="web"]');
   await expect(source).toBeFocused();
-  await expect(source.locator(".wmark")).toHaveText("W1");
+  await expect(source.locator(".badge")).toHaveText("W1");
   await expect(source.locator(".src__title")).toHaveText("The made-up history of a <i>test</i> issue");
   await expect(source.getByTestId("ev-web-host")).toHaveText("society.example");
   await expect(source.getByTestId("ev-web-tier")).toHaveText("specialist site");
@@ -82,10 +82,10 @@ test("the mark opens Evidence at the page: its title, its host, its tier, a link
   await expect(source.locator("blockquote")).toHaveText(["the test issue was demonetized on 1 March 1901"]);
   // the text the model was given, as text: what looks like markup or an instruction is letters on the page
   await expect(source.getByTestId("ev-web-text")).toHaveText(PAGE_TEXT);
-  await expect(source.locator("b:not(.wmark), i")).toHaveCount(0);
+  await expect(source.locator("b:not(.badge), i")).toHaveCount(0);
   await expect(panel(page).getByTestId("ev-web-note")).toHaveText("Web pages: read by AI, not checked by a person.");
   // a card and a passage stand as they did, with no host and no text of a page
-  await expect(panel(page).getByTestId("ev-source").first().locator(".mark")).toHaveText("C1");
+  await expect(panel(page).getByTestId("ev-source").first().locator(".badge")).toHaveText("C1");
   await expect(panel(page).getByTestId("ev-source").first().getByTestId("ev-web-text")).toHaveCount(0);
 });
 

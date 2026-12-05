@@ -364,11 +364,20 @@ test("the first screen's plate, from the list on the figures host", async ({ pag
     await page.setViewportSize({ width, height: 900 });
     await noOverflow(page, `plate, ${width}`);
   }
-  // on a phone: under the questions to try, twelve cells
+  // on a phone the plate comes first, edge to edge: one band of eight, in two rows of four, above the title
   await page.setViewportSize({ width: 360, height: 800 });
-  expect(await shownCells(page)).toBe(12);
-  const examples = (await page.locator(".examples").boundingBox())!;
-  expect((await plate(page).boundingBox())!.y).toBeGreaterThan(examples.y + examples.height - 1);
+  expect(await shownCells(page)).toBe(8);
+  const band = (await plate(page).locator("ul").boundingBox())!;
+  expect([Math.round(band.x), Math.round(band.width)]).toEqual([0, 360]);
+  expect(await plate(page).locator("li").evaluateAll((all) => new Set(all.filter((li) => getComputedStyle(li).display !== "none").map((li) => Math.round(li.getBoundingClientRect().top))).size)).toBe(2);
+  const title = (await page.locator("h1").first().boundingBox())!;
+  expect((await plate(page).boundingBox())!.y + (await plate(page).boundingBox())!.height).toBeLessThanOrEqual(title.y);
+  await noOverflow(page, "plate, 360");
+  // between a phone and two columns it comes first too, as one row of eight
+  await page.setViewportSize({ width: 820, height: 900 });
+  expect(await shownCells(page)).toBe(8);
+  expect(await plate(page).locator("li").evaluateAll((all) => new Set(all.filter((li) => getComputedStyle(li).display !== "none").map((li) => Math.round(li.getBoundingClientRect().top))).size)).toBe(1);
+  expect((await plate(page).boundingBox())!.y).toBeLessThan((await page.locator("h1").first().boundingBox())!.y);
 });
 
 test("a picture of the plate whose file fails leaves its cell; with none left the first screen is today's", async ({ page }) => {

@@ -1,14 +1,13 @@
 import Link from "next/link";
 
 /*
- * AppHeader.tsx — neutral site header (Server Component, pure markup).
+ * AppHeader.tsx — the one bar on top of every page (Server Component, pure markup).
  *
- * Presentation only: the brand line and a "demo" tag. Section navigation lives
- * in app/research/ResearchNav.tsx. Reuses the .masthead / .brand classes from
- * globals.css so a later redesign only has to touch this file and the CSS.
- *
- * `#masthead-page` is where a page puts its own part of the header: the question page
- * puts there "How it works", the source and its language button, in the visitor's language.
+ * The brand, a "demo" tag, and two places a page fills with its own controls, in the visitor's
+ * language: `#masthead-start`, before the brand (the question page puts "Conversations" there, which
+ * is the menu on a phone), and `#masthead-page`, at the right (the page links, the language and,
+ * on the question page, "New"). Section navigation of the research tools lives in
+ * app/research/ResearchNav.tsx.
  */
 /* The hosted site ships the question page only; the explorer is local research tooling. */
 const HOSTED = process.env.NEXT_PUBLIC_HOSTED === "1";
@@ -17,6 +16,7 @@ export function AppHeader() {
   return (
     <header className="masthead">
       <div className="masthead__bar">
+        <div id="masthead-start" className="masthead__start" />
         <Link className="brand" href="/">
           <span className="brand__type">
             <span className="brand__name">Oxcart</span>
@@ -24,15 +24,15 @@ export function AppHeader() {
             <span className="brand__sub" lang="en">Costa Rica philately · knowledge graph</span>
           </span>
         </Link>
-        <span className="mono mono-muted" style={{ marginLeft: "auto" }} data-testid="demo-tag">
+        <span className="demo-tag mono mono-muted" data-testid="demo-tag">
           Demo
         </span>
-        <div id="masthead-page" className="masthead__page" />
         {!HOSTED && (
-          <Link className="mono" href="/research" data-testid="research-link">
+          <Link className="mono masthead__research" href="/research" data-testid="research-link">
             Research tools
           </Link>
         )}
+        <div id="masthead-page" className="masthead__page" />
       </div>
     </header>
   );

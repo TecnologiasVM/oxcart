@@ -44,6 +44,7 @@ export type Turn = {
   error?: TurnError;
   asked?: "deep"; // the question was asked in the deep mode (a kept answer says so itself: `written.mode`)
   progress?: Progress[]; // what the backend said it was doing, as it came
+  stopped?: number; // the visitor stopped it, so many seconds after asking: no answer, and nothing of it is kept
 };
 
 export type Conversation = { id: string; started: string; turns: Turn[] };
@@ -79,7 +80,7 @@ function validWritten(w: unknown): WrittenAnswer | undefined {
 function keepable(turn: Turn): Turn | null {
   if (!isObject(turn) || !isText(turn.id) || !isText(turn.question) || !isText(turn.at) || Number.isNaN(Date.parse(turn.at))) return null;
   if (!validAnswer(turn.answer) || turn.pending) return null;
-  const { pending: _p, writing: _w, check: _c, error: _e, asked: _a, progress: _g, web, written, calls, thread, lang, ...kept } = turn;
+  const { pending: _p, writing: _w, check: _c, error: _e, asked: _a, progress: _g, stopped: _s, web, written, calls, thread, lang, ...kept } = turn;
   const out: Turn = { ...kept, answer: { ...turn.answer, timings: isObject(turn.answer.timings) ? turn.answer.timings : {} } };
   const w = written === undefined ? undefined : validWritten(written);
   if (w) out.written = w;

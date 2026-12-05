@@ -1,45 +1,32 @@
 "use client";
 
 /*
- * The first screen: what the page does, the question box with the privacy line between
- * the box and its button (read, and reached by keyboard, before a question can be sent),
- * the questions to try, and the way to how it works and how it was evaluated.
+ * The first screen: what the page does, the question box (the privacy link inside it, at the left:
+ * read, and reached by keyboard, before a question can be sent), the questions to try, and the way
+ * to how it works and how it was evaluated.
  *
- * Beside them (under them on a narrow screen) a plate of stamps cropped from the literature, read
- * at run time from the figures host (lib/figures.ts). Without that list nothing is drawn and no
- * room is kept: the first screen is as it was.
+ * Beside them a plate of stamps cropped from the literature, read at run time from the figures host
+ * (lib/figures.ts); on a phone the plate comes first, as one band of eight. Without that list nothing
+ * is drawn and no room is kept.
  */
 import { useEffect, useState } from "react";
-import type { AskMode, Example, StoredExample } from "@/lib/ask";
-import { MAX_QUESTION_CHARS } from "@/lib/ask";
-import type { Conversation } from "@/lib/conversation";
+import type { ReactNode } from "react";
+import type { Example, StoredExample } from "@/lib/ask";
 import type { PlateItem } from "@/lib/figures";
 import { figureFailed, figureSrc, plateList, plateShown, useFigureFailures } from "@/lib/figures";
 import type { Labels } from "@/lib/i18n";
-import { HOW_URL, ModeChoice, PrivacyLine } from "./parts";
+import { HOW_URL } from "./parts";
 
 type Props = {
   t: Labels;
-  draft: string;
-  setDraft: (value: string) => void;
-  submit: (text: string) => void;
+  box: ReactNode; // the question box, and under it the privacy text when it is open
   busy: boolean;
-  closed: boolean;
   examples: Example[];
   stored: StoredExample[];
   pick: (example: Example) => void;
-  onBoxFocus: () => void; // the human check starts here
-  mine: Conversation[]; // the kept conversations, newest first: listed here where there is no rail
-  onOpen: (id: string) => void;
-  onAll: () => void;
-  mode: AskMode; // quick or deep: the choice is drawn only in a build that offers the deep mode
-  setMode: (mode: AskMode) => void;
 };
 
-const MINE_SHOWN = 3;
-
-export default function FirstScreen({ t, draft, setDraft, submit, busy, closed, examples, stored, pick, onBoxFocus, mine, onOpen, onAll, mode, setMode }: Props) {
-  const left = MAX_QUESTION_CHARS - draft.length;
+export default function FirstScreen({ t, box, busy, examples, stored, pick }: Props) {
   const [plate, setPlate] = useState<PlateItem[]>([]);
   useEffect(() => {
     let live = true;
@@ -53,57 +40,10 @@ export default function FirstScreen({ t, draft, setDraft, submit, busy, closed, 
       <div className="first__part first__head">
         <h1>{t.title}</h1>
         <p className="first__what">{t.what}</p>
-        <form
-          className="ask-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit(draft);
-          }}
-        >
-          <label className="label" htmlFor="q">{t.question}</label>
-          <textarea
-            id="q"
-            rows={2}
-            maxLength={MAX_QUESTION_CHARS}
-            placeholder={t.placeholder}
-            value={draft}
-            disabled={closed}
-            onChange={(e) => setDraft(e.target.value)}
-            onFocus={onBoxFocus}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submit(draft);
-              }
-            }}
-          />
-          <ModeChoice mode={mode} setMode={setMode} t={t} name="mode-first" />
-          <PrivacyLine t={t} />
-          <div className="ask-form__row">
-            <button type="submit" className="ask-btn ask-btn--primary" disabled={busy || closed || !draft.trim()}>
-              {busy ? t.asking : t.ask}
-            </button>
-            {left <= 60 && <span className="ask-form__left" data-testid="chars-left">{t.left(left)}</span>}
-          </div>
-        </form>
+        <div className="ask-first">{box}</div>
       </div>
       {/* the human check's element stands between these two parts (Chat.tsx) */}
       <div className="first__part first__more">
-        {mine.length > 0 && (
-          // below the rail's width the kept conversations stand under the box
-          <section className="mine" aria-labelledby="mine-h" data-testid="mine">
-            <h2 id="mine-h" className="label">{t.convs}</h2>
-            <p className="examples__note">{t.kept}</p>
-            <ul>
-              {mine.slice(0, MINE_SHOWN).map((c) => (
-                <li key={c.id}>
-                  <button type="button" onClick={() => onOpen(c.id)}>{c.turns[0]?.question}</button>
-                </li>
-              ))}
-            </ul>
-            <p className="mine__all"><button type="button" className="linkbtn" onClick={onAll} data-testid="all-conversations">{t.allConvs}</button></p>
-          </section>
-        )}
         {examples.length > 0 && (
           <section className="examples" aria-labelledby="examples-h">
             <h2 id="examples-h" className="label">{t.examples}</h2>
@@ -112,7 +52,7 @@ export default function FirstScreen({ t, draft, setDraft, submit, busy, closed, 
               {examples.map((example) => (
                 <li key={example.question}>
                   <button type="button" className="example" lang={example.lang} onClick={() => pick(example)} disabled={busy}>
-                    {example.question}
+                    <span>{example.question}</span><span className="example__go" aria-hidden="true">→</span>
                   </button>
                 </li>
               ))}

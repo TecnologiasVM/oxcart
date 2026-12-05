@@ -476,17 +476,24 @@ export async function ask(question: string, session: string | null): Promise<Ask
  *
  * Throws an AskError with code "no_chat_route" when the backend has no such route, so the
  * caller can ask the evidence-only route instead.
+ *
+ * `stop` is the visitor's own stop: when it aborts, the request is cancelled and this throws "stopped",
+ * whatever had arrived. The page shows nothing of a stopped question but the question itself.
  */
 export async function chat(
   question: string,
   thread: ThreadTurn[],
   session: string | null,
   onEvidence: (answer: AskAnswer, rewritten: boolean) => void,
-  options: { mode?: AskMode; onProgress?: (progress: Progress) => void } = {},
+  options: { mode?: AskMode; onProgress?: (progress: Progress) => void; stop?: AbortSignal } = {},
 ): Promise<ChatResult> {
   const deep = options.mode === "deep";
   // one deadline for the evidence, then a new one for the answer; when one passes, the request is cancelled
   const controller = new AbortController();
+  // the visitor's stop: the request is cancelled at once, which closes the stream, and the backend sees it closed
+  const stopped = () => Boolean(options.stop?.aborted);
+  if (stopped()) throw new AskError("stopped", "", 0);
+  options.stop?.addEventListener("abort", () => controller.abort(), { once: true });
   let timer = setTimeout(() => controller.abort(), DEADLINES.evidence);
   const cap = deep ? setTimeout(() => controller.abort(), DEADLINES.deep) : undefined;
   const stop = () => {
@@ -504,6 +511,7 @@ export async function chat(
     });
   } catch {
     stop();
+    if (stopped()) throw new AskError("stopped", "", 0);
     throw controller.signal.aborted ? new AskError("timeout", "The search took too long.", 0) : new AskError("unreachable", "The service could not be reached.", 0);
   }
   if (res.status === 404 || res.status === 405) {
@@ -575,6 +583,7 @@ export async function chat(
   } finally {
     stop();
   }
+  if (stopped()) throw new AskError("stopped", "", 0);
   if (refused) throw refused;
   if (!seen) {
     if (controller.signal.aborted) throw new AskError("timeout", "The search took too long.", 0);

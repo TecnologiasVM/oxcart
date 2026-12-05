@@ -2,19 +2,18 @@
 
 /*
  * Evidence for one answer: four tabs (Graph, Sources, Cards and passages, How it was
- * made), three when no source was cited. From 1280 px it is docked beside the
- * conversation, so an answer and the text it cites can be read side by side; below that it
- * is a sheet over the conversation that keeps focus inside and closes with Esc.
+ * made), three when no source was cited. From 1200 px of window it is beside the conversation,
+ * which is then left 560 px or more, so an answer and the text it cites can be read together.
+ * Narrower, it covers the thread from the bar down. Esc closes it.
  *
  * The panel names the question it belongs to, and stays on that answer while a new turn
  * arrives. What the model wrote (source titles, quotes) and what the stores returned
  * (passages, card facts) are text nodes only.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { answerGraph } from "@/lib/answer-graph";
-import { ESTIMATE, markBox, markRoom } from "@/lib/answer-graph";
-import type { AnswerGraph, GNode, Measure, TreeIssue } from "@/lib/answer-graph";
+import type { Target, Tree, TreeIssue } from "@/lib/answer-graph";
 import { DEEP, markOf } from "@/lib/ask";
 import type { AnswerSource, AskAnswer, DeepNote, IssueCard, ModelCall, WebSearchNote } from "@/lib/ask";
 import { linkOf } from "@/lib/web";
@@ -36,20 +35,19 @@ type Props = {
   tab: TabKey;
   onTab: (tab: TabKey) => void;
   onClose: () => void;
-  sheet: boolean;
+  place: boolean; // it stands in the thread's place (no room beside it)
   focus: PanelFocus;
   storedNote: string | null;
 };
 
 const cardId = (turnId: string, index: number) => `ev-card-${turnId}-${index}`;
-const FOCUSABLE = 'button:not([disabled]), [href], summary, input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** The tabs a turn has: Sources only when the answer cites something. */
 export function tabsOf(turn: Turn): TabKey[] {
   return !turn.writing && answered(turn.written) ? ["graph", "sources", "found", "made"] : ["graph", "found", "made"];
 }
 
-export default function EvidencePanel({ turn, t, lang, tab, onTab, onClose, sheet, focus, storedNote }: Props) {
+export default function EvidencePanel({ turn, t, lang, tab, onTab, onClose, place, focus, storedNote }: Props) {
   const panel = useRef<HTMLElement | null>(null);
   const tabs = tabsOf(turn);
   const current = tabs.includes(tab) ? tab : "graph";
@@ -74,7 +72,7 @@ export default function EvidencePanel({ turn, t, lang, tab, onTab, onClose, shee
   // a node of the graph leads to its source or its card, inside the panel
   const [jump, setJump] = useState<{ id: string; seq: number } | null>(null);
   const jumped = useRef(false);
-  const go = (target: NonNullable<GNode["target"]>) => {
+  const go = (target: Target) => {
     jumped.current = true;
     onTab(target.tab);
     const id = target.tab === "sources" ? sourceId(turn.id, target.n) : cardId(turn.id, target.index);
@@ -95,31 +93,16 @@ export default function EvidencePanel({ turn, t, lang, tab, onTab, onClose, shee
       jumped.current = false; // a jump scrolls to its own target
       return;
     }
-    if (!at && panel.current) panel.current.scrollTop = 0;
+    if (at || !panel.current) return;
+    const body = panel.current.querySelector<HTMLElement>(".evp__body");
+    if (body) body.scrollTop = 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn.id, current]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
-      return;
-    }
-    if (e.key !== "Tab" || !sheet || !panel.current) return;
-    // in the sheet, focus stays inside
-    // what can take focus now: visible, an SVG node too (offsetParent is an HTML element's only; the graph's nodes
-    // are SVG, and the graph is hidden on a phone)
-    const shown = (el: HTMLElement) => (typeof el.checkVisibility === "function" ? el.checkVisibility() : el.getClientRects().length > 0);
-    const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => shown(el) || el === document.activeElement);
-    if (!items.length) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (e.shiftKey && (document.activeElement === first || !panel.current.contains(document.activeElement))) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    onClose();
   };
 
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -139,9 +122,7 @@ export default function EvidencePanel({ turn, t, lang, tab, onTab, onClose, shee
     <aside
       id={PANEL_ID}
       ref={panel}
-      className={`evp${sheet ? " evp--sheet" : ""}`}
-      role={sheet ? "dialog" : "complementary"}
-      aria-modal={sheet || undefined}
+      className={`evp${place ? " evp--place" : ""}`}
       aria-labelledby="evp-label evp-q"
       onKeyDown={onKeyDown}
       data-testid="evidence-panel"
@@ -152,8 +133,9 @@ export default function EvidencePanel({ turn, t, lang, tab, onTab, onClose, shee
           <p className="label" id="evp-label">{ok ? t.evFor : t.doorFound}</p>
           <p className="evp__q" id="evp-q" data-testid="evidence-question">{turn.question}</p>
         </div>
-        <button type="button" className="evp__close" onClick={onClose} data-testid="evidence-close">
-          <span aria-hidden="true">×</span> {t.close}
+        <button type="button" className="ibtn evp__close" onClick={onClose} data-testid="evidence-close">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.5" /></svg>
+          {t.close}
         </button>
       </div>
       <div className="tabs" role="tablist" aria-labelledby="evp-label" onKeyDown={onTabKey}>
@@ -188,130 +170,161 @@ export default function EvidencePanel({ turn, t, lang, tab, onTab, onClose, shee
 
 // ---------------------------------------------------------------- Graph
 
-function GraphTab({ turn, t, lang, ok, go }: { turn: Turn; t: Labels; lang: Lang; ok: boolean; go: (target: NonNullable<GNode["target"]>) => void }) {
+function GraphTab({ turn, t, lang, ok, go }: { turn: Turn; t: Labels; lang: Lang; ok: boolean; go: (target: Target) => void }) {
   const evidence = turn.answer!;
   const [view, setView] = useState<"graph" | "list">("graph");
   const title = ok ? t.evGraph : t.evGraphFound;
-  const measure = useGraphMeasure();
-  const graph = answerGraph(evidence, ok ? turn.written : undefined, { ...t, lang }, measure);
+  const tree = answerGraph(evidence, ok ? turn.written : undefined, { ...t, lang });
   const empty = !ok && evidence.issues.length === 0;
   return (
     <>
-      <h3>{title}</h3>
+      <div className="ev__hrow">
+        <h3>{title}</h3>
+        {!empty && (
+          // the same graph as a diagram or as a list: a small switch, as the language's
+          <div className="lang lang--mini" role="group" aria-label={t.view}>
+            <button type="button" aria-pressed={view === "graph"} onClick={() => setView("graph")} data-testid="view-graph">{t.asGraph}</button>
+            <span className="lang__sep" aria-hidden="true">/</span>
+            <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")} data-testid="view-list">{t.asList}</button>
+          </div>
+        )}
+      </div>
       {empty ? (
         evidence.mode.catalogue === "unavailable" ? <Warn inline alert={false} text={t.catalogueDown} /> : <p className="ev__lead">{t.gEmpty}</p>
       ) : (
         <>
           {!ok && turn.written && !turn.writing && <p className="ev__lead">{t.gNone}</p>}
-          <div className="ev-view" role="group" aria-label={t.view}>
-            <button type="button" aria-pressed={view === "graph"} onClick={() => setView("graph")} data-testid="view-graph">{t.asGraph}</button>
-            <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")} data-testid="view-list">{t.asList}</button>
-          </div>
-          <div className={`ev-graphbox ev-graphbox--${view}`}>
-            <GraphDrawing graph={graph} title={title} go={go} />
-            <GraphList graph={graph} t={t} />
-          </div>
+          {view === "graph" ? <Diagram tree={tree} t={t} title={title} go={go} /> : <GraphList tree={tree} t={t} />}
         </>
       )}
     </>
   );
 }
 
-/** The drawing: its box takes the data's proportions before anything is drawn, so nothing shifts. */
-/**
- * The width of a line of the graph's text, measured as the drawing will draw it: an SVG text in the drawing's own
- * class, out of sight, read in the drawing's units. Measured again once the page's fonts are in, so a title is
- * broken by its real width, and its box grows to hold the lines.
- */
-function useGraphMeasure(): Measure {
-  const [fontsIn, setFontsIn] = useState(0);
-  const probe = useRef<SVGSVGElement | null>(null);
-  useEffect(() => {
-    let live = true;
-    document.fonts?.ready.then(() => live && setFontsIn((n) => n + 1));
-    return () => {
-      live = false;
-      probe.current?.remove();
-      probe.current = null;
-    };
-  }, []);
-  return useMemo<Measure>(() => {
-    if (typeof document === "undefined") return ESTIMATE;
-    const known = new Map<string, number>();
-    return (text) => {
-      const seen = known.get(text);
-      if (seen !== undefined) return seen;
-      if (!probe.current) {
-        const ns = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(ns, "svg");
-        svg.setAttribute("class", "ev-graph__svg");
-        svg.setAttribute("aria-hidden", "true");
-        svg.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden;pointer-events:none";
-        const g = document.createElementNS(ns, "g");
-        g.setAttribute("class", "g-node");
-        g.appendChild(document.createElementNS(ns, "text"));
-        svg.appendChild(g);
-        document.body.appendChild(svg);
-        probe.current = svg;
-      }
-      const line = probe.current.querySelector("text")!;
-      line.textContent = text;
-      const width = line.getComputedTextLength() || ESTIMATE(text);
-      known.set(text, width);
-      return width;
-    };
-    // measured again once the fonts are in
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsIn]);
-}
+/** A wire with one elbow: out of a box's right edge, down or up a trunk, into the next box's left edge. */
+const elbow = (x1: number, y1: number, tx: number, x2: number, y2: number) => {
+  if (Math.abs(y2 - y1) < 1) return `M${x1},${y1} H${x2}`;
+  const r = Math.min(8, Math.abs(y2 - y1) / 2);
+  const d = y2 > y1 ? 1 : -1;
+  return `M${x1},${y1} H${tx - r} Q${tx},${y1} ${tx},${y1 + d * r} V${y2 - d * r} Q${tx},${y2} ${tx + r},${y2} H${x2}`;
+};
+/** A wire that hangs: down from under a box, then into the next box's left edge. */
+const drop = (x: number, y1: number, x2: number, y2: number) => `M${x},${y1} V${y2 - 8} Q${x},${y2} ${x + 8},${y2} H${x2}`;
 
-function GraphDrawing({ graph, title, go }: { graph: AnswerGraph; title: string; go: (target: NonNullable<GNode["target"]>) => void }) {
+/**
+ * The diagram: the answer as an ink block at the left, a wire to each source it cites, and from a catalogue card
+ * a thin wire to each of its relations (printed by, authorized by, its stamps). What was found and not cited
+ * stands under a rule, dashed, with nothing joining it to the answer. Where the panel is narrow the same
+ * diagram hangs from a trunk. The boxes are laid out by the page's own layout; the wires are then drawn from the
+ * boxes' real positions, and drawn again whenever the diagram changes size.
+ *
+ * Only a box that leads somewhere takes focus (a source, a card that was found): the others are read, and the
+ * list says the same.
+ */
+function Diagram({ tree, t, title, go }: { tree: Tree; t: Labels; title: string; go: (target: Target) => void }) {
+  const box = useRef<HTMLDivElement | null>(null);
+  const [wires, setWires] = useState<{ w: number; h: number; paths: { d: string; cites: boolean; found: boolean }[] }>({ w: 0, h: 0, paths: [] });
+  useLayoutEffect(() => {
+    const dg = box.current;
+    if (!dg) return;
+    const draw = () => {
+      if (!dg.getClientRects().length) return;
+      const o = dg.getBoundingClientRect();
+      const at = (el: Element) => {
+        const b = el.getBoundingClientRect();
+        return { l: b.left - o.left, r: b.right - o.left, b: b.bottom - o.top, m: (b.top + b.bottom) / 2 - o.top };
+      };
+      const narrow = getComputedStyle(dg).display === "block"; // the hanging form (globals.css)
+      const rootEl = dg.querySelector(".dg__root");
+      const root = rootEl ? at(rootEl) : null;
+      const paths: { d: string; cites: boolean; found: boolean }[] = [];
+      dg.querySelectorAll<HTMLElement>(".dn").forEach((node) => {
+        const c = at(node);
+        const found = node.classList.contains("dn--found");
+        if (root && !found) paths.push({ d: narrow ? drop(root.l + 16, root.b, c.l, c.m) : elbow(root.r, root.m, root.r + 18, c.l, c.m), cites: true, found: false });
+        node.parentElement?.querySelectorAll(".db").forEach((leaf) => {
+          const k = at(leaf);
+          paths.push({ d: narrow ? drop(c.l + 16, c.b, k.l, k.m) : elbow(c.r, c.m, c.r + 16, k.l, k.m), cites: false, found });
+        });
+      });
+      setWires({ w: o.width, h: o.height, paths });
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(dg);
+    document.fonts?.ready.then(draw);
+    return () => observer.disconnect();
+  }, [tree]);
+
+  const node = (key: string, target: Target, name: string, found: boolean, inner: ReactNode) => (
+    <div
+      key={key} className={`dn${found ? " dn--found" : ""}`} role="button" tabIndex={0} aria-label={name} data-testid="graph-node"
+      onClick={() => go(target)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        go(target);
+      }}
+    >
+      {inner}
+    </div>
+  );
+  const issue = (item: TreeIssue, key: string, found: boolean) => {
+    const name = item.mark !== undefined
+      ? `${t.source} ${item.label ?? item.mark}: ${item.title} (${item.id})`
+      : `${tree.foundLabel}: ${item.title} (${item.id})`;
+    const rels: [string, ReactNode][] = [
+      ...item.printers.map((p): [string, ReactNode] => [t.gPrinter, p]),
+      ...item.acts.map((a): [string, ReactNode] => [t.gAct, a]),
+    ];
+    return (
+      <div className="dg__row" key={key}>
+        {node(key, item.target, name, found, (
+          <>
+            {item.mark !== undefined && <b className="badge">{item.label ?? item.mark}</b>}
+            <span>{item.title}<code>{item.id}</code></span>
+          </>
+        ))}
+        {(rels.length > 0 || item.stamps.length > 0) && (
+          <div className="dg__rels">
+            {rels.map(([rel, text], i) => (
+              <div className="dr" key={i}><span className="label">{rel}</span><div className={`db${found ? " db--found" : ""}`} data-testid="graph-leaf">{text}</div></div>
+            ))}
+            {item.stamps.length > 0 && (
+              <div className="dr">
+                <span className="label">{t.gStamps}</span>
+                <div className={`db db--stamps${found ? " db--found" : ""}`} data-testid="graph-leaf">{item.stamps.map((n, i) => <code key={i}>{n}</code>)}</div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
   return (
-    <div className="ev-graph" style={{ aspectRatio: `${graph.width} / ${graph.height}` }} data-testid="graph-drawing">
-      <svg className="ev-graph__svg" viewBox={`0 0 ${graph.width} ${graph.height}`} role="group" aria-label={title}>
-        {graph.edges.map((e) => (
-          <path key={e.key} className={`g-edge${e.cites ? " g-edge--cites" : ""}${e.found ? " g-edge--found" : ""}`} d={e.d} aria-hidden="true" />
-        ))}
-        {graph.rule && <line className="g-rule" x1={graph.rule.x1} x2={graph.rule.x2} y1={graph.rule.y} y2={graph.rule.y} aria-hidden="true" />}
-        {graph.labels.map((l) => (
-          <text key={l.key} className={l.head ? "g-head" : "g-rel"} x={l.x} y={l.y} aria-hidden="true">{l.text}</text>
-        ))}
-        {graph.nodes.map((n) => {
-          const tx = n.x + 12 + (n.mark ? markRoom(n.label) : 0);
-          const target = n.target;
-          // only a node that does something takes focus; the others are read, and the List says the same
-          const act = target
-            ? {
-                tabIndex: 0,
-                role: "button",
-                onClick: () => go(target),
-                onKeyDown: (e: KeyboardEvent<SVGGElement>) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    go(target);
-                  }
-                },
-              }
-            : { role: "img" };
-          return (
-            <g key={n.key} className={`g-node g-node--${n.kind}${n.found ? " g-node--found" : ""}${target ? " g-node--go" : ""}`} aria-label={n.name} data-testid="graph-node" {...act}>
-              <rect x={n.x} y={n.y} width={n.w} height={n.h} rx={n.kind === "stamp" ? 2 : 3} />
-              {n.mark !== undefined && (
-                <>
-                  <rect className="g-mark" x={n.x + 8} y={n.y + 8} width={markBox(n.label)} height={24} rx={2} />
-                  <text className="g-marktext" x={n.x + 8 + markBox(n.label) / 2} y={n.y + 25} textAnchor="middle">{n.label ?? n.mark}</text>
-                </>
-              )}
-              {n.kind === "stamp" ? (
-                <text className="g-mono" x={n.x + n.w / 2} y={n.y + 19} textAnchor="middle">{n.lines[0]}</text>
-              ) : (
-                n.lines.map((line, i) => <text key={i} x={tx} y={n.y + 25 + 20 * i}>{line}</text>)
-              )}
-              {n.mono && <text className="g-mono" x={n.x + 12} y={n.y + 23 + 20 * n.lines.length}>{n.mono}</text>}
-            </g>
-          );
-        })}
+    <div ref={box} className={`dg${tree.answer ? "" : " dg--found"}`} role="group" aria-label={title} data-testid="graph-drawing">
+      <svg className="dg__wires" width={wires.w} height={wires.h} aria-hidden="true">
+        {wires.paths.map((p, i) => <path key={i} className={`w${p.cites ? " w--cites" : ""}${p.found ? " w--found" : ""}`} d={p.d} />)}
       </svg>
+      {tree.answer && <div className="dg__root" data-testid="graph-root">{t.gAnswer}</div>}
+      {tree.cited.length > 0 && (
+        <div className="dg__col">
+          {tree.cited.map((c) =>
+            c.kind === "issue" ? issue(c.issue, `src-${c.issue.mark}`, false) : (
+              <div className="dg__row" key={`src-${c.mark}`}>
+                {node(`src-${c.mark}`, c.target, `${t.source} ${c.label}: ${c.title}`, false, <><b className="badge">{c.label}</b><span>{c.title}</span></>)}
+              </div>
+            ),
+          )}
+        </div>
+      )}
+      {tree.found.length > 0 && (
+        // apart: the answer's block is centred on what it cites, and nothing joins it to these
+        <div className="dg__col dg__col--found">
+          {tree.answer && <p className="dg__found label">{tree.foundLabel}</p>}
+          {tree.found.map((item, i) => issue(item, `found-${i}`, true))}
+        </div>
+      )}
     </div>
   );
 }
@@ -321,7 +334,7 @@ function TreeIssueItem({ issue, t, rel }: { issue: TreeIssue; t: Labels; rel?: s
     <li>
       {rel && <span className="tree__rel">{rel}</span>}
       <span className="tree__node">
-        {issue.mark !== undefined && <b className="mark mark--solid">{issue.label ?? issue.mark}</b>} {issue.title} <code>{issue.id}</code>
+        {issue.mark !== undefined && <b className="badge">{issue.label ?? issue.mark}</b>} {issue.title} <code>{issue.id}</code>
       </span>
       {(issue.printers.length > 0 || issue.acts.length > 0 || issue.stamps.length > 0) && (
         <ul>
@@ -336,9 +349,8 @@ function TreeIssueItem({ issue, t, rel }: { issue: TreeIssue; t: Labels; rel?: s
   );
 }
 
-/** The same graph as a nested list: on a phone it is the only form. */
-function GraphList({ graph, t }: { graph: AnswerGraph; t: Labels }) {
-  const { tree } = graph;
+/** The same graph as a nested list. */
+function GraphList({ tree, t }: { tree: Tree; t: Labels }) {
   return (
     <ul className="tree" data-testid="graph-list">
       {tree.answer && (
@@ -349,7 +361,7 @@ function GraphList({ graph, t }: { graph: AnswerGraph; t: Labels }) {
               c.kind === "issue" ? (
                 <TreeIssueItem key={i} issue={c.issue} t={t} rel={t.gCites} />
               ) : (
-                <li key={i}><span className="tree__rel">{t.gCites}</span><span className="tree__node"><b className="mark mark--solid">{c.label}</b> {c.title}</span></li>
+                <li key={i}><span className="tree__rel">{t.gCites}</span><span className="tree__node"><b className="badge">{c.label}</b> {c.title}</span></li>
               ),
             )}
           </ul>
@@ -379,7 +391,7 @@ function SourcesTab({ turn, t }: { turn: Turn; t: Labels }) {
             <WebSource key={source.n} source={source} id={sourceId(turn.id, source.n)} t={t} />
           ) : (
             <li key={source.n} id={sourceId(turn.id, source.n)} tabIndex={-1} data-testid="ev-source">
-              <div className="src__head"><b className="mark mark--solid">{markOf(source)}</b><span className="src__title">{sourceTitle(source, turn.answer, t)}</span></div>
+              <div className="src__head"><b className="badge">{markOf(source)}</b><span className="src__title">{sourceTitle(source, turn.answer, t)}</span></div>
               {source.quotes.length > 0 && <p className="src__for">{t.citedFor}</p>}
               {source.quotes.map((quote, i) => <blockquote key={i}>{quote}</blockquote>)}
             </li>
@@ -399,7 +411,7 @@ function WebSource({ source, id, t }: { source: AnswerSource; id: string; t: Lab
   const href = linkOf(source.url);
   return (
     <li id={id} tabIndex={-1} data-testid="ev-source" data-kind="web">
-      <div className="src__head"><b className="wmark wmark--solid">{markOf(source)}</b><span className="src__title">{source.title}</span></div>
+      <div className="src__head"><b className="badge badge--web">{markOf(source)}</b><span className="src__title">{source.title}</span></div>
       <p className="src__web">
         {source.host && <span className="src__host" data-testid="ev-web-host">{source.host}</span>}
         {source.tier && <> · <span data-testid="ev-web-tier">{t.webTier[source.tier]}</span></>}
@@ -493,9 +505,11 @@ function FoundTab({ turn, t, lang, storedNote }: { turn: Turn; t: Labels; lang: 
           const card = issue.card;
           const head = (
             <>
-              {n !== undefined && <b className="mark mark--solid">{n}</b>}
-              <span className="ev-card__title">{issue.title || issue.issue_id}</span>
-              <span className="ev-card__meta"><code>{issue.issue_id}</code> · {t.matchedBy} {issue.matched_by.join(", ")}</span>
+              {n !== undefined && <b className="badge">{n}</b>}
+              <span className="ev-card__text">
+                <span className="ev-card__title">{issue.title || issue.issue_id}</span>
+                <span className="ev-card__meta"><code>{issue.issue_id}</code> · {t.matchedBy} {issue.matched_by.join(", ")}</span>
+              </span>
             </>
           );
           const hasFacts = card && (Object.values(card.dates ?? {}).some(present) || (card.printers ?? []).length || card.perforation || (card.acts ?? []).length || (card.stamps ?? []).length);
@@ -521,12 +535,14 @@ function FoundTab({ turn, t, lang, storedNote }: { turn: Turn; t: Labels; lang: 
           return (
             <details key={i} className="ev-card ev-passage" open={n !== undefined} data-testid="passage">
               <summary>
-                {n !== undefined && <b className="mark mark--solid">{n}</b>}
-                <span className="ev-passage__doc">{p.doc_id ?? "?"}</span>
-                <span className="ev-passage__page">{t.page} {p.page ?? "?"}</span>
-                {figs.length > 0 && <span className="ask-chip ask-chip--fig" data-testid="passage-figures-count">{t.nFigures(figs.length)}</span>}
-                {p.clipped && <span className="ask-chip">{t.clipped}</span>}
-                {p.lang && own && p.lang !== own && <span className="ask-chip" data-testid="passage-lang">{t.passageIn(p.lang)}</span>}
+                {n !== undefined && <b className="badge">{n}</b>}
+                <span className="ev-card__text">
+                  <span className="ev-passage__doc">{p.doc_id ?? "?"}</span>
+                  <span className="ev-passage__page">{t.page} {p.page ?? "?"}</span>
+                  {figs.length > 0 && <span className="ask-chip ask-chip--fig" data-testid="passage-figures-count">{t.nFigures(figs.length)}</span>}
+                  {p.clipped && <span className="ask-chip">{t.clipped}</span>}
+                  {p.lang && own && p.lang !== own && <span className="ask-chip" data-testid="passage-lang">{t.passageIn(p.lang)}</span>}
+                </span>
               </summary>
               <div className="ev-card__body">
                 {p.text ? <p className="ev-passage__text" lang={p.lang ?? undefined}>{p.text}</p> : <p className="ev__none" data-testid="passage-no-text">{t.noText}</p>}
@@ -675,7 +691,7 @@ function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
       <h3>{ok ? t.evMade : t.evMadeNone}</h3>
       {/* the mode is named when the answer says it, or when this build offers the choice */}
       {written && !turn.writing && (deep || DEEP) && <p className="made__mode" data-testid="made-mode" data-mode={deep ? "deep" : "quick"}>{t.madeMode[deep ? "deep" : "quick"]}</p>}
-      <ol className="steps">
+      <ol className="made">
         {(turn.rewritten || also || call("rewrite")) && (
           <li data-testid="step-rewrite">
             <h4>{t.stepRewritten}</h4>

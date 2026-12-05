@@ -55,20 +55,32 @@ test("the site opens directly on the question box", async ({ page }) => {
   await expect(page.locator("main")).not.toContainText(/For engineers| of 41| of 32| of 357/);
 });
 
-test("the privacy line stands by the box, and Details unfolds the full paragraph", async ({ page }) => {
+test("Privacy is a small link in the box, before the button that sends; it opens the full text, which Close and Esc shut", async ({ page }) => {
   await mock(page);
   await page.goto("/");
-  const line = page.getByTestId("privacy");
-  await expect(line).toContainText(/Your question goes to outside services\. The server does not store it\./);
-  await expect(line.locator("summary")).not.toContainText(/OpenAI|Anthropic|Cloudflare/);   // no company name in the closed line
-  // between the box and the Ask button, so it is read before a question can be sent
-  const boxBottom = (await box(page).boundingBox())!.y;
-  const lineTop = (await line.boundingBox())!.y;
-  const buttonTop = (await page.getByRole("button", { name: /^(Ask|Preguntar)$/ }).boundingBox())!.y;
-  expect(boxBottom).toBeLessThan(lineTop);
-  expect(lineTop).toBeLessThan(buttonTop);
-  await expect(page.getByTestId("privacy-full")).toBeHidden();
-  await line.getByText(/Details|Detalles/).click();
+  const link = page.getByTestId("privacy-link");
+  await expect(link).toHaveText(/^(Privacy|Privacidad)$/);
+  await expect(link).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("privacy")).toHaveCount(0);
+  // inside the box, at the left of its row of tools: reached by keyboard after the field and before the button that sends
+  const frame = (await page.locator("form.qbox").boundingBox())!;
+  const at = (await link.boundingBox())!;
+  const send = (await page.getByTestId("send").boundingBox())!;
+  expect(at.y).toBeGreaterThan((await box(page).boundingBox())!.y);
+  expect(at.y + at.height).toBeLessThanOrEqual(frame.y + frame.height);
+  expect(at.x + at.width).toBeLessThan(send.x);
+  expect(at.height).toBeGreaterThanOrEqual(44);
+  await box(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  await page.keyboard.press("Enter");
+  // the text opens under the box: the short line, then the full paragraph, under a heading and "Close"
+  const text = page.getByTestId("privacy");
+  await expect(text).toBeVisible();
+  await expect(link).toHaveAttribute("aria-expanded", "true");
+  await expect(link).toHaveAttribute("aria-controls", "privacy-text");
+  expect((await text.boundingBox())!.y).toBeGreaterThan(frame.y + frame.height - 1);
+  await expect(text).toContainText(/Your question goes to outside services\. The server does not store it\./);
   const full = page.getByTestId("privacy-full");
   await expect(full).toBeVisible();
   for (const name of ["OpenAI", "Anthropic", "Cloudflare"]) await expect(full).toContainText(name);
@@ -82,18 +94,56 @@ test("the privacy line stands by the box, and Details unfolds the full paragraph
   // the order in which a question leaves the server: the answer's model first, for every question, then the search
   await expect(full).toContainText("are first sent to Anthropic (to put the question in the other of Spanish and English, and to make a follow-up stand alone); the question and that translation are sent to OpenAI (to search by meaning); then your question and the evidence shown are sent to the model that writes the answer (at OpenAI; at Anthropic when that one is not set, is not available or has written its answers for the day); and your question and the answer, with the text around the words it quotes, are sent to Anthropic (to read each sentence beside its quotes)");
   await expect(full).toContainText("writes nothing to disk");
-  // the footer is one line, with no company name; "How it works" is the site's own page, the source the repository
-  const footer = page.locator("footer.site-foot");
+  // Esc shuts it and focus goes back to the link; so does "Close"
+  await page.getByTestId("privacy-close").focus();
+  await page.keyboard.press("Escape");
+  await expect(text).toHaveCount(0);
+  await expect(link).toBeFocused();
+  await link.click();
+  await page.getByTestId("privacy-close").click();
+  await expect(text).toHaveCount(0);
+  await expect(link).toBeFocused();
+  // the page's foot is in the page's language, with no company name; "How it works" is the site's own page
+  const footer = page.getByTestId("site-foot");
+  await expect(footer).toBeVisible();
+  await expect(page.locator("footer.site-foot")).toBeHidden();       // the research tools' footer is not on this page
   await expect(footer).not.toContainText(/OpenAI|Anthropic|Cloudflare/);
   await expect(footer.getByRole("link", { name: "How it works" })).toHaveAttribute("href", "/how-it-works");
   await expect(footer.getByRole("link", { name: "Source · MIT" })).toHaveAttribute("href", "https://github.com/TecnologiasVM/oxcart");
   await expect(page.locator("header.masthead").getByRole("link", { name: /How it works|Cómo funciona/ })).toHaveAttribute("href", "/how-it-works");
-  // in a conversation it stands under the box
+});
+
+test("in a conversation Privacy stands at the foot of the conversations, and its text opens above the box", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mock(page);
+  await page.goto("/");
   await ask(page, "A question?");
   await expect(newest(page).getByTestId("evidence-button")).toBeVisible();
-  const composerBottom = (await box(page).boundingBox())!;
-  const threadLine = (await page.getByTestId("privacy").boundingBox())!;
-  expect(threadLine.y).toBeGreaterThan(composerBottom.y + composerBottom.height - 1);
+  await expect(page.locator("form.qbox").getByTestId("privacy-link")).toHaveCount(0);   // the box keeps its room for the question
+  const link = page.getByTestId("rail").getByTestId("privacy-link");
+  await expect(link).toBeVisible();
+  await link.click();
+  const text = page.getByTestId("privacy");
+  await expect(text).toBeVisible();
+  await expect(page.getByTestId("privacy-close")).toBeFocused();
+  const frame = (await page.locator("form.qbox").boundingBox())!;
+  const shown = (await text.boundingBox())!;
+  expect(shown.y + shown.height).toBeLessThanOrEqual(frame.y);         // above the box, in the dock
+  expect(shown.height).toBeLessThanOrEqual(900 * 0.44 + 2);            // it never takes the screen from the conversation
+  // its heading and "Close" stay in view while the text scrolls
+  await text.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(page.getByTestId("privacy-close")).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(text).toHaveCount(0);
+  await expect(link).toBeFocused();
+  // a phone: the list is the menu, which gives way to the conversation when the text opens
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId("conversations-button").click();
+  await page.getByTestId("rail").getByTestId("privacy-link").click();
+  await expect(page.getByTestId("rail")).toHaveCount(0);
+  await expect(text).toBeVisible();
+  await page.getByTestId("privacy-close").click();
+  await expect(page.getByTestId("conversations-button")).toBeFocused();
 });
 
 test("a question holds at most 300 characters, and the box counts down the last 60", async ({ page }) => {
@@ -134,9 +184,17 @@ test("the page speaks Spanish and English", async ({ page }) => {
   await page.goto("/");
   const toggle = page.getByTestId("lang-toggle");
   const before = await page.locator("h1").first().innerText();
+  // two short names, the chosen one pressed; the other one changes the language
+  await expect(page.getByTestId("lang-current")).toHaveText("EN");
+  await expect(page.getByTestId("lang-current")).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveText("ES");
+  await expect(toggle).toHaveAccessibleName("Español");
   await toggle.click();
   await expect(page.locator("h1").first()).not.toHaveText(before);
+  await expect(page.getByTestId("lang-current")).toHaveText("ES");
+  await page.getByTestId("privacy-link").click();
   await expect(page.getByTestId("privacy")).toContainText("Su pregunta va a servicios externos.");
+  await expect(page.getByTestId("site-foot")).toContainText("Cómo funciona");   // the foot is in the page's language
   await page.reload();
   await expect(page.locator("h1").first()).not.toHaveText(before);   // the choice is remembered
 });
@@ -261,7 +319,9 @@ test("searching: the first seconds show the bar and one line, in view at the foo
   await expect(turn.getByTestId("searching-bar")).toBeInViewport();
   await expect(turn).toContainText(/Searching…|Buscando…/);
   await expect(turn.getByTestId("waiting")).toHaveCount(0);           // no waiting lines in the first seconds
-  await expect(page.getByRole("button", { name: /^(Searching…|Buscando…)$/ })).toBeDisabled();
+  // while it is on its way the place of the button that sends is "Stop"
+  await expect(page.getByTestId("send")).toHaveCount(0);
+  await expect(page.getByTestId("stop")).toBeVisible();
   answer();
   await expect(turn.getByTestId("evidence-button")).toBeVisible();
   await expect(turn.getByTestId("searching-bar")).toHaveCount(0);
@@ -644,7 +704,7 @@ test("storage blocked or full does not break the page", async ({ page }) => {
   await ask(page, "A question in a browser that keeps nothing?");
   await expect(newest(page).getByTestId("written-answer")).toBeVisible();
   await page.getByTestId("lang-toggle").click();
-  await expect(page.getByTestId("privacy")).toContainText("Su pregunta");
+  await expect(page.getByTestId("site-foot")).toContainText("Código · MIT");
 });
 
 test("a follow-up is sent with the turns it follows, and the page says what was searched", async ({ page }) => {
@@ -698,7 +758,8 @@ test("a turn arriving with Evidence open: the panel stays on the answer it was o
   await page.goto("/");
   const first = page.getByTestId("turn").first();
   await first.getByTestId("evidence-button").click();
-  await expect(panel(page)).toHaveAttribute("role", "complementary");  // docked: the conversation stays usable
+  await expect(panel(page)).toHaveRole("complementary");               // beside the thread: the conversation stays usable
+  await expect(page.locator(".conv")).not.toHaveAttribute("inert", "");
   await ask(page, "And who printed it?");
   await expect(page.getByTestId("turn")).toHaveCount(2);
   await expect(newest(page).getByTestId("searching-bar")).toBeVisible();
@@ -853,30 +914,51 @@ test("Evidence, Graph: the answer, its sources, the cited card's printer, act an
   await expect(page.getByTestId("tab-graph")).toHaveAttribute("aria-selected", "true");
   const drawing = panel(page).getByTestId("graph-drawing");
   await expect(drawing).toBeVisible();
-  // the box takes its proportions from the data
-  const ratio = await drawing.evaluate((el) => getComputedStyle(el).aspectRatio);
-  expect(ratio).toMatch(/^640 \/ \d+$/);
+  await expect(drawing).toHaveRole("group");
+  await expect(drawing).toHaveAccessibleName("The graph of this answer");
+  // the answer's block, then a box for each source it cites, each with its mark
+  await expect(panel(page).getByTestId("graph-root")).toHaveText("Answer");
   const nodes = panel(page).getByTestId("graph-node");
   const names = await nodes.evaluateAll((all) => all.map((n) => n.getAttribute("aria-label")));
-  expect(names).toContain("Answer");
-  expect(names).toContain("Source 1: A test issue (CR-TEST-ISSUE)");
-  expect(names).toContain("Source 2: A TEST DOCUMENT, page 12");
-  expect(names).toContain("A test issue, printed by: A printer");
-  expect(names).toContain("A test issue, authorized by: Test decree 1, 2 January 1889");   // dates in words, no repeated word
-  expect(names).toContain("Another test issue, authorized by: Act 7 (law), May 1890");
-  expect(names).toContain("A test issue, stamp T1");
-  expect(names).toContain("Found, not cited by the answer: Another test issue (CR-OTHER-TEST-ISSUE)");
-  await expect(panel(page).locator(".g-node--found")).not.toHaveCount(0);
-  // only a node that does something takes focus: the cited sources and the card found and not cited
-  const acting = panel(page).locator("[data-testid=graph-node][tabindex='0']");
-  expect(await acting.evaluateAll((all) => all.map((n) => n.getAttribute("aria-label")))).toEqual([
+  expect(names).toEqual([
     "Source 1: A test issue (CR-TEST-ISSUE)",
     "Source 2: A TEST DOCUMENT, page 12",
     "Found, not cited by the answer: Another test issue (CR-OTHER-TEST-ISSUE)",
   ]);
+  await expect(nodes.nth(0).locator(".badge")).toHaveText("1");
+  await expect(nodes.nth(1).locator(".badge")).toHaveText("2");
+  await expect(nodes.nth(2).locator(".badge")).toHaveCount(0);
+  // a card's relations stand beside it, each under its name: they are text, read as it is written
+  const rows = drawing.locator(".dg__row");
+  await expect(rows.nth(0).locator(".dr")).toHaveText(["printed byA printer", "authorized byTest decree 1, 2 January 1889", "its stampsT1T2"]);   // dates in words
+  await expect(rows.nth(1).locator(".dr")).toHaveCount(0);            // a passage has none
+  await expect(rows.nth(2).locator(".dr")).toHaveText(["printed byAnother printer", "authorized byAct 7 (law), May 1890", "its stampsT9"]);
+  // what was found and not cited stands apart, under its own line, dashed
+  await expect(drawing.locator(".dg__found")).toHaveText("Found, not cited by the answer");
+  await expect(panel(page).locator(".dn--found")).toHaveCount(1);
+  expect(await panel(page).locator(".dn--found").evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dashed");
+  // the wires are drawn from where the boxes are: one from the answer to each source it cites, one from a card to
+  // each of its relations, and none from the answer to what it does not cite
+  const wires = await drawing.locator("svg.dg__wires path").evaluateAll((all) => all.map((w) => w.getAttribute("class")));
+  expect(wires.filter((c) => c === "w w--cites")).toHaveLength(2);
+  expect(wires.filter((c) => c === "w")).toHaveLength(3);
+  expect(wires.filter((c) => c === "w w--found")).toHaveLength(3);
+  const ends = await drawing.evaluate((dg) => {
+    const o = dg.getBoundingClientRect();
+    const root = dg.querySelector(".dg__root")!.getBoundingClientRect();
+    const first = dg.querySelector(".dn")!.getBoundingClientRect();
+    const d = dg.querySelector("path.w--cites")!.getAttribute("d")!;
+    const nums = d.match(/-?[\d.]+/g)!.map(Number);
+    return { from: [nums[0], nums[1]], to: nums[nums.length - 1], root: [root.right - o.left, (root.top + root.bottom) / 2 - o.top], node: first.left - o.left };
+  });
+  expect(Math.abs(ends.from[0] - ends.root[0])).toBeLessThan(1);      // it leaves the answer's right edge, at its middle
+  expect(Math.abs(ends.from[1] - ends.root[1])).toBeLessThan(1);
+  expect(Math.abs(ends.to - ends.node)).toBeLessThan(1);              // and ends on the source's left edge
+  // only a box that does something takes focus: the cited sources and the card found and not cited
+  const acting = panel(page).locator("[data-testid=graph-node][tabindex='0']");
+  await expect(acting).toHaveCount(3);
   for (const node of await acting.all()) await expect(node).toHaveAttribute("role", "button");
-  await expect(panel(page).locator(".g-node--stamp[tabindex], .g-node--leaf[tabindex], .g-node--answer[tabindex]")).toHaveCount(0);
-  await expect(panel(page).locator(".g-node--stamp").first()).toHaveAttribute("role", "img");
+  await expect(drawing.locator(".dg__root[tabindex], .db[tabindex]")).toHaveCount(0);
   // Enter on a cited source opens Sources at it
   await acting.nth(1).focus();
   await page.keyboard.press("Enter");
@@ -891,20 +973,36 @@ test("Evidence, Graph: the answer, its sources, the cited card's printer, act an
   await expect(other.locator("summary")).toBeFocused();
   await page.getByTestId("tab-graph").click();
   // the same as a list
+  await expect(panel(page).getByTestId("view-graph")).toHaveAttribute("aria-pressed", "true");
   await panel(page).getByTestId("view-list").click();
-  await expect(drawing).toBeHidden();
+  await expect(drawing).toHaveCount(0);
   await expect(panel(page).getByTestId("graph-list")).toContainText("A printer");
+  await expect(panel(page).getByTestId("graph-list")).toContainText("Answer");   // the list's first line is the same word as the diagram's block
   await noOverflow(page, "graph, 1440");
 });
 
-test("Evidence, Graph on a phone: the list alone", async ({ page }) => {
+test("Evidence, Graph on a phone: the same diagram, each box hung under the one it comes from, where the thread was", async ({ page }) => {
   await openNewest(page, 360);
-  await expect(panel(page).getByTestId("graph-list")).toBeVisible();
-  await expect(panel(page).getByTestId("graph-drawing")).toBeHidden();
-  await expect(panel(page).getByTestId("view-graph")).toBeHidden();
-  // on a phone the sheet covers the screen
+  const drawing = panel(page).getByTestId("graph-drawing");
+  await expect(drawing).toBeVisible();
+  await expect(panel(page).getByTestId("view-list")).toBeVisible();
+  // every box stands under the answer's block and to its right, and the wires come down a trunk
+  const shape = await drawing.evaluate((dg) => {
+    const root = dg.querySelector(".dg__root")!.getBoundingClientRect();
+    const nodes = [...dg.querySelectorAll(".dn:not(.dn--found)")].map((n) => n.getBoundingClientRect());
+    return { under: nodes.every((n) => n.top >= root.bottom), right: nodes.every((n) => n.left > root.left), wires: dg.querySelectorAll("path.w--cites").length,
+      first: dg.querySelector("path.w--cites")!.getAttribute("d")! };
+  });
+  expect(shape).toMatchObject({ under: true, right: true, wires: 2 });
+  expect(shape.first).toMatch(/^M[\d.]+,[\d.]+ V/);                   // down first, then across
+  // on a phone the panel takes the thread's place under the bar: the whole width, and the bar stays
   const sheet = (await panel(page).boundingBox())!;
+  const bar = (await page.locator("header.masthead").boundingBox())!;
   expect(Math.round(sheet.width)).toBe(360);
+  expect(Math.round(sheet.y)).toBe(Math.round(bar.height));
+  await expect(page.locator(".conv")).toHaveAttribute("inert", "");
+  await panel(page).getByTestId("view-list").click();
+  await expect(panel(page).getByTestId("graph-list")).toBeVisible();
   await noOverflow(page, "graph, 360");
 });
 
@@ -936,8 +1034,15 @@ test("Evidence, Cards and passages: what the answer cites starts open, the rest 
   await expect(passages).toHaveCount(2);
   await expect(passages.first()).toHaveAttribute("open", "");
   await expect(passages.first()).toContainText("A TEST DOCUMENT");
-  await expect(passages.first().locator(".mark")).toHaveText("2");
-  await expect(passages.nth(1).locator(".mark")).toHaveCount(0);
+  await expect(passages.first().locator(".badge")).toHaveText("2");
+  await expect(passages.nth(1).locator(".badge")).toHaveCount(0);
+  // each fold is opened and closed by a control 44 px wide, drawn + and −
+  const sign = (n: number) => cards.nth(n).locator("summary").evaluate((el) => {
+    const after = getComputedStyle(el, "::after");
+    return [after.content, after.width, after.height];
+  });
+  expect(await sign(0)).toEqual(['"−"', "44px", "44px"]);
+  expect(await sign(1)).toEqual(['"+"', "44px", "44px"]);
 });
 
 test("Evidence, How it was made: the steps, the model call, the check of the citations and the raw scores", async ({ page }) => {
@@ -973,7 +1078,7 @@ test("Evidence by keyboard: the tab list moves with the arrows, Home and End", a
   await expect(page.getByTestId("tab-made")).toHaveAttribute("aria-controls", "ev-panel-made");
 });
 
-test("Evidence as a sheet: focus stays inside, Esc closes it, and focus returns to the button", async ({ page }) => {
+test("Evidence in the thread's place: the thread is out of reach, the bar stays, Esc closes it, and focus returns to the button", async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 900 });
   await seed(page, [THREAD[0]]);
   await mock(page);
@@ -983,24 +1088,35 @@ test("Evidence as a sheet: focus stays inside, Esc closes it, and focus returns 
   await expect(button).toHaveAttribute("aria-controls", "evidence-panel");
   await button.focus();
   await page.keyboard.press("Enter");
-  await expect(panel(page)).toHaveAttribute("role", "dialog");
-  await expect(panel(page)).toHaveAttribute("aria-modal", "true");
-  await expect(button).toHaveAttribute("aria-expanded", "true");
+  // not a dialog: it stands where the thread stood, under the bar, and the thread behind it cannot be reached
+  await expect(panel(page)).toHaveRole("complementary");
+  await expect(panel(page)).not.toHaveAttribute("aria-modal", "true");
+  await expect(page.locator(".conv")).toHaveAttribute("inert", "");
+  await expect(page.getByTestId("site-foot")).toHaveAttribute("inert", "");
+  expect(await page.evaluate(() => document.documentElement.classList.contains("place-lock"))).toBe(true);   // the page behind does not scroll
+  const at = (await panel(page).boundingBox())!;
+  expect([Math.round(at.x), Math.round(at.y), Math.round(at.width), Math.round(at.y + at.height)]).toEqual([0, 64, 820, 900]);
   await expect(page.getByTestId("tab-graph")).toBeFocused();
-  // backwards past the first control, forwards past the last, and on through the panel
-  const keys = ["Shift+Tab", "Shift+Tab", "Tab", ...Array(25).fill("Tab"), ...Array(5).fill("Shift+Tab")];
+  // by keyboard, forwards and backwards: focus is in the panel or in the bar, never on something behind the panel
+  const keys = ["Shift+Tab", "Shift+Tab", "Shift+Tab", ...Array(30).fill("Tab"), ...Array(8).fill("Shift+Tab")];
   for (const key of keys) {
     await page.keyboard.press(key);
-    expect(await page.evaluate(() => document.getElementById("evidence-panel")?.contains(document.activeElement)), key).toBe(true);
+    const where = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return "page";
+      if (document.getElementById("evidence-panel")?.contains(el)) return "panel";
+      if (document.querySelector("header.masthead")?.contains(el)) return "bar";
+      return `behind: ${el.tagName}.${el.className}`;
+    });
+    expect(["panel", "bar", "page"], key).toContain(where);
   }
   await page.getByTestId("evidence-close").focus();
-  await page.keyboard.press("Shift+Tab");                             // from the first control, round to the last
-  expect(await page.evaluate(() => document.activeElement?.getAttribute("data-testid"))).not.toBe("evidence-close");
-  expect(await page.evaluate(() => document.getElementById("evidence-panel")?.contains(document.activeElement))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
   await expect(button).toBeFocused();
   await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".conv")).not.toHaveAttribute("inert", "");
+  expect(await page.evaluate(() => document.documentElement.classList.contains("place-lock"))).toBe(false);
 });
 
 test("a source mark opens Evidence on Sources at that source, and focus returns to the mark", async ({ page }) => {
@@ -1090,7 +1206,7 @@ test("screenshots of the main states at 360, 820 and 1440 px (kept under test-re
     await page.reload();
     await expect(page.getByRole("button", { name: /A stored example question\?/ })).toBeVisible();
     await shot("01-first", width);
-    await page.getByTestId("privacy").getByText("Details").click();
+    await page.getByTestId("privacy-link").click();
     await shot("02-first-privacy-open", width);
     await ask(page, "When was the test issue placed on sale?");
     await expect(newest(page).getByTestId("written-answer")).toBeVisible();
