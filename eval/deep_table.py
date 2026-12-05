@@ -190,7 +190,9 @@ def question_numbers(row: dict, grade: dict | None = None, asked: str | None = N
         "floor": note.get("floor"), "graded": note.get("graded"), "grader": note.get("grader"), "kept": note.get("kept"),
         "to_writer": note.get("to_writer"),
         "calls": [{"purpose": c["purpose"], "state": c["state"], "seconds": c["seconds"], "input_tokens": c["input_tokens"],
-                   "output_tokens": c["output_tokens"], **({"model": c["model"]} if c.get("model") else {})} for c in calls],
+                   "output_tokens": c["output_tokens"], **({"model": c["model"]} if c.get("model") else {}),
+                   # the second check's call: whether its reply held any reasoning (two such calls: it was asked again)
+                   **({"reasoned": c["reasoned"]} if "reasoned" in c else {})} for c in calls],
         "usd": {"model_calls": round(chat_arm.cost(calls), 5), "credits": round(credits * USD_PER_CREDIT, 5),
                 "total": round(chat_arm.cost(calls) + credits * USD_PER_CREDIT, 5)},
     })

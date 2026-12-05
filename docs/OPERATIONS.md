@@ -51,7 +51,9 @@ For whoever runs the service:
   answer: one that comes with no layout is drawn as before.
 - **The call that writes is longer.** It may use 3,000 output tokens and 4,000 more for its thinking, and is
   allowed 45 seconds. The whole reply is waited for: nothing is shown while it is written.
-- **The second check is one more call, and it can be turned off.** It is allowed 20 seconds; past that, or on
+- **The second check is one more call, and it can be turned off.** When its reply held no reasoning (the
+  model decides that for itself) the call is made once more, inside the same 20 seconds and as one more of
+  the day's calls; a question's log line then holds two `verify` calls, each with `reasoned`. It is allowed 20 seconds; past that, or on
   any failure of the call, the answer is shown with the check of the quotes alone and "How it was made" says
   the sentences were not read again. So the backend waits up to 70 seconds for an answer (110 with two
   writers, below; the web search adds up to 14 to each) and the page up to 135. `ANSWER_VERIFY=off` on the backend, and a restart, serve the answer without that call: no build, and
@@ -195,7 +197,7 @@ For whoever runs the service:
   mode's (unset: the quick mode's first writer at effort `medium`); with no key of the first writer, Claude
   Haiku 5.5 writes.
 - **What a deep question uses.** Five model calls, six with a second round (the rewriting, the plan, the
-  grader once or twice, the writer, the second check), each one of the day's `ANSWER_LIMIT_PER_DAY`; at most
+  grader once or twice, the writer, the second check; one more when the second check is asked again), each one of the day's `ANSWER_LIMIT_PER_DAY`; at most
   8 search credits and 4 extract credits of the first key, inside its guard of a day
   (`WEB_PAID_CREDITS_PER_DAY`). It counts as 5 questions against a visitor's limits and the service's, and
   has its own: 5 a visitor a day, 40 a day in all, 2 at once. All are settings, and all are counters in
