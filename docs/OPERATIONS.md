@@ -127,9 +127,14 @@ with fixed words after it; its translation and the earlier turns do not, though 
 question can hold a subject named in an earlier turn. Nothing that identifies a visitor is sent. The text read
 of the pages kept goes with the cards and the passages to the provider that writes the answer, and what an
 answer quotes of a page goes to Anthropic for the second check. No model call is added: a written answer is
-still three. Pages of video and social sites, of marketplaces and their price guides, and of the search
-service itself are never read; the list is a file, `backend/app/data/web_sites.txt`, which also names the
-sites whose kind is shown beside a source. A person should look at that list from time to time.
+still three. Pages of video and social sites, of marketplaces, dealers' shops and price guides, and of the
+search service itself are never read; the list is a file, `backend/app/data/web_sites.txt`, which also names
+the sites whose kind is shown beside a source. A person should look at that list from time to time: one site
+was moved to the tier that is not read after an answer cited an asking price (a model reading answers in
+private saw it; no person had). A page's
+title is shown to the reader and given to no writer and to no check, since a site's title can say anything;
+a sentence that cites a web page and states a year or a date found in none of the sources it cites is
+removed, with no model.
 
 For whoever runs the service:
 
@@ -174,8 +179,10 @@ search's own thread, beside the stores, so it can hold back the answer that make
 A second mode a visitor can choose, "Deep research": a plan of the question's facets, each facet searched in
 both stores and on the web, the best pages opened whole, a grader that removes what is off the question, and a
 longer answer from more sources
-([backend/README.md](../backend/README.md#the-deep-mode-deep_mode-off-by-default)). **It is off unless two
-settings turn it on, so a deploy of this version changes nothing by itself.**
+([backend/README.md](../backend/README.md#the-deep-mode-deep_mode-off-by-default)). The cards and passages a
+quick answer would be written from always reach the deep writer; the grader removes among the others only.
+**It is off unless two settings turn it on, so a deploy of this version changes nothing by itself.** The
+hosted demo has both.
 
 For whoever runs the service:
 
@@ -203,18 +210,22 @@ For whoever runs the service:
   response carries a line of progress at each step and a heartbeat whenever 10 seconds pass without a line
   (`STREAM_HEARTBEAT_SECONDS`), in both modes, so the longest silence of a response is now 10 seconds where it
   was the writer's whole wait. The answer's text still comes in one piece, after both checks.
-- **Whether the host cuts a long request is not known.** The deep mode has not run on the host: it is off
-  there. The longest answer seen on the host is 34.8 seconds, a quick one. What is done for it: no silence
-  longer than 10 seconds, which is what an idle limit would cut; and if a response ends before its answer the
-  page says the answer was cut and offers the quick mode. The first deep question asked on the host tells: its "How it was made" shows the seconds, and the log
-  line of a question holds its state.
-- **What was measured:** one run of twelve questions, each once, Claude Haiku 5.5 writing, on a development
-  machine ([EVALUATION.md](../EVALUATION.md#the-deep-mode)). The answer was on the page after 53.0 s at the
-  median and 75.7 s at most, the first line of progress after 1.0 s. A question cost 0.067 USD at the median
-  (0.075 at most): 0.007 USD of model calls and 6 to 8 credits of the search service. At those numbers the
-  day's 200 model calls are about 33 deep questions when nothing else is asked, so that limit is reached
-  before the 40 deep questions a day. An OpenAI model as the deep writer was not measured: its cost and its
-  waits are not known.
+- **Whether the host cuts a long request.** Three deep questions were asked once each through the public
+  service on 5 December 2026, before the four changes of the second run were deployed: none was cut. The
+  answers came after 56.3, 59.6 and 105.2 seconds, with 3, 4 and 7 heartbeats, and `gpt-6.2-sol` wrote each
+  (a look, not a measurement: [EVALUATION.md](../EVALUATION.md#the-deep-mode)). So the host let a response
+  of 105 seconds through; nothing longer was seen, and the backend can wait up to 419 seconds. What is done
+  for it: no silence longer than 10 seconds, which is what an idle limit would cut; and if a response ends
+  before its answer the page says the answer was cut and offers the quick mode. The log line of a question
+  holds its state and its seconds.
+- **What was measured:** two runs of the same twelve questions, each question once in each, Claude Haiku 5.5
+  writing, on a development machine ([EVALUATION.md](../EVALUATION.md#the-deep-mode)); the second is of the
+  deep mode as it is served. In it the answer was on the page after 56.3 s at the median and 77.7 s at most,
+  the first line of progress after 1.3 s. A question cost 0.071 USD at the median (0.075 at most): 0.008 USD
+  of model calls and 7 or 8 credits of the search service. At those numbers the day's 200 model calls are
+  about 33 deep questions when nothing else is asked, so that limit is reached before the 40 deep questions
+  a day. An OpenAI model as the deep writer was not measured: its cost and its waits are not known beyond
+  the look above.
 - **Not built:** pictures from the web, stored examples of deep answers, and a store that outlives a restart.
 
 ## What is in place for running it as a service

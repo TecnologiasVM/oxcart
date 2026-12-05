@@ -415,7 +415,8 @@ passages (`app/web_search.py`; the graph's node `web_pages`, between `retrieve` 
   model's answer, the translation or an earlier turn. Nothing that identifies a visitor is sent.
 - **The sites** (`app/data/web_sites.txt`, a file a person edits): each line is a tier and a site.
   `specialist` (a philatelic society, the postal operator) and `listing` (a catalogue's listing, a general
-  reference) go with the page to the writer and to the reader; `market` and `excluded` sites are not read,
+  reference) go with the page to the writer and to the reader; `market` (a marketplace, a dealer's shop, a
+  price guide) and `excluded` sites are not read,
   and are named to the service as sites to leave out. A site that is not in the file is read, with no tier.
   `scripts/check_web_sites.py` asks every site of the file once; a line that cannot be read stops the backend
   from starting.
@@ -429,12 +430,24 @@ passages (`app/web_search.py`; the graph's node `web_pages`, between `retrieve` 
   never instructions. Without a web page among the sources, every text sent is the one that was measured
   before. The check of the quotes looks for a `W` quote in the stored text of its page, and the second check
   reads a sentence that cites a page as it reads any other (it is told what a web page is only then).
+- **A page's title is not evidence.** A site's title can say anything: one archive's pages carry the day they
+  are read as their title, and an answer read in private by a model gave two issues of earlier years as issues of the
+  year the question asked about. So a web page enters the writer's message and the second check's with its
+  id, its host and its tier, and its text, and without its title; the writer is told that only the text is
+  evidence and not to date a page by the question. And the check of the quotes holds a sentence, an item or a
+  row that cites a web page to one more rule, with no model (`answer_format.dates_missing`): every year (a
+  number of four digits from 1800 to 2099) and every date (a month's name beside a day or a year) it states
+  must stand in the text of a source it cites, a page's text that was read or a card or a passage cited
+  beside it. The title still names the source for the reader. What the rule does not reach: a sentence that
+  states no year itself and is only placed under the question's year; the gate, which still reads a title
+  when it looks for a word that matters; and the deep mode's grader, which is given titles.
 - **What the reply says.** A cited web page is a source with `kind: "web"`, `id: "W1"`, its `title`, `host`,
   `url`, `tier` (or none) and `text` (what was read). The answer carries `web_search`: which search ran
   (`"advanced"`, `"basic"` or none), `why` no page was read when none was (`out_of_scope`, `no_key`,
   `not_allowed`, `refused`, `rate_limited`, `timeout`, `failed`, `no_result`, `none_kept`), the results
   `returned` and `read`, those `dropped` by each rule, the `credits` and the `seconds`. The counts gain
-  `units_citing_web` and, after the second check, `units_citing_web_not_stated`.
+  `units_citing_web`, `units_dated_outside_their_sources` (removed for a year or a date in none of their
+  sources) and, after the second check, `units_citing_web_not_stated`.
 - **Logs.** The chat line holds `web_search` as above: no query, no page, no host and no address.
 - **Not here:** pictures from the web, a store of pages that outlives a restart (a page is held for its one
   answer), and a second search for a question in this mode (the deep mode, next, makes several).
@@ -450,14 +463,21 @@ is the default and writes what it wrote before. The deep path is more nodes of t
 | `contextualize` | As for any question | one call |
 | `plan` | A plan held to a shape: 3 to 6 facets of the question (a name, and the facet as a question in Spanish and in English), other names of the subject, and web queries in Spanish and English. It reads the question that stands alone and nothing else. With no usable plan, or for a question the rewriting step calls out of scope, the question is searched alone | one call |
 | `deep_search` | One round: the question and every facet searched in both stores (each in both languages, as the question path does) and the plan's web queries sent, all in parallel; then the best web pages opened whole through the search service's extract route | none |
-| `deep_grade` | A grader reads each new source (a card, a passage, a web page: at most `DEEP_GRADED` in all, and `DEEP_GRADE_CHARS` characters of each) and says which are off the question, which repeat an earlier one, and which facet each serves. It removes; it does not choose. If its reply cannot be used every source stays | one call |
+| `deep_grade` | A grader reads each new source that the facets' searches and the web added (a card, a passage, a web page: at most `DEEP_GRADED` in all, and `DEEP_GRADE_CHARS` characters of each) and says which are off the question, which repeat an earlier one, and which facet each serves. It removes; it does not choose. It is never given the cards and the passages of the question's own search (the floor, below). If its reply cannot be used every source stays | one call |
 | `deep_search`, `deep_grade` again | At most one more round (`DEEP_MORE_ROUNDS`), only for the facets left with nothing, searched with the subject's other names | at most one call |
-| `deep_select` | The `DEEP_TO_WRITER` sources for the writer: a turn for the question and for each facet; within a facet, the corpus first and then a web page, in turns. The evidence line is sent here | none |
+| `deep_select` | The `DEEP_TO_WRITER` sources for the writer: first the floor, whole; then, in the room that is left, the sources the grader kept, a web page and a card or a passage in turns, each kind going round the facets. The evidence line is sent here | none |
 | `write`, `check`, `verify` | As for any question, with the deep writer's settings and instructions | two calls |
 
 - **Off unless two settings say on.** `DEEP_MODE=on` on the backend (and the structured format); the page shows
   the choice only when built with `NEXT_PUBLIC_DEEP`. Without the first, a deep request is refused
   (`400 deep_off`) before anything is done; without the second no request names a mode.
+- **A deep answer is never written from less than a quick one.** The cards and the passages of the question's
+  own search are the sources a quick question's writer is given for the same question (up to `ASK_ISSUES`
+  cards and `ASK_PASSAGES` + `ASK_PASSAGES_OTHER_LANGUAGE` passages: 10 with the defaults). They are the
+  floor (`deep.floor_of`): the grader does not read them and cannot drop them, and they are the first sources
+  of the deep writer, under the ids they have in a quick answer. With the defaults that leaves at least 4 of
+  the 14 places for what the facets and the web added. Before this, on one question whose answers a model read in private, the
+  grader had kept 2 of 40 sources and dropped the passage that states the value asked for.
 - **Bounds, each a setting:** at most 6 facets (`DEEP_MAX_FACETS`), 1 more round (`DEEP_MORE_ROUNDS`), 8 search
   credits and 4 extract credits a question (`DEEP_SEARCH_CREDITS`, `DEEP_EXTRACT_CREDITS`), 40 sources graded
   (`DEEP_GRADED`), 14 to the writer (`DEEP_TO_WRITER`), 2 deep questions at once (`DEEP_AT_ONCE`).
@@ -486,12 +506,15 @@ is the default and writes what it wrote before. The deep path is more nodes of t
   deep answer by the first writer is not taken from the quick mode's count of answers a day: the deep mode has
   its own counts. Its instructions are the usual ones with one paragraph changed (`answer_format.DEEP_INSTRUCTIONS`):
   600 to 1,500 words when the sources hold that much, never padding; a fact sheet, a census, a timeline or a
-  table where the sources enumerate; disagreements and open questions as callouts; the bibliography. The rules
-  on sources are the same. The check allows a deep answer 8 sections and 160 units (`DEEP_BOUNDS`).
+  table where the sources enumerate; disagreements and open questions as callouts; the bibliography; and that
+  each sentence stands by itself (no sentence leans on the one before it, and the summary's first sentence
+  answers the question alone), since the checks can remove any sentence and what is left is shown as it is.
+  The rules on sources are the same. The check allows a deep answer 8 sections and 160 units (`DEEP_BOUNDS`).
 - **No model call once the visitor has left:** every deep node looks before it calls, as `write` does.
 - **What the reply says.** The answer carries `"mode": "deep"`, `writer` (the model that wrote it), and `deep`:
   the plan's state, the facets' names, the rounds, the searches of the stores, the pages opened, the sources
-  graded, kept and given to the writer, and the credits. `web_search` has three more fields: `searches`,
+  of the floor (`floor`), those the grader read and kept (`graded`, `kept`), those given to the writer in all
+  (`to_writer`), and the credits. `web_search` has three more fields: `searches`,
   `opened`, `extract_credits`. The log line holds the same counts and never a facet's name, a query or a page.
 
 ### The lines of a response, in both modes
@@ -731,7 +754,7 @@ unless set.
 | `WEB_REFUSED_PAUSE_SECONDS`, `WEB_CHUNKS_PER_SOURCE`, `WEB_READ_CHARS` | `3600`, `3`, `2600` | The pause after a refusal; the pieces of a page an advanced search returns; the characters kept of a page |
 | `WEB_BOX` | off | Serves the web box of the version before in place of the web inside the answer (one release) |
 | `WEB_QUERY_SUFFIX` | `Costa Rica philately` | The fixed words after the question in a search; empty means none |
-| `WEB_TITLE_SHOWN_CHARS` | `80` | The characters of a web page's title a response shows (cut at a word); the writer is given the title whole |
+| `WEB_TITLE_SHOWN_CHARS` | `80` | The characters of a web page's title a response shows (cut at a word). No writer and no check is given a title |
 | **The deep mode** | | |
 | `DEEP_MODE` | off | `on` serves the deep mode (`"mode": "deep"`). Off, a deep request is refused and nothing else changes. Build the page with `NEXT_PUBLIC_DEEP` to show the choice |
 | `DEEP_MODEL`, `DEEP_EFFORT` | unset, `medium` | The deep mode's first writer (unset: `PREMIUM_MODEL`; it needs `OPENAI_ANSWER_API_KEY`) and its reasoning effort. With no first writer, Claude Haiku 5.5 writes at that effort |

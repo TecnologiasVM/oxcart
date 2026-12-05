@@ -16,7 +16,7 @@ from app.web_search import Client, DayCredits, Sites, WebSearch, keep, words_tha
 
 from test_ask import Fakes, fakes, make_client, session_of  # noqa: F401  (fakes and make_client are fixtures)
 from test_chat import ask, claude, lines_of, response, text_block
-from test_structured import SOURCES, StructuredModel, cite, reply, unit
+from test_structured import FLOOD, SOURCES, StructuredModel, cite, reply, unit
 
 QUESTION = "What was the made-up rate of a letter in 1934?"
 PAGE_TEXT = ("Made-up page text: the rate of a letter to the made-up place was 25 centavos in 1934, "
@@ -106,6 +106,9 @@ def test_the_sites_file_is_read_and_leaves_out_the_sites_that_were_left_out_befo
     assert len({domain for _, domain, _ in sites.entries}) == len(sites.entries)            # no site twice
     assert all(tier in web_search.NOT_READ for tier, _, anywhere in sites.entries if anywhere)
     assert any(tier == "specialist" for tier, _, _ in sites.entries) and any(tier == "listing" for tier, _, _ in sites.entries)
+    # a dealer's shop is a market site: its pages are not read (it stood among the specialist sites until a
+    # deep answer cited its asking price)
+    assert sites.tier_of("estampillascr.com") == "market" and sites.not_read("www.estampillascr.com")
 
 
 def test_a_host_has_the_tier_of_its_site():
@@ -385,12 +388,78 @@ def test_with_a_web_page_both_writers_are_told_the_same_rules_for_it():
     assert model._client.messages.requests[0]["system"] == usual
 
 
-def test_a_web_page_enters_the_message_as_a_source_with_its_host_and_tier():
+def test_a_web_page_enters_the_message_as_a_source_with_its_host_and_tier_and_without_its_title():
     message = answer_format.message("What was the rate?", "en", [*SOURCES, WEB_SOURCE, {**WEB_SOURCE, "index": 1, "tier": None}])
-    assert ('<source id="W1" kind="web page" title="A \'made-up\' page about rates ‹b›" host="society.example" tier="specialist">\n'
-            + PAGE_TEXT + "\n</source>") in message
-    assert '<source id="W2" kind="web page" title="A \'made-up\' page about rates ‹b›" host="society.example">' in message
+    assert ('<source id="W1" kind="web page" host="society.example" tier="specialist">\n' + PAGE_TEXT + "\n</source>") in message
+    assert '<source id="W2" kind="web page" host="society.example">' in message
+    assert "page about rates" not in message and 'kind="catalogue card" title="' in message     # a card and a passage keep theirs
     assert message.index('id="C1"') < message.index('id="L3"') < message.index('id="W1"')      # the corpus first
+
+
+# ---------------------------------------------------------------- a web page's title is not evidence
+DATED_PAGE = {"kind": "web", "index": 0, "title": "Made-up archive, 4 December 2025", "host": "post.example",
+              "url": "https://post.example/archive/7", "tier": "specialist",
+              "text": "The made-up bird issue has four values. It was put on sale on 14 July 2019 at the made-up office."}
+
+
+def test_no_writer_and_no_check_is_given_the_title_of_a_web_page_and_the_reader_still_is():
+    sources = [*SOURCES, DATED_PAGE]
+    for given in (answer_format.message("Which made-up issues are of 2025?", "en", sources),
+                  json.dumps(OpenAIWriter().request_body("Which made-up issues are of 2025?", "en", sources))):
+        assert "post.example" in given and "archive" not in given and "December" not in given
+    for told in (answer_format.WEB_INSTRUCTIONS, answer_format.FIRST_WEB_INSTRUCTIONS, answer_format.DEEP_WEB_INSTRUCTIONS):
+        assert "Only the text of a web page is evidence" in told and "must stand in the text of a source it cites" in told
+    assert "Only the text of a web page is evidence" not in answer_format.INSTRUCTIONS + answer_format.DEEP_INSTRUCTIONS
+    quoted = []
+    answer = answer_format.check(reply(summary=[unit("The made-up bird issue has four values.", cite("W1", "The made-up bird issue has four values"))]),
+                                 sources, "Which made-up issues are of 2025?", "en", quoted)
+    claimed = answer_format.claims(answer, quoted, sources)
+    said = answer_format.verify_message("Which made-up issues are of 2025?", claimed)
+    assert '<cite source="W1" kind="web page">' in said and "archive" not in said and "December" not in said
+    assert "named by its id alone, with no title" in answer_format.verify_instructions(claimed)
+    # a card and a passage are still named to the second check by their titles
+    plain = answer_format.check(reply(summary=[unit("A clerk applied it during a flood.", FLOOD)]), SOURCES, "q", "en", quoted := [])
+    assert ' title="' in answer_format.verify_message("q", answer_format.claims(plain, quoted, SOURCES))
+    # the reader is: the answer's source carries the page's title, host and address
+    assert answer["sources"][0]["title"] == "Made-up archive, 4 December 2025" and answer["sources"][0]["url"].endswith("/archive/7")
+
+
+def test_a_year_or_a_date_of_a_sentence_that_cites_a_web_page_must_be_in_a_source_it_cites():
+    """The made-up page's title holds the day it was read; its text holds the day of the issue."""
+    sources = [*SOURCES, DATED_PAGE]
+    quote = cite("W1", "It was put on sale on 14 July 2019")
+    answer = answer_format.check(reply(
+        summary=[unit("The made-up bird issue was put on sale on 14 July 2019.", quote),                 # the text's date
+                 unit("The made-up bird issue was put on sale in 2025.", quote),                             # the title's year
+                 unit("The made-up bird issue was put on sale on 4 December 2019.", quote),                  # the title's day
+                 unit("In July 2019 the made-up office sold the bird issue.", quote)],
+        sections=[{"heading": "Made-up issues", "blocks": [{"type": "table", "columns": ["Issue", "Year"], "rows": [
+            {"cells": ["Bird issue", "2025"], "cites": [quote]}, {"cells": ["Bird issue", "2019"], "cites": [quote]}]}]}]),
+        sources, "Which made-up issues are of 2025?", "en")
+    assert [s["text"] for s in answer["sentences"]] == [
+        "The made-up bird issue was put on sale on 14 July 2019.", "In July 2019 the made-up office sold the bird issue.",
+        "Issue: Bird issue; Year: 2019"]
+    assert answer["counts"]["units_dated_outside_their_sources"] == 3 and answer["counts"]["units_citing_web"] == 6
+    # the date may stand in another source the unit cites, a card or a passage; never in a title
+    both = answer_format.check(reply(summary=[unit("A clerk applied it in the flood of 1911, and the bird issue has four values.", FLOOD,
+                                                   cite("W1", "The made-up bird issue has four values"))]), sources, "q", "en")
+    assert len(both["sentences"]) == 1 and both["counts"]["units_dated_outside_their_sources"] == 0
+    # a unit that cites no web page is not held to the rule, and an answer with no web page has no such count
+    alone = answer_format.check(reply(summary=[unit("A clerk applied it during a flood in 1999.", FLOOD)]), SOURCES, "q", "en")
+    assert len(alone["sentences"]) == 1 and "units_dated_outside_their_sources" not in alone["counts"]
+
+
+def test_a_date_is_found_in_a_source_however_the_source_writes_it():
+    missing = answer_format.dates_missing
+    assert missing("Issued on 25 June 2019.", ["Emitida el 25/06/2019 en la oficina inventada."]) == []
+    assert missing("Se emitió el 25 de junio de 2019.", ["Issued June 25th, 2019, at the made-up office."]) == []
+    assert missing("Se emitió en setiembre de 2019.", ["Sold from 15 Sept. 2019."]) == []
+    assert missing("2000 were printed in 1934.", ["Tiraje inventado: 2 000 ejemplares, 1934."]) == []
+    assert missing("Collectors may find 3 made-up varieties.", ["three made-up varieties"]) == []       # "may" is not a date
+    assert missing("Issued on 25 June 2019.", ["Read on 4 December 2025. A made-up issue for a made-up day."]) == ["2019", "25 june 2019"]
+    assert missing("Se emitió en junio de 2019.", ["Issued in July 2019."]) == ["junio de 2019"]
+    assert missing("Issued on 15 June 2019.", ["Issued in June 2019, 5 values."]) == ["15 june 2019"]
+    assert missing("The 1,934 copies.", ["no number here"]) == []                                       # a quantity is not a year
 
 
 def test_the_second_check_is_told_what_a_web_page_is_only_when_one_is_cited():
@@ -400,7 +469,7 @@ def test_the_second_check_is_told_what_a_web_page_is_only_when_one_is_cited():
                                  answer_sources, QUESTION, "en", quoted)
     claimed = answer_format.claims(answer, quoted, answer_sources)
     assert claimed[0]["cites"][0]["kind"] == "web" and "25 centavos in 1934" in claimed[0]["cites"][0]["context"]
-    assert '<cite source="W1" kind="web page" title=' in answer_format.verify_message(QUESTION, claimed)
+    assert '<cite source="W1" kind="web page">' in answer_format.verify_message(QUESTION, claimed)
     told = answer_format.verify_instructions(claimed)
     assert told is answer_format.VERIFY_WEB_INSTRUCTIONS and "or a web page that a web search returned" in told
     model = claude(response(content=[text_block(json.dumps({"verdicts": []}))]))

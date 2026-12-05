@@ -113,11 +113,13 @@ export type Progress = { step: Step; state: "start" | "done"; seconds: number };
 /**
  * What the deep steps did for an answer (the backend's `answer.deep`): the names the plan gave the parts of the
  * question (text a model wrote: drawn as text), and counts. `plan` and `grader` are "ok" or a fixed word for
- * why there was none.
+ * why there was none. `floor`: how many sources of the question's own search went to the writer without
+ * being graded (the ones a quick answer is written from); `graded` and `kept` count the others. An answer
+ * kept from before the floor has none.
  */
 export type DeepNote = {
   plan: string; facets: string[]; rounds: number; corpus_searches: number; opened: number;
-  graded: number; kept: number; to_writer: number; grader?: string;
+  graded: number; kept: number; to_writer: number; grader?: string; floor?: number;
 };
 /**
  * How a structured answer arranges its sentences: every number is an index into the answer's `sentences`.
@@ -346,12 +348,13 @@ const word = (v: unknown): v is string => typeof v === "string" && /^[a-z_]{1,40
 /** What the deep steps did, kept only when it is of its shape: at most six names of at most 80 characters, and counts. */
 export function keepDeep(value: unknown): DeepNote | null {
   if (!isRecord(value)) return null;
-  const { plan, facets, rounds, corpus_searches, opened, graded, kept, to_writer, grader } = value;
+  const { plan, facets, rounds, corpus_searches, opened, graded, kept, to_writer, grader, floor } = value;
   if (!word(plan) || !isTexts(facets) || facets.length > 6 || facets.some((name) => name.length > 80)) return null;
   if (![rounds, corpus_searches, opened, graded, kept, to_writer].every(count)) return null;
   return {
     plan, facets, rounds: rounds as number, corpus_searches: corpus_searches as number, opened: opened as number,
     graded: graded as number, kept: kept as number, to_writer: to_writer as number, ...(word(grader) ? { grader } : {}),
+    ...(count(floor) ? { floor } : {}),
   };
 }
 

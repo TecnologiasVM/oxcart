@@ -1,0 +1,1636 @@
+{
+ "label": "v15-deep",
+ "mode": "deep",
+ "judge": "codex gpt-6.1-sol (high)",
+ "questions_the_corpus_lacks": [
+  "lack-1",
+  "lack-2",
+  "lack-3",
+  "lack-4"
+ ],
+ "rule": {
+  "at_least_supported": 0.88,
+  "at_least_web_supported": 0.85,
+  "at_least_lacking_with_a_web_cite": 2,
+  "at_most_not_finished": 1,
+  "a": {
+   "supported": 93,
+   "of": 105,
+   "holds": true
+  },
+  "b": {
+   "supported": 23,
+   "of": 25,
+   "holds": true
+  },
+  "c": {
+   "with_a_web_cite": 4,
+   "of": 4,
+   "holds": true
+  },
+  "d": {
+   "not_finished": 0,
+   "of": 12,
+   "holds": true
+  },
+  "holds": true
+ },
+ "counts_by_program": {
+  "floor": {
+   "questions": 12,
+   "with_every_quick_source": 12,
+   "quick_sources": 120,
+   "among_the_deep_writers": 120,
+   "not_all": []
+  },
+  "title": {
+   "sentences_citing_a_web_page": 25,
+   "with_a_number_only_in_a_title": 0,
+   "with_a_word_only_in_a_title": 0
+  }
+ },
+ "usd_per_credit": 0.008,
+ "questions": [
+  {
+   "id": "lit-001-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.39,
+    "evidence": 17.685,
+    "answer": 40.94,
+    "steps": {
+     "plan": 1.4,
+     "corpus": 5.2,
+     "web": 5.2,
+     "reading": 8.1,
+     "writing": 17.7,
+     "checking": 33.0
+    }
+   },
+   "heartbeats": 1,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 5,
+   "rounds": 2,
+   "corpus_searches": 7,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 4,
+    "to_writer": 1
+   },
+   "credits": {
+    "search": 6,
+    "extract": 2
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 36,
+   "grader": "ok",
+   "kept": 13,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.382,
+     "input_tokens": 1675,
+     "output_tokens": 73
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 3.848,
+     "input_tokens": 1426,
+     "output_tokens": 768
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.181,
+     "input_tokens": 13628,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 1.185,
+     "input_tokens": 2696,
+     "output_tokens": 114
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 15.272,
+     "input_tokens": 10786,
+     "output_tokens": 3511
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 7.974,
+     "input_tokens": 5251,
+     "output_tokens": 1841
+    }
+   ],
+   "usd": {
+    "model_calls": 0.00712,
+    "credits": 0.064,
+    "total": 0.07112
+   },
+   "words": 134,
+   "form": {
+    "sections": 2,
+    "lists": 0,
+    "tables": 0,
+    "callouts": 1
+   },
+   "covers": "part",
+   "units": {
+    "written": 9,
+    "shown": 6,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 3,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 3,
+   "web_pages_cited": 0,
+   "sentences_citing_a_web_page": 0,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 0,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 6,
+    "yes": 6,
+    "partly": 0,
+    "no": 0,
+    "web": {
+     "sentences": 0,
+     "yes": 0,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "partly",
+    "asked": "no"
+   }
+  },
+  {
+   "id": "lit-011-en",
+   "part": "literature",
+   "lang": "en",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.154,
+    "evidence": 23.207,
+    "answer": 70.064,
+    "steps": {
+     "plan": 1.2,
+     "corpus": 5.3,
+     "web": 5.3,
+     "reading": 9.8,
+     "writing": 23.2,
+     "checking": 60.8
+    }
+   },
+   "heartbeats": 3,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 5,
+   "rounds": 2,
+   "corpus_searches": 7,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 3,
+    "to_writer": 2
+   },
+   "credits": {
+    "search": 6,
+    "extract": 2
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 38,
+   "grader": "ok",
+   "kept": 21,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.151,
+     "input_tokens": 1678,
+     "output_tokens": 75
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 4.11,
+     "input_tokens": 1428,
+     "output_tokens": 709
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.499,
+     "input_tokens": 14073,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 1.409,
+     "input_tokens": 3673,
+     "output_tokens": 166
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 37.642,
+     "input_tokens": 11609,
+     "output_tokens": 10031
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 9.188,
+     "input_tokens": 9260,
+     "output_tokens": 2296
+    }
+   ],
+   "usd": {
+    "model_calls": 0.01123,
+    "credits": 0.064,
+    "total": 0.07523
+   },
+   "words": 283,
+   "form": {
+    "sections": 4,
+    "lists": 1,
+    "tables": 0,
+    "callouts": 0
+   },
+   "covers": "part",
+   "units": {
+    "written": 17,
+    "shown": 16,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 1,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 8,
+   "web_pages_cited": 1,
+   "sentences_citing_a_web_page": 5,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 5,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 16,
+    "yes": 10,
+    "partly": 6,
+    "no": 0,
+    "web": {
+     "sentences": 5,
+     "yes": 4,
+     "partly": 1,
+     "no": 0
+    },
+    "correct": "partly",
+    "asked": "partly"
+   }
+  },
+  {
+   "id": "lit-030-es",
+   "part": "literature",
+   "lang": "es",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.249,
+    "evidence": 29.759,
+    "answer": 70.697,
+    "steps": {
+     "plan": 1.2,
+     "corpus": 4.8,
+     "web": 4.8,
+     "reading": 8.1,
+     "writing": 29.8,
+     "checking": 63.0
+    }
+   },
+   "heartbeats": 5,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 5,
+   "rounds": 1,
+   "corpus_searches": 6,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 4,
+    "to_writer": 2
+   },
+   "credits": {
+    "search": 6,
+    "extract": 2
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 32,
+   "grader": "ok",
+   "kept": 14,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.246,
+     "input_tokens": 1685,
+     "output_tokens": 54
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 3.558,
+     "input_tokens": 1417,
+     "output_tokens": 684
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.274,
+     "input_tokens": 13136,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 33.269,
+     "input_tokens": 11467,
+     "output_tokens": 8307
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 7.654,
+     "input_tokens": 6126,
+     "output_tokens": 1794
+    }
+   ],
+   "usd": {
+    "model_calls": 0.00922,
+    "credits": 0.064,
+    "total": 0.07322
+   },
+   "words": 221,
+   "form": {
+    "sections": 4,
+    "lists": 1,
+    "tables": 0,
+    "callouts": 1
+   },
+   "covers": "part",
+   "units": {
+    "written": 11,
+    "shown": 11,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 0,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 8,
+   "web_pages_cited": 1,
+   "sentences_citing_a_web_page": 2,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 2,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 11,
+    "yes": 11,
+    "partly": 0,
+    "no": 0,
+    "web": {
+     "sentences": 2,
+     "yes": 2,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "partly",
+    "asked": "yes"
+   }
+  },
+  {
+   "id": "long-1",
+   "part": "more",
+   "lang": "es",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.135,
+    "evidence": 14.669,
+    "answer": 57.523,
+    "steps": {
+     "plan": 1.1,
+     "corpus": 4.8,
+     "web": 4.8,
+     "reading": 8.1,
+     "writing": 14.7,
+     "checking": 46.1
+    }
+   },
+   "heartbeats": 4,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 6,
+   "rounds": 1,
+   "corpus_searches": 7,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 4,
+    "to_writer": 1
+   },
+   "credits": {
+    "search": 6,
+    "extract": 2
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 32,
+   "grader": "ok",
+   "kept": 13,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.132,
+     "input_tokens": 1685,
+     "output_tokens": 61
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 3.618,
+     "input_tokens": 1424,
+     "output_tokens": 729
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.321,
+     "input_tokens": 14486,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 31.412,
+     "input_tokens": 13881,
+     "output_tokens": 8026
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 11.427,
+     "input_tokens": 8173,
+     "output_tokens": 2707
+    }
+   ],
+   "usd": {
+    "model_calls": 0.01015,
+    "credits": 0.064,
+    "total": 0.07415
+   },
+   "words": 237,
+   "form": {
+    "sections": 4,
+    "lists": 0,
+    "tables": 0,
+    "callouts": 0
+   },
+   "covers": "part",
+   "units": {
+    "written": 14,
+    "shown": 12,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 2,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 4,
+   "web_pages_cited": 0,
+   "sentences_citing_a_web_page": 0,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 0,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 12,
+    "yes": 11,
+    "partly": 1,
+    "no": 0,
+    "web": {
+     "sentences": 0,
+     "yes": 0,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "no reference"
+   }
+  },
+  {
+   "id": "long-2",
+   "part": "more",
+   "lang": "en",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.438,
+    "evidence": 14.806,
+    "answer": 65.267,
+    "steps": {
+     "plan": 1.4,
+     "corpus": 5.5,
+     "web": 5.5,
+     "reading": 10.0,
+     "writing": 14.8,
+     "checking": 53.2
+    }
+   },
+   "heartbeats": 4,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 5,
+   "rounds": 1,
+   "corpus_searches": 6,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 5,
+    "to_writer": 1
+   },
+   "credits": {
+    "search": 6,
+    "extract": 2
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 32,
+   "grader": "ok",
+   "kept": 17,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.435,
+     "input_tokens": 1675,
+     "output_tokens": 69
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 4.048,
+     "input_tokens": 1422,
+     "output_tokens": 698
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.174,
+     "input_tokens": 13880,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 38.352,
+     "input_tokens": 12424,
+     "output_tokens": 9822
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 12.093,
+     "input_tokens": 10352,
+     "output_tokens": 2895
+    }
+   ],
+   "usd": {
+    "model_calls": 0.01114,
+    "credits": 0.064,
+    "total": 0.07514
+   },
+   "words": 320,
+   "form": {
+    "sections": 4,
+    "lists": 0,
+    "tables": 0,
+    "callouts": 2
+   },
+   "covers": "part",
+   "units": {
+    "written": 16,
+    "shown": 16,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 0,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 6,
+   "web_pages_cited": 0,
+   "sentences_citing_a_web_page": 0,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 0,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 16,
+    "yes": 13,
+    "partly": 3,
+    "no": 0,
+    "web": {
+     "sentences": 0,
+     "yes": 0,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "no reference"
+   }
+  },
+  {
+   "id": "long-3",
+   "part": "more",
+   "lang": "en",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.187,
+    "evidence": 26.051,
+    "answer": 64.728,
+    "steps": {
+     "plan": 1.2,
+     "corpus": 4.5,
+     "web": 4.5,
+     "reading": 7.3,
+     "writing": 26.0,
+     "checking": 56.1
+    }
+   },
+   "heartbeats": 4,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 5,
+   "rounds": 2,
+   "corpus_searches": 7,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 3,
+    "to_writer": 2
+   },
+   "credits": {
+    "search": 6,
+    "extract": 2
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 26,
+   "grader": "ok",
+   "kept": 7,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.184,
+     "input_tokens": 1675,
+     "output_tokens": 67
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 3.356,
+     "input_tokens": 1417,
+     "output_tokens": 589
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 2.937,
+     "input_tokens": 10668,
+     "output_tokens": 660
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 1.113,
+     "input_tokens": 1308,
+     "output_tokens": 36
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 30.003,
+     "input_tokens": 13027,
+     "output_tokens": 7018
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 8.656,
+     "input_tokens": 6132,
+     "output_tokens": 1957
+    }
+   ],
+   "usd": {
+    "model_calls": 0.00859,
+    "credits": 0.064,
+    "total": 0.07259
+   },
+   "words": 106,
+   "form": {
+    "sections": 3,
+    "lists": 0,
+    "tables": 0,
+    "callouts": 0
+   },
+   "covers": "part",
+   "units": {
+    "written": 7,
+    "shown": 5,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 2,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 4,
+   "web_pages_cited": 1,
+   "sentences_citing_a_web_page": 1,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 1,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 5,
+    "yes": 4,
+    "partly": 1,
+    "no": 0,
+    "web": {
+     "sentences": 1,
+     "yes": 1,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "no reference"
+   }
+  },
+  {
+   "id": "long-4",
+   "part": "more",
+   "lang": "en",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.401,
+    "evidence": 35.204,
+    "answer": 77.74,
+    "steps": {
+     "plan": 1.4,
+     "corpus": 6.7,
+     "web": 6.7,
+     "reading": 12.7,
+     "writing": 35.2,
+     "checking": 69.0
+    }
+   },
+   "heartbeats": 5,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 6,
+   "rounds": 1,
+   "corpus_searches": 7,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 4,
+    "to_writer": 0
+   },
+   "credits": {
+    "search": 6,
+    "extract": 1
+   },
+   "no_web_why": "none_kept",
+   "floor": 10,
+   "graded": 32,
+   "grader": "ok",
+   "kept": 6,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.398,
+     "input_tokens": 1678,
+     "output_tokens": 72
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 5.304,
+     "input_tokens": 1428,
+     "output_tokens": 1041
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.256,
+     "input_tokens": 12182,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 33.775,
+     "input_tokens": 10046,
+     "output_tokens": 8813
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 8.751,
+     "input_tokens": 10152,
+     "output_tokens": 2061
+    }
+   ],
+   "usd": {
+    "model_calls": 0.00996,
+    "credits": 0.056,
+    "total": 0.06596
+   },
+   "words": 242,
+   "form": {
+    "sections": 4,
+    "lists": 0,
+    "tables": 0,
+    "callouts": 1
+   },
+   "covers": "part",
+   "units": {
+    "written": 12,
+    "shown": 11,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 1,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 4,
+   "web_pages_cited": 0,
+   "sentences_citing_a_web_page": 0,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 0,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 11,
+    "yes": 11,
+    "partly": 0,
+    "no": 0,
+    "web": {
+     "sentences": 0,
+     "yes": 0,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "no reference"
+   }
+  },
+  {
+   "id": "long-5",
+   "part": "more",
+   "lang": "en",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.348,
+    "evidence": 35.112,
+    "answer": 55.104,
+    "steps": {
+     "plan": 1.3,
+     "corpus": 5.2,
+     "web": 5.2,
+     "reading": 10.0,
+     "writing": 35.1,
+     "checking": 50.2
+    }
+   },
+   "heartbeats": 3,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 5,
+   "rounds": 2,
+   "corpus_searches": 9,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 3,
+    "to_writer": 2
+   },
+   "credits": {
+    "search": 6,
+    "extract": 2
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 40,
+   "grader": "ok",
+   "kept": 7,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.343,
+     "input_tokens": 1685,
+     "output_tokens": 91
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 3.85,
+     "input_tokens": 1454,
+     "output_tokens": 727
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.278,
+     "input_tokens": 14773,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 1.606,
+     "input_tokens": 4387,
+     "output_tokens": 218
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 15.121,
+     "input_tokens": 14137,
+     "output_tokens": 3615
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 4.861,
+     "input_tokens": 5495,
+     "output_tokens": 969
+    }
+   ],
+   "usd": {
+    "model_calls": 0.00742,
+    "credits": 0.064,
+    "total": 0.07142
+   },
+   "words": 112,
+   "form": {
+    "sections": 2,
+    "lists": 0,
+    "tables": 0,
+    "callouts": 0
+   },
+   "covers": "part",
+   "units": {
+    "written": 7,
+    "shown": 5,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 2,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 2,
+   "web_pages_cited": 0,
+   "sentences_citing_a_web_page": 0,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 0,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 5,
+    "yes": 5,
+    "partly": 0,
+    "no": 0,
+    "web": {
+     "sentences": 0,
+     "yes": 0,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "no reference"
+   }
+  },
+  {
+   "id": "lack-1",
+   "part": "more",
+   "lang": "en",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.211,
+    "evidence": 32.924,
+    "answer": 44.934,
+    "steps": {
+     "plan": 1.2,
+     "corpus": 4.7,
+     "web": 4.7,
+     "reading": 7.6,
+     "writing": 32.9,
+     "checking": 42.5
+    }
+   },
+   "heartbeats": 2,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 5,
+   "rounds": 1,
+   "corpus_searches": 6,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 3,
+    "to_writer": 3
+   },
+   "credits": {
+    "search": 6,
+    "extract": 1
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 32,
+   "grader": "ok",
+   "kept": 3,
+   "to_writer": 13,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.207,
+     "input_tokens": 1671,
+     "output_tokens": 62
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 3.479,
+     "input_tokens": 1408,
+     "output_tokens": 615
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.183,
+     "input_tokens": 14173,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 9.607,
+     "input_tokens": 9331,
+     "output_tokens": 2111
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 2.397,
+     "input_tokens": 2572,
+     "output_tokens": 405
+    }
+   ],
+   "usd": {
+    "model_calls": 0.00493,
+    "credits": 0.056,
+    "total": 0.06093
+   },
+   "words": 14,
+   "form": {
+    "sections": 1,
+    "lists": 0,
+    "tables": 0,
+    "callouts": 0
+   },
+   "covers": "part",
+   "units": {
+    "written": 2,
+    "shown": 1,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 1,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 1,
+   "web_pages_cited": 1,
+   "sentences_citing_a_web_page": 1,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 1,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 1,
+    "yes": 1,
+    "partly": 0,
+    "no": 0,
+    "web": {
+     "sentences": 1,
+     "yes": 1,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "no reference"
+   }
+  },
+  {
+   "id": "lack-2",
+   "part": "more",
+   "lang": "en",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.283,
+    "evidence": 15.497,
+    "answer": 42.996,
+    "steps": {
+     "plan": 1.3,
+     "corpus": 4.8,
+     "web": 4.8,
+     "reading": 8.6,
+     "writing": 15.5,
+     "checking": 38.1
+    }
+   },
+   "heartbeats": 2,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 5,
+   "rounds": 1,
+   "corpus_searches": 6,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 3,
+    "to_writer": 2
+   },
+   "credits": {
+    "search": 6,
+    "extract": 2
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 32,
+   "grader": "ok",
+   "kept": 5,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.28,
+     "input_tokens": 1671,
+     "output_tokens": 59
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 3.563,
+     "input_tokens": 1408,
+     "output_tokens": 583
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.245,
+     "input_tokens": 13801,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 22.649,
+     "input_tokens": 11268,
+     "output_tokens": 5406
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 4.836,
+     "input_tokens": 5835,
+     "output_tokens": 1149
+    }
+   ],
+   "usd": {
+    "model_calls": 0.00742,
+    "credits": 0.064,
+    "total": 0.07142
+   },
+   "words": 118,
+   "form": {
+    "sections": 2,
+    "lists": 1,
+    "tables": 0,
+    "callouts": 0
+   },
+   "covers": "part",
+   "units": {
+    "written": 10,
+    "shown": 9,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 1,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 3,
+   "web_pages_cited": 2,
+   "sentences_citing_a_web_page": 3,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 3,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 9,
+    "yes": 9,
+    "partly": 0,
+    "no": 0,
+    "web": {
+     "sentences": 3,
+     "yes": 3,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "no reference"
+   }
+  },
+  {
+   "id": "lack-3",
+   "part": "more",
+   "lang": "es",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 0.713,
+    "evidence": 34.433,
+    "answer": 52.607,
+    "steps": {
+     "plan": 0.7,
+     "corpus": 4.1,
+     "web": 4.1,
+     "reading": 6.9,
+     "writing": 34.4,
+     "checking": 46.7
+    }
+   },
+   "heartbeats": 3,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 4,
+   "rounds": 2,
+   "corpus_searches": 6,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 3,
+    "to_writer": 2
+   },
+   "credits": {
+    "search": 6,
+    "extract": 1
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 24,
+   "grader": "ok",
+   "kept": 7,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 0.71,
+     "input_tokens": 1694,
+     "output_tokens": 65
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 3.381,
+     "input_tokens": 1434,
+     "output_tokens": 679
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 2.583,
+     "input_tokens": 8614,
+     "output_tokens": 608
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 1.244,
+     "input_tokens": 1320,
+     "output_tokens": 36
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 12.295,
+     "input_tokens": 13597,
+     "output_tokens": 2593
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 5.848,
+     "input_tokens": 6611,
+     "output_tokens": 1214
+    }
+   ],
+   "usd": {
+    "model_calls": 0.00592,
+    "credits": 0.056,
+    "total": 0.06192
+   },
+   "words": 61,
+   "form": {
+    "sections": 1,
+    "lists": 0,
+    "tables": 1,
+    "callouts": 0
+   },
+   "covers": "all",
+   "units": {
+    "written": 6,
+    "shown": 5,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 1,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 1,
+   "web_pages_cited": 1,
+   "sentences_citing_a_web_page": 5,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 5,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 5,
+    "yes": 5,
+    "partly": 0,
+    "no": 0,
+    "web": {
+     "sentences": 5,
+     "yes": 5,
+     "partly": 0,
+     "no": 0
+    },
+    "correct": "no reference"
+   }
+  },
+  {
+   "id": "lack-4",
+   "part": "more",
+   "lang": "en",
+   "state": "ok",
+   "finished": true,
+   "seconds": {
+    "first_progress": 1.264,
+    "evidence": 18.716,
+    "answer": 43.866,
+    "steps": {
+     "plan": 1.3,
+     "corpus": 4.9,
+     "web": 4.9,
+     "reading": 7.5,
+     "writing": 18.7,
+     "checking": 38.0
+    }
+   },
+   "heartbeats": 1,
+   "writer": "claude-haiku-5-5",
+   "plan": "ok",
+   "facets": 5,
+   "rounds": 2,
+   "corpus_searches": 7,
+   "web_searches": 3,
+   "pages": {
+    "returned": 15,
+    "opened": 3,
+    "to_writer": 4
+   },
+   "credits": {
+    "search": 6,
+    "extract": 2
+   },
+   "no_web_why": null,
+   "floor": 10,
+   "graded": 38,
+   "grader": "ok",
+   "kept": 6,
+   "to_writer": 14,
+   "calls": [
+    {
+     "purpose": "rewrite",
+     "state": "ok",
+     "seconds": 1.26,
+     "input_tokens": 1679,
+     "output_tokens": 71
+    },
+    {
+     "purpose": "plan",
+     "state": "ok",
+     "seconds": 3.64,
+     "input_tokens": 1428,
+     "output_tokens": 690
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 3.282,
+     "input_tokens": 12655,
+     "output_tokens": 842
+    },
+    {
+     "purpose": "grade",
+     "state": "ok",
+     "seconds": 1.484,
+     "input_tokens": 3111,
+     "output_tokens": 166
+    },
+    {
+     "purpose": "write",
+     "state": "ok",
+     "seconds": 19.31,
+     "input_tokens": 12088,
+     "output_tokens": 4424
+    },
+    {
+     "purpose": "verify",
+     "state": "ok",
+     "seconds": 5.816,
+     "input_tokens": 6120,
+     "output_tokens": 1258
+    }
+   ],
+   "usd": {
+    "model_calls": 0.00743,
+    "credits": 0.064,
+    "total": 0.07143
+   },
+   "words": 152,
+   "form": {
+    "sections": 3,
+    "lists": 1,
+    "tables": 0,
+    "callouts": 0
+   },
+   "covers": "part",
+   "units": {
+    "written": 8,
+    "shown": 8,
+    "removed_by_the_first_check": 0,
+    "removed_by_the_second_check": 0,
+    "without_a_citation_that_holds": 0,
+    "in_another_language": 0,
+    "repeated": 0,
+    "dated_outside_their_sources": 0
+   },
+   "sources_cited": 2,
+   "web_pages_cited": 2,
+   "sentences_citing_a_web_page": 8,
+   "floor_reached": {
+    "quick_sources": 10,
+    "among_the_deep_writers": 10,
+    "all": true
+   },
+   "only_in_a_title": {
+    "sentences_citing_a_web_page": 8,
+    "with_a_number_only_in_a_title": 0,
+    "with_a_word_only_in_a_title": 0
+   },
+   "judged": {
+    "sentences": 8,
+    "yes": 7,
+    "partly": 1,
+    "no": 0,
+    "web": {
+     "sentences": 8,
+     "yes": 7,
+     "partly": 1,
+     "no": 0
+    },
+    "correct": "no reference"
+   }
+  }
+ ]
+}

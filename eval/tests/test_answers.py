@@ -500,13 +500,53 @@ def test_a_deep_question_is_told_as_counts_and_holds_no_text():
     assert got["state"] == "ok" and got["finished"] and got["facets"] == 3 and got["words"] == 640
     assert got["form"] == {"sections": 2, "lists": 1, "tables": 1, "callouts": 0}
     assert got["units"] == {"written": 6, "shown": 3, "removed_by_the_first_check": 1, "removed_by_the_second_check": 2,
-                            "without_a_citation_that_holds": 1, "in_another_language": 0, "repeated": 0}
+                            "without_a_citation_that_holds": 1, "in_another_language": 0, "repeated": 0,
+                            "dated_outside_their_sources": 0}
     assert got["pages"] == {"returned": 15, "opened": 2, "to_writer": 3} and got["credits"] == {"search": 6, "extract": 2}
     assert got["usd"] == {"model_calls": chat_arm.USD_PER_MTOK_IN, "credits": 0.064, "total": chat_arm.USD_PER_MTOK_IN + 0.064}
     assert got["seconds"] == {"first_progress": 0.4, "evidence": 14.2, "answer": 61.5, "steps": {"plan": 0.4, "writing": 14.3}}
     assert got["judged"] == {"sentences": 3, "yes": 2, "partly": 1, "no": 0, "web": {"sentences": 1, "yes": 1, "partly": 0, "no": 0},
                              "correct": "no reference"}
     assert "Sentence" not in json.dumps(got) and "One" not in json.dumps(got)        # no sentence, no facet's name
+
+
+def test_the_floor_is_counted_from_the_marks_of_the_quick_sources_and_the_evidence():
+    evidence = {"issues": [{"issue_id": "CR-1"}], "passages": [{"doc_id": "A bulletin", "page": 3, "text": "Made-up passage one."},
+                                                             {"doc_id": "A bulletin", "page": 4, "text": " "},
+                                                             {"doc_id": "A journal", "page": 9, "text": "Made-up passage of a facet."}]}
+    marks = deep_table._marks(evidence)
+    assert marks[0] == ["issue", "CR-1"] and len(marks) == 3 and "Made-up" not in json.dumps(marks)
+    row = deep_row(evidence=evidence)
+    assert deep_table.floor_reached(row) is None                                    # the reply does not name them
+    row["answer"]["deep"]["quick_sources"] = marks[:2]
+    assert deep_table.floor_reached(row) == {"quick_sources": 2, "among_the_deep_writers": 2, "all": True}
+    row["answer"]["deep"]["quick_sources"] = [*marks[:2], ["passage", "A bulletin", 5, "0" * 16], ["issue", "CR-2"]]
+    assert deep_table.floor_reached(row) == {"quick_sources": 4, "among_the_deep_writers": 2, "all": False}
+    counted = deep_table.by_program([row, deep_row("q-2", evidence=evidence), {"id": "q-3", "error": "LookupError"}])["floor"]
+    assert counted == {"questions": 1, "with_every_quick_source": 0, "quick_sources": 4, "among_the_deep_writers": 2, "not_all": ["q-1"]}
+    assert deep_table.question_numbers(row)["floor_reached"]["all"] is False
+
+
+def test_a_sentence_that_rests_on_a_title_is_counted():
+    def row(text, title="Made-up archive, 4 December 2025", question="Which made-up issues are there?"):
+        page = {"n": 2, "kind": "web", "title": title, "text": "The made-up bird issue was put on sale on 14 July 2019."}
+        made = deep_row(question=question, evidence={"question": question, "issues": [], "passages": [{"text": "A made-up passage of 1911."}]})
+        made["answer"].update({"sentences": [{"text": text, "cites": [2, 1]}, {"text": "The archive says so in 2025.", "cites": [1]}],
+                               "sources": [{"n": 1, "kind": "passage", "index": 0}, page]})
+        return made
+
+    count = lambda made: tuple(deep_table.only_in_a_title(made).values())      # noqa: E731
+    assert count(row("The bird issue was put on sale on 14 July 2019.")) == (1, 0, 0)
+    assert count(row("The bird issue is of 2025.")) == (1, 1, 0)                    # the year is only in the title
+    assert count(row("The bird issue is of 1911.")) == (1, 0, 0)                    # it is in the passage the sentence cites too
+    # a question about a year does not date a page; a word of the question is the sentence's own subject
+    assert count(row("The bird issue is of 2025.", question="Which made-up issues are of 2025?")) == (1, 1, 0)
+    assert count(row("The archive lists the bird issue.", question="What does the made-up archive list?")) == (1, 0, 0)
+    assert count(row("The archive lists the bird issue.")) == (1, 0, 1)             # a word only in the title
+    assert count(row("The bird issue was first put on sale.", title="First there, 2019")) == (1, 0, 0)     # a plain word is not counted
+    assert count(deep_row(state="not_covered")) == (0, 0, 0)
+    assert deep_table.by_program([row("The bird issue is of 2025."), row("The archive lists the bird issue.")])["title"] == {
+        "sentences_citing_a_web_page": 2, "with_a_number_only_in_a_title": 1, "with_a_word_only_in_a_title": 1}
 
 
 def test_what_counts_as_not_finished_in_a_deep_run():

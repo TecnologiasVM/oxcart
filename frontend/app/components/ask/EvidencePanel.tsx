@@ -653,7 +653,10 @@ function DeepGraded({ note, t }: { note: DeepNote; t: Labels }) {
   return (
       <li data-testid="step-graded">
         <h4>{t.stepGraded}</h4>
-        <p data-testid="deep-graded">{t.deepGraded(note.graded, note.kept, note.to_writer)}</p>
+        {note.floor !== undefined && note.floor > 0 && <p data-testid="deep-floor">{t.deepFloor(note.floor)}</p>}
+        <p data-testid="deep-graded">
+          {note.floor !== undefined ? t.deepGradedBeside(note.graded, note.kept, note.to_writer) : t.deepGraded(note.graded, note.kept, note.to_writer)}
+        </p>
         {note.grader !== undefined && note.grader !== "ok" && <p data-testid="deep-not-graded">{t.deepNotGraded}</p>}
       </li>
   );

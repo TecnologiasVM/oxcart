@@ -31,8 +31,10 @@
     plan          three to six facets of the question, other names of its subject, web queries         one model call
     deep_search   the question and every facet searched in both stores, the web queries on the web,    no model
                   side by side; the best pages opened whole
-    deep_grade    drops the sources that are off the question and the ones that repeat another         one model call
-    deep_select   the sources that go to the writer, as the evidence the page shows                    no model
+    deep_grade    drops the sources that are off the question and the ones that repeat another,        one model call
+                  among those the facets and the web added: never one of the question's own search
+    deep_select   the sources that go to the writer, as the evidence the page shows: the question's    no model
+                  own cards and passages (what a quick answer is written from), then the kept others
 
 A quick question never enters them, and with the setting off no question does.
 
@@ -792,7 +794,7 @@ def plan(state: Researched, runtime: Runtime[Deps]) -> dict:
     made = made or deep.no_plan(question, also, lang, web=state.get("in_scope") is not False)
     _tell(deps, "plan", "done", facets=len(made["facets"]))
     note = {"plan": why, "facets": [facet["name"] for facet in made["facets"]], "rounds": 0, "corpus_searches": 0,
-            "web_asked": 0, "opened": 0, "search_credits": 0, "extract_credits": 0, "graded": 0, "grader": None,
+            "web_asked": 0, "opened": 0, "search_credits": 0, "extract_credits": 0, "floor": 0, "graded": 0, "grader": None,
             "kept": 0, "to_writer": 0, "web": None, "started": time.time()}
     return {"plan": {**made, "state": why}, "round": 0, "found": [], "web_notes": [], "deep": note, "calls": calls}
 
@@ -825,8 +827,14 @@ def deep_search(state: Researched, runtime: Runtime[Deps]) -> dict:
     except Unavailable:
         return {"round": round_, "error": "stores_unavailable"}
     main = state.get("main") or next(evidence for n, evidence, _ in found if n == 0)
-    cards, passages, pages = deep.candidates_of(found, outcomes, round_, have, lambda issue: card_lines(issue, lang))
-    room = settings.DEEP_GRADED - len(have)
+    lines_of = lambda issue: card_lines(issue, lang)        # noqa: E731
+    if round_ == 1:                 # the floor: the question's own cards and passages, which the grader is not given
+        have = deep.floor_of(found, lines_of)
+        note["floor"] = len(have)
+        if settings.ANSWER_KEEP_DRAFT:      # a developer's evaluation only: what a quick answer would be written from
+            note["quick_sources"] = deep.marks_of(main)
+    cards, passages, pages = deep.candidates_of(found, outcomes, round_, have, lines_of)
+    room = settings.DEEP_GRADED - len(deep.beside_the_floor(have))
     if round_ == 1 and settings.DEEP_MORE_ROUNDS > 0:
         room -= settings.DEEP_GRADED // 5           # room kept for a later round's sources
     new = deep.to_grade(cards, passages, pages, max(0, room))
@@ -844,8 +852,9 @@ def deep_search(state: Researched, runtime: Runtime[Deps]) -> dict:
 
 
 def deep_grade(state: Researched, runtime: Runtime[Deps]) -> dict:
-    """The grader: one model call that reads the round's new sources. When it cannot be asked, or its reply
-    holds no grade, every source stays (``deep.not_graded``) and the answer says so."""
+    """The grader: one model call that reads the round's new sources, the floor excepted (``deep.floor_of``:
+    it is kept already). When it cannot be asked, or its reply holds no grade, every source stays
+    (``deep.not_graded``) and the answer says so. The note's "graded" and "kept" count the sources it read."""
     deps = runtime.context
     question = state.get("search_question") or state["question"]
     found, note, facets = state.get("found") or [], dict(state["deep"]), state["plan"]["facets"]
@@ -869,7 +878,8 @@ def deep_grade(state: Researched, runtime: Runtime[Deps]) -> dict:
             why = "unreadable"
     if why != "ok":
         deep.not_graded(new)
-    note.update({"graded": len(found), "kept": len(deep.kept(found)),
+    read = deep.beside_the_floor(found)
+    note.update({"graded": len(read), "kept": len(deep.kept(read)),
                  "grader": why if note["grader"] in (None, "ok") else note["grader"]})
     _tell(deps, "reading", "done", opened=note["opened"], read=note["graded"], kept=note["kept"])
     return {"found": found, "deep": note, "calls": calls}
@@ -904,7 +914,7 @@ def _after_deep_grade(state: ChatState) -> Literal["deep_search", "deep_select"]
     """Once more, for the facets no kept source serves: only while a round is left and the grader has room."""
     facets = len((state.get("plan") or {}).get("facets") or [])
     found = state.get("found") or []
-    again = (state.get("round", 0) <= settings.DEEP_MORE_ROUNDS and len(found) < settings.DEEP_GRADED
+    again = (state.get("round", 0) <= settings.DEEP_MORE_ROUNDS and len(deep.beside_the_floor(found)) < settings.DEEP_GRADED
              and bool(deep.facets_without(found, facets)))
     return "deep_search" if again else "deep_select"
 

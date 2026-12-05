@@ -197,7 +197,7 @@ DEEP_MESSAGES = {
 }
 DEEP_BUSY_RETRY_SECONDS = 30
 # What the answer line says of the deep steps: the facets' names and counts (answer_graph.plan's note).
-DEEP_NOTE_FIELDS = ("plan", "facets", "rounds", "corpus_searches", "opened", "graded", "grader", "kept", "to_writer",
+DEEP_NOTE_FIELDS = ("plan", "facets", "rounds", "corpus_searches", "opened", "floor", "graded", "grader", "kept", "to_writer",
                     "search_credits", "extract_credits")
 
 
@@ -388,6 +388,8 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
             if in_depth:                                    # what the deep steps did: names of facets and counts
                 note = seen.get("deep") or {}
                 answer = {**answer, "mode": "deep", "deep": {k: note[k] for k in DEEP_NOTE_FIELDS if k in note}}
+                if settings.ANSWER_KEEP_DRAFT and "quick_sources" in note:      # a developer's evaluation only
+                    answer["deep"]["quick_sources"] = note["quick_sources"]
                 if answer.get("state") == "ok" and "writer" not in answer:      # a deep answer names its model
                     answer["writer"] = {"model": settings.ANSWER_MODEL}
             web = getattr(state, "web", None)               # the web box of the version before: only with WEB_BOX on
@@ -400,7 +402,7 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
                 answer = {**answer, "web": ticket}
             yield _line({"type": "answer", "answer": answer, "calls": calls})
             answered = True
-            deep_counts = {k: v for k, v in (answer.get("deep") or {}).items() if k != "facets"}
+            deep_counts = {k: v for k, v in (answer.get("deep") or {}).items() if k not in ("facets", "quick_sources")}
             log.info(json.dumps({"event": "chat", "request_id": getattr(request.state, "request_id", None),
                                  "who": "eval" if visitor is None else "visitor", "chars": len(question),
                                  "turns": len(payload.thread), "rewritten": bool(seen.get("rewritten")),

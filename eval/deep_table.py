@@ -18,6 +18,16 @@ failed), or whose answer's state is a call's failure (a timeout, a reply cut at 
 An answer the writer or a check decided (ok, not_covered, out_of_scope, uncited, unstated, empty, no_evidence)
 finished in time and does not count for d; its state is reported.
 
+**Two counts by program**, no judge (2026-12-05, after the first run):
+
+    - the floor: for each question, is every source a quick answer would be written from (the cards and the
+      passages of the question's own search) among the sources the deep writer was given? (``floor_reached``;
+      the backend names those sources, with no text, only with ANSWER_KEEP_DRAFT)
+    - a title is not evidence: how many shown sentences that cite a web page hold a number that is in the
+      title of a page they cite and not in the text of a source they cite, or a word that is in such a title
+      and in neither that text nor the question (``only_in_a_title``; the title is the one a response shows,
+      cut to its short length)
+
 Without a rule: words, sections and tables of the shown answers; facets; searches, pages opened and credits;
 the units each check removed; the seconds to the first progress line, to the evidence and to the answer (the
 answer's text comes in one piece, so its first text is its end); the cost of a question (the model calls at
@@ -29,8 +39,11 @@ their price, and the search service's credits at its pay-as-you-go price).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import statistics
+import unicodedata
 from pathlib import Path
 
 from eval import chat_arm
@@ -60,6 +73,96 @@ def step_seconds(row: dict) -> dict:
     return out
 
 
+# --------------------------------------------------------------------------- two counts by program
+def _marks(evidence: dict) -> list:
+    """What names each card and each passage with text of an evidence, as the backend does it (app/deep.py,
+    ``marks_of``): written again here, so that the count does not rest on the code it checks."""
+    marks = [["issue", issue.get("issue_id")] for issue in evidence.get("issues") or []]
+    marks += [["passage", p.get("doc_id"), p.get("page"), hashlib.sha256((p.get("text") or "").encode("utf-8")).hexdigest()[:16]]
+              for p in evidence.get("passages") or [] if (p.get("text") or "").strip()]
+    return marks
+
+
+def floor_reached(row: dict) -> dict | None:
+    """The floor of one deep question: how many sources a quick answer would be written from, and how many of
+    them are in the evidence the deep writer was given. None when the reply does not name them (a run made
+    without ANSWER_KEEP_DRAFT, or before the floor)."""
+    quick = ((row.get("answer") or {}).get("deep") or {}).get("quick_sources")
+    if not isinstance(quick, list):
+        return None
+    given = _marks(row.get("evidence") or {})
+    among = sum(mark in given for mark in quick)
+    return {"quick_sources": len(quick), "among_the_deep_writers": among, "all": among == len(quick)}
+
+
+_DIGITS = re.compile(r"\d+")
+_LONG_WORD = re.compile(r"[^\W\d_]{5,}")
+# Words of five letters or more that say nothing of a subject, in the two languages: not counted.
+_PLAIN_WORDS = frozenset("""about after again along among another because before being between could during every first
+from other there these their those through under which while where would sobre entre desde donde cuando porque
+durante antes después despues otros otras estos estas todos todas tiene tienen fueron según segun también tambien
+hasta primer primera cuales""".split())
+
+
+def _plain(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", (text or "").casefold()) if not unicodedata.combining(c))
+
+
+def _said(value) -> str:
+    """Every text and number of a card, a passage or a page, as one plain text."""
+    if isinstance(value, dict):
+        return " ".join(_said(v) for v in value.values())
+    if isinstance(value, list):
+        return " ".join(_said(v) for v in value)
+    return _plain(str(value)) if value is not None else ""
+
+
+def only_in_a_title(row: dict) -> dict:
+    """The shown sentences of a row that cite a web page, and of them how many hold a number (a run of
+    digits) that is in the title of a web page they cite and not in the text of a source they cite, or a word
+    of five letters or more that is in such a title and in neither that text nor the question. A number of
+    the question does not count as stated: a question about a year does not date a page. Counts: no sentence,
+    no title, no word."""
+    answer, evidence = row.get("answer") or {}, row.get("evidence") or {}
+    out = {"sentences_citing_a_web_page": 0, "with_a_number_only_in_a_title": 0, "with_a_word_only_in_a_title": 0}
+    if answer.get("state") != "ok":
+        return out
+    asked = _plain(f"{row.get('question') or ''} {evidence.get('question') or ''}")
+    by_n = {source["n"]: source for source in answer.get("sources") or []}
+
+    def text_of(source: dict) -> str:
+        if source.get("kind") == "web":
+            return _plain(source.get("text"))
+        held = evidence.get("issues" if source.get("kind") == "issue" else "passages") or []
+        return _said(held[source["index"]]) if isinstance(source.get("index"), int) and source["index"] < len(held) else ""
+
+    for i in chat_arm.web_sentences(answer):
+        sentence = answer["sentences"][i]
+        cited = [by_n[n] for n in sentence.get("cites") or [] if n in by_n]
+        said, titles = _plain(sentence.get("text")), " ".join(_plain(s.get("title")) for s in cited if s.get("kind") == "web")
+        stated = " ".join(text_of(source) for source in cited)
+        out["sentences_citing_a_web_page"] += 1
+        numbers = (set(_DIGITS.findall(said)) & set(_DIGITS.findall(titles))) - set(_DIGITS.findall(stated))
+        words = ((set(_LONG_WORD.findall(said)) & set(_LONG_WORD.findall(titles))) - set(_LONG_WORD.findall(stated))
+                 - set(_LONG_WORD.findall(asked)) - _PLAIN_WORDS)
+        out["with_a_number_only_in_a_title"] += bool(numbers)
+        out["with_a_word_only_in_a_title"] += bool(words)
+    return out
+
+
+def by_program(rows: list) -> dict:
+    """The two counts over a run's rows."""
+    floors = [(row["id"], floor_reached(row)) for row in rows if "error" not in row]
+    told = [(id_, floor) for id_, floor in floors if floor is not None]
+    titles = [only_in_a_title(row) for row in rows if "error" not in row]
+    return {"floor": {"questions": len(told), "with_every_quick_source": sum(floor["all"] for _, floor in told),
+                      "quick_sources": sum(floor["quick_sources"] for _, floor in told),
+                      "among_the_deep_writers": sum(floor["among_the_deep_writers"] for _, floor in told),
+                      "not_all": [id_ for id_, floor in told if not floor["all"]]},
+            "title": {key: sum(t[key] for t in titles) for key in
+                      ("sentences_citing_a_web_page", "with_a_number_only_in_a_title", "with_a_word_only_in_a_title")}}
+
+
 def question_numbers(row: dict, grade: dict | None = None, asked: str | None = None) -> dict:
     """One question of the run, as counts: no text."""
     answer = row.get("answer") or {}
@@ -84,7 +187,8 @@ def question_numbers(row: dict, grade: dict | None = None, asked: str | None = N
         "pages": {"returned": web.get("returned", 0), "opened": note.get("opened", 0), "to_writer": web.get("read", 0)},
         "credits": {"search": web.get("credits", 0), "extract": web.get("extract_credits", 0)},
         "no_web_why": web.get("why"),
-        "graded": note.get("graded"), "grader": note.get("grader"), "kept": note.get("kept"), "to_writer": note.get("to_writer"),
+        "floor": note.get("floor"), "graded": note.get("graded"), "grader": note.get("grader"), "kept": note.get("kept"),
+        "to_writer": note.get("to_writer"),
         "calls": [{"purpose": c["purpose"], "state": c["state"], "seconds": c["seconds"], "input_tokens": c["input_tokens"],
                    "output_tokens": c["output_tokens"], **({"model": c["model"]} if c.get("model") else {})} for c in calls],
         "usd": {"model_calls": round(chat_arm.cost(calls), 5), "credits": round(credits * USD_PER_CREDIT, 5),
@@ -99,10 +203,15 @@ def question_numbers(row: dict, grade: dict | None = None, asked: str | None = N
                               "removed_by_the_second_check": removed_second,
                               "without_a_citation_that_holds": counts.get("sentences_without_citation", 0),
                               "in_another_language": counts.get("units_in_another_language", 0),
-                              "repeated": counts.get("units_repeated", 0)},
+                              "repeated": counts.get("units_repeated", 0),
+                              "dated_outside_their_sources": counts.get("units_dated_outside_their_sources", 0)},
                     "sources_cited": len(answer.get("sources") or []),
                     "web_pages_cited": sum(s.get("kind") == "web" for s in answer.get("sources") or []),
                     "sentences_citing_a_web_page": len(cites_web)})
+        floor = floor_reached(row)
+        if floor is not None:
+            out["floor_reached"] = floor
+        out["only_in_a_title"] = only_in_a_title(row)
         if grade:
             given = {s["n"]: s["supported"] for s in grade["sentences"]}
             marks = [given[n] for n in range(1, len(shown) + 1) if n in given]
@@ -157,6 +266,14 @@ def table(args) -> None:
     print(f"  d. late, cut or not finished, at most 1: {d['not_finished']} of {d['of']}: {'holds' if d['holds'] else 'DOES NOT HOLD'}")
     print("  ALL FOUR HOLD" if all(line["holds"] for line in rule.values()) else "  THE RULE DOES NOT HOLD")
 
+    counted = by_program(rows)
+    floor, title = counted["floor"], counted["title"]
+    print("\nTwo counts by program")
+    print(f"  questions whose every quick source is among the deep writer's: {floor['with_every_quick_source']} of {floor['questions']}"
+          f" ({floor['among_the_deep_writers']} of {floor['quick_sources']} sources)" + (f"; not all: {floor['not_all']}" if floor["not_all"] else ""))
+    print(f"  shown sentences that cite a web page: {title['sentences_citing_a_web_page']}; with a number only in a title: "
+          f"{title['with_a_number_only_in_a_title']}; with a word only in a title: {title['with_a_word_only_in_a_title']}")
+
     ok = [q for q in questions if q["state"] == "ok"]
     done = [q for q in questions if "usd" in q]
     print("\nWithout a rule")
@@ -169,9 +286,11 @@ def table(args) -> None:
           f"pages to the writer: {_spread([q['pages']['to_writer'] for q in done])}")
     print(f"  credits a question, search: {_spread([q['credits']['search'] for q in done])}; extract: {_spread([q['credits']['extract'] for q in done])}; "
           f"in all {sum(q['credits']['search'] + q['credits']['extract'] for q in done)}")
-    print(f"  sources graded: {_spread([q['graded'] for q in done])}; kept: {_spread([q['kept'] for q in done])}; to the writer: {_spread([q['to_writer'] for q in done])}")
+    print(f"  sources of the floor: {_spread([q['floor'] for q in done])}; graded: {_spread([q['graded'] for q in done])}; "
+          f"kept: {_spread([q['kept'] for q in done])}; to the writer: {_spread([q['to_writer'] for q in done])}")
     units = {k: sum(q["units"][k] or 0 for q in ok) for k in ("written", "shown", "removed_by_the_first_check", "removed_by_the_second_check")}
-    print(f"  units written {units['written']}: removed by the check of the quotes and its guards {units['removed_by_the_first_check']}, "
+    print(f"  units written {units['written']}: removed by the check of the quotes and its guards {units['removed_by_the_first_check']} "
+          f"(for a year or a date in none of their sources: {sum(q['units']['dated_outside_their_sources'] for q in ok)}), "
           f"by the second check {units['removed_by_the_second_check']}, shown {units['shown']}")
     print(f"  sentences that cite a web page, shown: {sum(q['sentences_citing_a_web_page'] for q in ok)}, in {sum(q['sentences_citing_a_web_page'] > 0 for q in ok)} answers")
     print(f"  seconds to the first progress line: {_spread([q['seconds']['first_progress'] for q in questions])}")
@@ -190,6 +309,7 @@ def table(args) -> None:
             "rule": {"at_least_supported": SUPPORTED_AT_LEAST, "at_least_web_supported": WEB_SUPPORTED_AT_LEAST,
                      "at_least_lacking_with_a_web_cite": LACKING_WITH_A_WEB_CITE_AT_LEAST, "at_most_not_finished": NOT_FINISHED_AT_MOST,
                      **rule, "holds": all(line["holds"] for line in rule.values())},
+            "counts_by_program": counted,
             "usd_per_credit": USD_PER_CREDIT, "questions": questions}, indent=1) + "\n", encoding="utf-8")
         print(f"-> {path}")
 

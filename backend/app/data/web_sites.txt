@@ -5,8 +5,8 @@
 # tier        what the pages of the site are for this field
 #   specialist  a philatelic society, or the postal operator itself
 #   listing     a stamp catalogue's listing, or a general reference
-#   market      a marketplace or a price guide: its pages are NOT read (and the site is named to the
-#               search service as one to leave out)
+#   market      a marketplace, a dealer's shop or a price guide: its pages are NOT read (and the site is
+#               named to the search service as one to leave out)
 #   excluded    video and social sites, and the search service's own site: never read (named the same way)
 #
 # site        a domain, without "www.": the site and every name under it (wikipedia.org is also
@@ -19,8 +19,11 @@
 #
 # This list was proposed by a model, each site asked once on 2026-12-05 (scripts/check_web_sites.py asks
 # each one again), and it was not reviewed by a person of the field. One did not answer that day:
-# correos.go.cr (a timeout; it had answered on 2026-12-04). After an edit, run that script and the backend's
-# tests: a line that cannot be read stops the backend from starting.
+# correos.go.cr (a timeout; it had answered on 2026-12-04). One tier was changed after that: a model that read
+# answers in private, not a person, found one that cited an asking price, and the change was approved by a
+# person: estampillascr.com, a dealer's shop, from specialist to market.
+# After an edit, run that script and the backend's tests: a line that cannot be read stops the backend from
+# starting.
 
 specialist  socorico.org
 specialist  correos.go.cr
@@ -29,7 +32,6 @@ specialist  fencori.org
 specialist  filateca.com
 specialist  filatelica.org
 specialist  enterospostales.es
-specialist  estampillascr.com
 specialist  literaturafilatelica.blogspot.com
 specialist  philatelist.collectorsclub.org
 specialist  rpsl.org.uk
@@ -69,6 +71,7 @@ market      corinphila.ch
 market      costaricastampsauctions.com
 market      siegelauctions.com
 market      wopa-plus.com
+market      estampillascr.com
 
 excluded    youtube.com      any-ending
 excluded    youtu.be

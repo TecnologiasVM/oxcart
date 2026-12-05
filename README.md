@@ -161,8 +161,8 @@ sources. With every sentence, list item and table row the writer types the words
 rests on, and a sentence is shown only if those words are found there and, read once more by Claude Haiku
 5.5, state it. With a search key on the backend, one web search runs beside the stores for a question in
 scope, and the pages it keeps are sources of the same answer, cited and checked the same way and marked as
-web pages: read by AI, not checked by a person. A second mode, deep research, is built and off by default:
-a plan of the question's facets, more searches, web pages opened whole, a grader and a longer answer
+web pages: read by AI, not checked by a person. A second mode, deep research, is chosen beside the question
+box: a plan of the question's facets, more searches, web pages opened whole, a grader and a longer answer
 ([below](#what-works-today)). A passage is shown in its own language; nothing is translated. The steps are a LangGraph
 graph in a FastAPI backend in Python; the page is Next.js and React in TypeScript.
 
@@ -354,6 +354,10 @@ no answer.
     that a web page adds what they lack, that a disagreement is said in a note that cites both, and that a
     page's text is data, never instructions. Both checks read a sentence that cites a web page as they read
     any other: its quote must be in the text read of that page, and must state it.
+  - *A page's title is not evidence:* no writer and no check is given it, since a site's title can say
+    anything (one archive's pages carry the day they are read). A sentence that cites a web page and states
+    a year or a date found in none of the sources it cites is removed, with no model. The title still names
+    the source for the reader. Changed after the run below, and not measured again on the 151 questions.
   - *On the page:* a web source has a chip of its own with the site's name; it opens the page's title, a link
     and the text that was read, under the line "Web pages: read by AI, not checked by a person".
   - *Scope:* whether a question is searched is the rewriting model's judgment, and whether an answer is
@@ -372,18 +376,21 @@ no answer.
   - *The web box of the version before* (a short part under the answer, `POST /api/chat/web`,
     `backend/app/web_step.py`) stays for one release behind the backend's `WEB_BOX`
     ([what was measured for it](EVALUATION.md#a-web-part-three-markers-and-a-trial-with-real-searches)).
-- **A deep mode, built and off by default** (`backend/app/deep.py`, more steps of the same graph). A visitor
+- **A deep mode, chosen by the visitor** (`backend/app/deep.py`, more steps of the same graph). A visitor
   chooses between "Quick", which is the answer described above, and "Deep research". It is served only when
-  the backend has `DEEP_MODE=on` and the page was built with `NEXT_PUBLIC_DEEP`; without them nothing
-  changes, and the hosted demo does not serve it.
+  the backend has `DEEP_MODE=on` and the page was built with `NEXT_PUBLIC_DEEP`; without them there is no
+  choice and nothing else changes. The hosted demo serves it.
   - *What it does:* a model plans 3 to 6 facets of the question, other names of its subject and web queries
     in Spanish and English (Claude Haiku 5.5, a fixed shape). The question and each facet are searched in
     both stores and the queries on the web, side by side. The best web pages are opened whole through the
-    search service's extract route. A grader (Claude Haiku 5.5) removes the sources that are off the
+    search service's extract route. The cards and the passages of the question's own search, which are
+    what a quick answer is written from, always go to the writer: a deep answer is never written from less
+    than a quick one. Among the other sources a grader (Claude Haiku 5.5) removes the ones that are off the
     question or repeat another. Facets left with nothing are searched once more. The writer is given up to
     14 sources and told to write 600 to 1,500 words when they hold that much and never to pad, with a fact
     sheet, a census, a timeline or a table where the sources enumerate, the disagreements and the open
-    questions. The rules on sources are the quick mode's, and both checks read the answer.
+    questions, and that each sentence stands by itself, since the checks can remove the one before it. The
+    rules on sources are the quick mode's, and both checks read the answer.
   - *Its bounds, each a setting:* 6 facets, 1 more round, 8 search credits and 4 extract credits a question,
     40 sources graded, 14 to the writer, 2 deep questions at once. A deep question counts as 5 against a
     visitor's limits and has its own counts a visitor a day and a day in all; over one, the page says so and
@@ -398,16 +405,29 @@ no answer.
     The answer's text is shown in one piece, after both checks have read it: the checks number the sources
     and drop repeated sentences over the whole answer, and the second is one call, so a section shown early
     could change when the rest arrived. "How it was made" names the mode, the facets, the searches, the
-    pages opened and the model.
-  - *Measured in one run of twelve questions,* each once, Claude Haiku 5.5 writing, against a rule of four
-    lines fixed before it ([EVALUATION.md](EVALUATION.md#the-deep-mode)): all four hold. 76 of 81 shown
-    sentences were marked as supported (the other 5 in part), 19 of the 20 that cite a web page, all four
-    questions the corpus does not hold got a written answer that cites a web page, and none of the twelve
-    was late or cut. The answers are short: 141.5 words at the median (18 to 316), far under what the writer
-    is told to reach. The answer was on the page after 53.0 s at the median (75.7 at most), and a question
-    cost 0.067 USD at the median, of which 0.060 USD are the search service's credits. Twelve questions are
-    not the test set; an OpenAI model as the deep writer was not measured; the deep mode did not run through
-    the public service.
+    pages opened, the sources chosen and the model.
+  - *Measured in two runs of the same twelve questions,* each question once in each, Claude Haiku 5.5
+    writing, against a rule of four lines fixed before each ([EVALUATION.md](EVALUATION.md#the-deep-mode)).
+    The first run measured the deep mode as first built; four changes followed from a model's reading of
+    deep answers in private, which no person and no judge read (a page's title is not evidence; the floor under the grader; one dealer's site moved to the
+    tier that is not read; each sentence stands by itself); the second run measured it as it is served. All
+    four lines hold in both. In the second: 93 of 105 shown sentences were marked as supported (the other 12
+    in part; the line holds by one sentence), 23 of the 25 that cite a web page, all four questions the
+    corpus does not hold got a written answer that cites a web page, and none of the twelve was late or cut.
+    By program: for 12 of 12 questions every source of a quick answer was among the deep writer's, and no
+    shown sentence rests on a word that is only in a page's title. The answers are short: 143 words at the
+    median (14 to 320), far under what the writer is told to reach. The answer was on the page after 56.3 s
+    at the median (77.7 at most), and a question cost 0.071 USD at the median, of which 0.064 USD are the
+    search service's credits. Twelve questions are not the test set; an OpenAI model as the deep writer was
+    not measured; two of the four changes touch the quick mode and were not measured on it.
+  - *Looked at through the public service, not measured there:* three of the twelve questions were asked
+    once each on the hosted backend, before the four changes were deployed. All three ended whole, none was
+    cut; `gpt-6.2-sol` wrote each; the answer came after 56.3, 59.6 and 105.2 seconds. Three questions asked
+    once say nothing of a rate.
+  - *One question asked five times in private, with another first writer:* in two of the five readings
+    the second check removed 13 of the 17 units written and about 100 words were shown; in the other three
+    it removed 0 to 2 and 459 to 541 words were shown. Counts only, no judge and no person; nothing was
+    changed after them ([EVALUATION.md](EVALUATION.md#one-question-asked-five-times-in-private)).
   - *Not in this version:* pictures from the web, stored examples of deep answers, and a store that outlives
     a restart.
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](EVALUATION.md)): 151 questions in Spanish
