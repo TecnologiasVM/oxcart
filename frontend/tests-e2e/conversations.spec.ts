@@ -346,7 +346,7 @@ test("two tabs on one store do not overwrite each other, and a deletion is never
   await ask(b, "Tab B's made-up question?");
   await expect(newest(b).getByTestId("written-answer")).toBeVisible();
   // both are kept, and each rail lists both: at once (the other tab's write is followed) and after a reload
-  expect((await stored()).map((c) => c[0]).sort()).toEqual(["Tab A's made-up question?", "Tab B's made-up question?"]);
+  await expect.poll(async () => (await stored()).map((c) => c[0]).sort()).toEqual(["Tab A's made-up question?", "Tab B's made-up question?"]);
   await expect(items(a)).toHaveCount(2);
   await expect(items(b)).toHaveCount(2);
   await a.reload();
@@ -360,13 +360,13 @@ test("two tabs on one store do not overwrite each other, and a deletion is never
   await expect(b.getByTestId("turn")).toHaveCount(2);
   await expect(newest(b).getByTestId("written-answer")).toBeVisible();
   await deleteConversation(a);
-  expect(await stored()).toEqual([["Tab B's made-up question?", "Tab B's second made-up question?"]]);
+  await expect.poll(stored).toEqual([["Tab B's made-up question?", "Tab B's second made-up question?"]]);
   await expect(items(b)).toHaveCount(1);                               // gone from the other tab's rail too
   // B saving after A's deletion does not bring it back
   await ask(b, "Tab B's third made-up question?");
   await expect(b.getByTestId("turn")).toHaveCount(3);
   await expect(newest(b).getByTestId("written-answer")).toBeVisible();
-  expect(await stored()).toEqual([["Tab B's made-up question?", "Tab B's second made-up question?", "Tab B's third made-up question?"]]);
+  await expect.poll(stored).toEqual([["Tab B's made-up question?", "Tab B's second made-up question?", "Tab B's third made-up question?"]]);
   // a tab showing a conversation deleted in another tab closes it, and keeps what was being typed
   await items(a).filter({ hasText: "Tab B's made-up question?" }).click();
   await expect(a.getByTestId("turn")).toHaveCount(3);                  // A sees B's turns, written by B
@@ -374,7 +374,7 @@ test("two tabs on one store do not overwrite each other, and a deletion is never
   await deleteConversation(b);
   await expect(a.getByTestId("turn")).toHaveCount(0);
   await expect(box(a)).toHaveValue("A question being typed in tab A");
-  expect(await stored()).toEqual([]);
+  await expect.poll(stored).toEqual([]);
   // and two tabs asking in one conversation keep each other's turns
   await box(a).fill("");
   await ask(a, "A shared conversation's first question?");
@@ -384,7 +384,7 @@ test("two tabs on one store do not overwrite each other, and a deletion is never
   await expect(newest(b).getByTestId("written-answer")).toBeVisible();
   await ask(a, "Asked in the shared conversation from tab A?");
   await expect(newest(a).getByTestId("written-answer")).toBeVisible();
-  expect(await stored()).toEqual([[
+  await expect.poll(stored).toEqual([[
     "A shared conversation's first question?", "Asked in the shared conversation from tab B?", "Asked in the shared conversation from tab A?",
   ]]);
 });
@@ -415,7 +415,9 @@ test("a long list: 'Today' and 'Earlier'; it scrolls above the foot, which stays
   // a title shows up to three lines, at regular weight; the open one is heavier, with its bar
   const title = await items(page).nth(6).evaluate((el) => ({ clamp: getComputedStyle(el.querySelector(".rail__t")!).webkitLineClamp, weight: getComputedStyle(el).fontWeight }));
   expect(title).toEqual({ clamp: "3", weight: "400" });
-  expect(await items(page).first().evaluate((el) => [getComputedStyle(el).fontWeight, getComputedStyle(el).borderLeftColor])).toEqual(["500", "rgb(196, 146, 58)"]);
+  const open = rail(page).locator("[data-testid=conversation][aria-current]");   // wherever the list's order puts it
+  await expect(open).toHaveCount(1);
+  expect(await open.evaluate((el) => [getComputedStyle(el).fontWeight, getComputedStyle(el).borderLeftColor])).toEqual(["500", "rgb(196, 146, 58)"]);
   await noOverflow(page, "40, 1440");
 });
 

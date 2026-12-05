@@ -109,6 +109,27 @@ for (const width of WIDTHS) {
   });
 }
 
+// ===================================================================== a window that narrows
+
+/*
+ * Which panel stands beside the thread is the page's own state, and it follows the window one step late. The
+ * margins that move the thread aside therefore hold only at the widths where a panel has room: with the marks
+ * of a wide window still on the page, a narrow one keeps the thread at its full width.
+ */
+for (const [width, rail, evidence] of [[390, 0, 0], [744, 0, 0], [999, 0, 0], [1000, 340, 0], [1199, 340, 0], [1200, 340, 640]] as const) {
+  test(`at ${width} px the marks of a wide window move the thread aside by ${rail} and ${evidence} px, and nothing scrolls sideways`, async ({ page }) => {
+    await thread(page, width, 900);
+    const got = await page.evaluate(() => {
+      document.querySelector("main.ask")!.classList.add("ask--rail", "ask--ev");
+      const conv = getComputedStyle(document.querySelector(".conv")!);
+      const doc = document.documentElement;
+      return { rail: parseFloat(conv.marginLeft), evidence: parseFloat(conv.marginRight), over: doc.scrollWidth - doc.clientWidth };
+    });
+    expect([got.rail, got.evidence]).toEqual([rail, evidence]);
+    if (!rail) expect(got.over).toBeLessThanOrEqual(0);
+  });
+}
+
 // ===================================================================== what is pressed is 44 px
 
 /**

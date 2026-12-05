@@ -2476,13 +2476,19 @@ html:has(main.how) .masthead__bar:has(.masthead__research) .brand__sub {
   min-height: calc(100vh - var(--bar));
   min-height: calc(100dvh - var(--bar));
 }
-.ask--rail .conv,
-.ask--rail > .foot {
-  margin-left: var(--rail-w);
+/* the thread moves aside only at a width where a panel stands beside it. The window's own width decides
+   that here, so a window that narrows never shows the thread pushed off its edge while the page catches up */
+@media (min-width: 1000px) {
+  .ask--rail .conv,
+  .ask--rail > .foot {
+    margin-left: var(--rail-w);
+  }
 }
-.ask--ev .conv,
-.ask--ev > .foot {
-  margin-right: var(--evp-w);
+@media (min-width: 1200px) {
+  .ask--ev .conv,
+  .ask--ev > .foot {
+    margin-right: var(--evp-w);
+  }
 }
 /* a panel in the thread's place: the page behind it does not scroll */
 html.place-lock {
