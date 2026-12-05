@@ -13,8 +13,13 @@ By program an answer passes with: state ok, no error, at least LEAST_SHOWN units
 removing at most a third of the units written (``passes``). Which of the passing ones are shown is chosen by a
 reader outside this program; ``make`` writes the chosen ones, each with its last kept reply, which must pass.
 
-DIR and the file ``make`` writes hold text of the literature and of web pages: they stay outside the
-repository. The page's build fetches the file from the figures host (frontend/scripts/store-examples.mjs).
+The file ``make`` writes is public once it is on the figures host, for as long as it is there. So of a web
+page an answer cites it holds what names the page and the words quoted from it, and not the page's text, which
+a live answer shows to the one who asked; and an e-mail address standing in any of its text is replaced by
+``ADDRESS_MARK``. ``make`` prints how many it replaced, never the address.
+
+DIR and the file ``make`` writes hold text of the literature: they stay outside the repository. The page's
+build fetches the file from the figures host (frontend/scripts/store-examples.mjs).
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +45,10 @@ ISSUE_FIELDS = ("issue_id", "title", "score", "matched_by", "card")
 PASSAGE_FIELDS = ("doc_id", "page", "chunk_type", "text", "clipped", "score", "figures")
 WRITTEN_FIELDS = ("state", "sentences", "sources", "layout", "counts", "stated_check", "writer", "covers", "web_search",
                   "mode", "deep", "format")
+# Of a web page the answer cites: what names it and the words quoted from it. Its text is not written.
+WEB_SOURCE_FIELDS = ("id", "kind", "index", "n", "title", "url", "host", "tier", "quotes")
+ADDRESS = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+ADDRESS_MARK = "[e-mail]"
 
 
 def questions() -> list:
@@ -65,16 +75,33 @@ def kept_replies(folder: Path) -> list:
     return [json.loads(line) for line in path.open(encoding="utf-8")] if path.exists() else []
 
 
+def without_addresses(value, counted: list):
+    """``value`` with every e-mail address in its text replaced by the mark; each one adds 1 to ``counted``."""
+    if isinstance(value, str):
+        text, found = ADDRESS.subn(ADDRESS_MARK, value)
+        counted.extend([1] * found)
+        return text
+    if isinstance(value, list):
+        return [without_addresses(item, counted) for item in value]
+    if isinstance(value, dict):
+        return {key: without_addresses(item, counted) for key, item in value.items()}
+    return value
+
+
 def stored(question: dict, reply: dict) -> dict:
     """One example as the page reads it: its question and labels, the evidence and the written answer."""
     evidence = reply["evidence"]
+    written = {k: reply["answer"][k] for k in WRITTEN_FIELDS if k in reply["answer"]}
+    if "sources" in written:
+        written["sources"] = [{k: s[k] for k in WEB_SOURCE_FIELDS if k in s} if s.get("kind") == "web" else s
+                              for s in written["sources"]]
     return {
         "id": question["id"], "lang": question["lang"], "level": question["level"], "topic": question["topic"],
         "question": question["question"], "asked": reply["asked"], "rewritten": bool(reply.get("rewritten")),
         "answer": {**{k: evidence[k] for k in EVIDENCE_FIELDS if k in evidence},
                    "issues": [{k: i[k] for k in ISSUE_FIELDS if k in i} for i in evidence.get("issues") or []],
                    "passages": [{k: p[k] for k in PASSAGE_FIELDS if k in p} for p in evidence.get("passages") or []]},
-        "written": {k: reply["answer"][k] for k in WRITTEN_FIELDS if k in reply["answer"]},
+        "written": written,
         "calls": reply.get("calls") or [],
     }
 
@@ -133,9 +160,13 @@ def make(folder: Path, ids: list, out: Path) -> None:
         if not ok:
             sys.exit(f"{qid}: its last kept reply does not pass ({json.dumps(read)})")
         examples.append(stored(by_id[qid], last[qid]))
+    replaced: list = []
+    examples = without_addresses(examples, replaced)
+    pages = sum(s.get("kind") == "web" for e in examples for s in e["written"].get("sources") or [])
     out.write_text(json.dumps({"version": 2, "generated": max(e["asked"] for e in examples), "examples": examples},
                               ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"stored answers: {len(examples)} written to {out.name}, {out.stat().st_size} bytes")
+    print(f"stored answers: {len(examples)} written to {out.name}, {out.stat().st_size} bytes; "
+          f"web pages cited, written without their text: {pages}; e-mail addresses replaced: {len(replaced)}")
 
 
 def main() -> None:

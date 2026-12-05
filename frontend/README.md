@@ -119,9 +119,11 @@ becomes an address.
   for it once, the day it was asked, its level and its topic. The build writes what the page reads of it
   to `public/stored-examples.json`, which git ignores. A stored example then opens with its answer and its
   marks (stored answer and its day, level, topic, deep research), a question typed after it follows it,
-  and "Ask it now, with a fresh search" asks it alone. Absent or of another shape: the build's log says
-  so, and the examples keep their evidence only, refreshed from the backend as before
-  (`NEXT_PUBLIC_API_BASE` and `EXAMPLES_EVAL_KEY`). How the file is made: `docs/OPERATIONS.md`.
+  and "Ask it now, with a fresh search" asks it alone. A web page a stored answer cites is shown in
+  Evidence with its title, its site, its link and the words quoted from it, and without the page's text,
+  which the file does not hold; an e-mail address in a stored text reads `[e-mail]`. Absent or of another
+  shape: the build's log says so, and the examples keep their evidence only, refreshed from the backend
+  as before (`NEXT_PUBLIC_API_BASE` and `EXAMPLES_EVAL_KEY`). How the file is made: `docs/OPERATIONS.md`.
 
 The browser tests route the host `https://figures.invalid`: build with
 `NEXT_PUBLIC_FIGURES_BASE=https://figures.invalid` before `npx playwright test` against a built site.

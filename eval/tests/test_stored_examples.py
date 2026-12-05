@@ -78,3 +78,35 @@ def test_the_file_holds_the_chosen_examples_and_only_ones_whose_last_reply_passe
         stored_examples.make(tmp_path, ["ex-4"], out)
     with pytest.raises(SystemExit):
         stored_examples.make(tmp_path, ["ex-9"], out)
+
+
+def test_a_web_page_is_written_without_its_text_and_an_address_is_replaced_and_counted(tmp_path, capsys):
+    web = {"n": 2, "kind": "web", "id": "W1", "index": 0, "title": "A made-up page", "url": "https://pages.invalid/a",
+           "host": "pages.invalid", "tier": "specialist", "quotes": ["made-up words of the page"],
+           "text": "The whole made-up page, with made-up words of the page and more.", "private": 1}
+    given = reply("ex-1")
+    given["answer"]["sources"].append(web)
+    given["answer"]["sources"][0]["quotes"] = ["Write to someone@made-up.invalid"]
+    given["answer"]["sentences"][0]["text"] = "Made-up sentence (a.writer+tag@post.made-up.invalid)."
+    given["evidence"]["passages"][0]["text"] = "Write to someone@made-up.invalid, or to other_one@made-up.invalid."
+    with (tmp_path / "replies.jsonl").open("w") as kept:
+        kept.write(json.dumps(given) + "\n")
+    out = tmp_path / "stored-answers.json"
+    stored_examples.make(tmp_path, ["ex-1"], out)
+    text = out.read_text()
+    made = json.loads(text)["examples"][0]
+    passage, page = made["written"]["sources"]
+    assert page == {k: v for k, v in web.items() if k not in ("text", "private")}        # named and quoted, not copied
+    assert "The whole made-up page" not in text
+    assert "@" not in text and "made-up.invalid" not in text
+    mark = stored_examples.ADDRESS_MARK
+    assert made["answer"]["passages"][0]["text"] == f"Write to {mark}, or to {mark}."
+    assert passage["quotes"] == [f"Write to {mark}"] and made["written"]["sentences"][0]["text"] == f"Made-up sentence ({mark})."
+    said = capsys.readouterr().out
+    assert "written without their text: 1; e-mail addresses replaced: 4" in said and "invalid" not in said
+
+
+def test_text_with_no_address_is_written_as_it_is():
+    counted: list = []
+    kept = {"a": ["Issued 1 @ 5 centimos", {"b": "a line with an @ and no address"}], "n": 3, "none": None}
+    assert stored_examples.without_addresses(kept, counted) == kept and counted == []

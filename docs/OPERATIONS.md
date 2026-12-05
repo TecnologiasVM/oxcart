@@ -236,9 +236,14 @@ For whoever runs the service:
   ones> --out stored-answers.json` writes the file. Upload it to the figures host, then build the page
   again: the build fetches it with one GET and no key (`frontend/scripts/store-examples.mjs`). With the
   file absent or of another shape the build says so in its log and refreshes the examples' evidence from
-  the backend as it did before, so the page is never without examples for it. The file holds text of the
-  literature and of web pages: it is never added to the repository. To change the examples, make the file
-  again and upload it; to go back to evidence-only examples, remove it from the host and build again.
+  the backend as it did before, so the page is never without examples for it. The file is public for as
+  long as it is on the host, so `make` writes less than a live answer shows: of a web page an answer cites,
+  what names it and the words quoted from it, and not the page's text; and an e-mail address standing in
+  any text is replaced by `[e-mail]` (`make` prints how many, never the address). A stored passage names
+  its page's figures only when the backend that answered had `FIGURES_BASE` set: without it the stored
+  examples show none. The file holds text of the literature: it is never added to the repository. To
+  change the examples, make the file again and upload it; to go back to evidence-only examples, remove it
+  from the host and build again.
 - **Not built:** pictures from the web, and a store that outlives a restart.
 
 ## What is in place for running it as a service
