@@ -8,7 +8,8 @@ import type { ReactNode } from "react";
 
 // `tech2`: a second line of what does a step, for a step that two models do in order
 type Node = { name: string; sub: string[]; tech?: string; tech2?: string };
-export type PipelineNodes = Record<"q" | "s1" | "s2" | "cat" | "lit" | "ev" | "s3" | "s4" | "ans" | "s5" | "web", Node>;
+// `sw`: the web search, a step only in a build that asks for the web
+export type PipelineNodes = Record<"q" | "s1" | "s2" | "cat" | "lit" | "ev" | "sw" | "s3" | "s4" | "ans", Node>;
 
 const W = 320;
 const GAP = 24; // the room an arrow takes between two boxes
@@ -87,18 +88,20 @@ export default function Pipeline({ nodes, web, title, desc }: { nodes: PipelineN
   out.push(<path key={k()} className="p-edge" d={`M${left} ${y}V${y + 11}H${right}V${y}M${W / 2} ${y + 11}V${y + 19}`} />);
   head(W / 2, y + GAP + 2);
   y = onPage(y + GAP + 2, nodes.ev, "ev");
-  arrow(y, y + GAP);
-  y = step(y + GAP, nodes.s3, 3, "s3");
-  arrow(y, y + GAP);
-  y = step(y + GAP, nodes.s4, 4, "s4");
-  arrow(y, y + GAP);
-  y = onPage(y + GAP, nodes.ans, "ans");
+  // a box's id is its place in the list beside the diagram: with the web, the web search is step 3 (it runs
+  // beside the stores, and its pages reach the writer with the evidence) and the two after it move down one
+  let n = 3;
   if (web) {
     arrow(y, y + GAP);
-    y = step(y + GAP, nodes.s5, 5, "s5", true);
-    arrow(y, y + GAP);
-    y = onPage(y + GAP, nodes.web, "web");
+    y = step(y + GAP, nodes.sw, n, `s${n}`, true);
+    n += 1;
   }
+  arrow(y, y + GAP);
+  y = step(y + GAP, nodes.s3, n, `s${n}`);
+  arrow(y, y + GAP);
+  y = step(y + GAP, nodes.s4, n + 1, `s${n + 1}`);
+  arrow(y, y + GAP);
+  y = onPage(y + GAP, nodes.ans, "ans");
   const H = y + 1;
   return (
     <svg className="pipe__svg" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-labelledby="pipe-t pipe-d" data-testid="pipeline">

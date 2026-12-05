@@ -34,7 +34,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import answer_model, body_limit, public_guard, settings, web_step
+from app import answer_model, body_limit, public_guard, settings, web_search, web_step
 from app.deps import lifespan
 from app.routers import ask, chat
 
@@ -72,8 +72,11 @@ def create_app(public: bool | None = None) -> FastAPI:
     # answers it writes in a day. None: the model above writes, as before.
     app.state.answer_first = answer_model.OpenAIWriter() if settings.PREMIUM else None
     app.state.premium_allowance = public_guard.DayCount(settings.PREMIUM_LIMIT_PER_DAY)
-    # The web step, only with ASK_WEB on: its ticket key is made here, at the start, and held in memory only.
-    app.state.web = web_step.WebStep() if settings.ASK_WEB else None
+    # The web inside the answer (ASK_WEB on, the default with a search key): the two keys and their counts.
+    app.state.web_search = web_search.WebSearch() if settings.WEB_IN_ANSWER else None
+    # The web box of the version before, only with WEB_BOX on: its ticket key is made here, at the start, and
+    # held in memory only.
+    app.state.web = web_step.WebStep() if settings.WEB_BOX else None
 
     # The size and the time of a POST's body, before anything reads it. Added before CORS, so it stands inside it
     # (the middleware added last is the outermost): a 413 or 408 carries the CORS headers as the app's other
@@ -81,7 +84,7 @@ def create_app(public: bool | None = None) -> FastAPI:
     def body_limits() -> dict:
         limits = {"/api/ask": settings.ASK_MAX_BODY_BYTES, "/api/chat": settings.CHAT_MAX_BODY_BYTES,
                   "/api/session": settings.SESSION_MAX_BODY_BYTES}
-        if settings.ASK_WEB:
+        if settings.WEB_BOX:
             limits["/api/chat/web"] = settings.WEB_MAX_BODY_BYTES
         if not public:
             limits["/api/query"] = limits["/api/query/export"] = settings.QUERY_MAX_BODY_BYTES
@@ -142,7 +145,7 @@ def create_app(public: bool | None = None) -> FastAPI:
     # The question path, in both modes.
     app.include_router(ask.router, prefix="/api")
     app.include_router(chat.router, prefix="/api")
-    if settings.ASK_WEB:                 # off, the route does not exist: every route is the one served before
+    if settings.WEB_BOX:                 # off, the route does not exist
         app.include_router(chat.web_router, prefix="/api")
 
     if public:

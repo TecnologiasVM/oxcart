@@ -9,6 +9,8 @@ type Of = { of: number };
 type SealedRun = { file: string; questions: number; literature: { in_full: number; asks: number } & Of; catalogue: { correct: number } & Of };
 
 export type HowFigures = {
+  /** The web inside the answer, from the one run made with it (another run than `run`): the model that wrote, shown answers and those citing a web page, the shown sentences that cite one and those marked as supported. */
+  web_run: { file: string; writer: string; answers: number; answers_citing: number; judged: number; judged_yes: number } | null;
   run: {
     file: string;
     label: string;
@@ -61,6 +63,8 @@ export type HowFigures = {
     /** The second check: the characters of a source given before and after a quote, and the seconds its call may take. */
     second_check: { context_chars: number; timeout_s: number };
     web_searches_a_month: number;
+    /** The web inside the answer: the seconds its search is waited for, the pages kept at most, the first key's credits a day. */
+    web: { wait_s: number; pages: number; credits_a_day: number };
     vectors_in_memory: number;
     models: { writer: string; embedding: string };
   };

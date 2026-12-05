@@ -7,7 +7,8 @@
 
 `prepare` reads a run of eval/chat_arm.py and writes one input file per question that got
 a written answer: the question, the answer's sentences, the sources each sentence cites
-(the text the page shows for them), and what the answer is compared with: the gold value
+(the text the page shows for them; for a web page, the text the writer was given of it, which the
+answer carries), and what the answer is compared with: the gold value
 of a catalogue question, or the reference answer of a literature question (written by the
 judge of the retrieval gold from the pages it graded). `collect` checks each grade file
 against its input and writes <dir>/grades.json, which eval/chat_arm.py's table reads.
@@ -163,6 +164,8 @@ def prepare(args) -> None:
         for source in answer["sources"]:
             if source["kind"] == "issue":
                 text = json.dumps(from_card[source["index"]].get("card"), ensure_ascii=False)
+            elif source["kind"] == "web":       # a web page is not in the evidence: the text the writer was given of it
+                text = source.get("text") or ""
             else:
                 text = row["evidence"]["passages"][source["index"]]["text"]
             sources.append({"n": source["n"], "title": source["title"], "cited_text": source["quotes"], "text": text})

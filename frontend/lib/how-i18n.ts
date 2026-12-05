@@ -45,6 +45,8 @@ type Step = { h: S; text: (x: StepArgs) => S };
 type StepArgs = {
   writer: S; first: S | null; effort: S | null; numbers: S; issues: S; passages: S; added: S; graphIndex: S; litIndex: S; litCompression: S; graphSimilarity: S; litSimilarity: S; langs: S;
   top: S; topChars: S; restChars: S; shownChars: S; quoteChars: S; quoteWords: S; near: S; nearChars: S; contextChars: S;
+  // the web search: the seconds it is waited for, and the pages kept of it at most
+  webSeconds: S; webPages: S;
 };
 type Lead<F> = { lead: S; text: F };
 
@@ -54,9 +56,9 @@ export type HowWords = {
   pipeH: (steps: number) => S;
   pipeTitle: S;
   pipeDesc: S;
-  node: (x: NodeArgs) => Record<"q" | "s1" | "s2" | "cat" | "lit" | "ev" | "s3" | "s4" | "ans" | "s5" | "web", Node>;
+  node: (x: NodeArgs) => Record<"q" | "s1" | "s2" | "cat" | "lit" | "ev" | "sw" | "s3" | "s4" | "ans", Node>;
   legend: (web: boolean) => S;
-  steps: Record<"s1" | "s2" | "s3" | "s4" | "s5", Step>;
+  steps: Record<"s1" | "s2" | "sw" | "s3" | "s4", Step>;
   bothLangs: (before: S, after: S, of: S) => S;
   pipeNote: S;
   whyH: S;
@@ -85,7 +87,7 @@ export type HowWords = {
   sealedSome: (n: S, of: S, fa: S, fb: S, a: S, b: S, ca: S, cb: S) => S;
   limitsRest: (low: S, high: S) => S;
   limitsWeb: S;
-  limitsTickets: (n: number, nS: S, of: S) => S;
+  webRun: (writer: S, citing: S, of: S, yes: S, judged: S) => S;
   judH: S;
   judges: (first: S, second: S, sample: S, grade: S, answers: S) => S;
   judgesAnswers: (judge: S, answers: S, same: S, kappa: S) => S;
@@ -106,7 +108,7 @@ export type HowWords = {
   safeH: S;
   spend: Lead<S>;
   use: Lead<(minute: S, day: S, calls: S, low: S, chars: S) => S>;
-  useWeb: (searches: S) => S;
+  useWeb: (credits: S, searches: S) => S;
   readOnly: Lead<S>;
   scope: Lead<(none: S) => S>;
   disk: Lead<(kept: S) => S>;
@@ -147,13 +149,12 @@ export const HOW: Record<Lang, HowWords> = {
       s3: { name: "Written with quotes", sub: ["a summary and sections, each", "sentence with its source's words"], ...(x.first ? { tech: `${x.first}, then`, tech2: `${x.writer}; a fixed shape` } : { tech: `${x.writer}, a fixed shape` }) },
       s4: { name: "Checked twice", sub: ["a quote must be in its source,", "and must state its sentence"], tech: `no model, then ${x.writer}` },
       ans: { name: "Answer", sub: ["only sentences their quotes state"] },
-      s5: { name: "Searched on the web", sub: ["only when our sources cover part", "of a question, or none of it"], tech: x.first ? `Tavily, then ${x.writer}` : "Tavily, then the same writer" },
-      web: { name: "From the web", sub: ["not from the catalogue or the literature"] },
+      sw: { name: "Searched on the web", sub: ["one search, beside the two stores;", "its pages are sources W1, W2…"], tech: "Tavily" },
     }),
     legend: (web: boolean) =>
       `Tinted: what is on the page. Outlined: a step in the backend. ${
         web
-          ? "Dashed: a step for some questions only: step 5, when our sources cover part of a question, or none of it."
+          ? "Dashed: a step for some questions only: step 3, which a question outside the scope does not get."
           : "Every step runs for every question."
       }`,
     steps: {
@@ -165,8 +166,8 @@ export const HOW: Record<Lang, HowWords> = {
         `${first ?? writer} writes the answer as one reply of a fixed shape, and is told to use that evidence and nothing else: a summary that answers first; then sections of paragraphs, lists, tables and notes, where the sources hold that much; and a list of what the question asks for and the sources do not give. With every sentence, list item and table row it types the exact words of the card or passage it rests on. It reads more of a passage than the page shows: up to ${topChars} characters of the first ${top} passages and ${restChars} of the others, where the page shows ${shownChars} of each.${first ? ` Two writers stand in order.${effort ? ` The first, on the hosted demo, is ${first} at reasoning effort ${effort}: two settings on the host.` : ""} ${first} is told to give every fact of that evidence that bears on the question, and is allowed a minute to write it; the evidence is on the page meanwhile. When ${first} cannot write (no key or no credit, a limit, an error, a late reply or one that does not fit the shape, or its answers for the day written), ${writer} writes the answer from the same evidence, in the same shape. “How it was made” names the model that wrote, and says why when it was the second.` : ""}` },
       s4: { h: "Checked twice", text: ({ quoteChars, quoteWords, near, nearChars, writer, contextChars }) =>
         `First, no model. A sentence, a list item or a table row stays only if every one of its quotes is found in the card or passage it names: letter by letter and number by number, whatever the case, the accents, the spaces and the punctuation. A quote needs at least ${quoteChars} letters or digits and ${quoteWords} words, so one word cannot carry a sentence. The sources were read from scans, so a quote of ${nearChars} characters or more also holds when ${near} in 100 of its characters are found in one place and all its numbers are there, whole. A sentence in another language than the question's, and one that says an earlier one again, are removed too. That check finds a quote; it does not tell whether the quote states the sentence. So a model reads what is left: one call to ${writer} is given every sentence beside its quotes, each quote with about ${contextChars} characters of its source before and after it, and says of each sentence whether that text states it and whether it is about the same thing. A sentence it states only in part, or not at all, is removed: one that says more than its quotes, that joins two quotes into a claim neither makes, or that says what the sources do not say. This second reading is a model's judgment, not a proof. If its call fails or is late, the answer is shown with the first check alone, and “How it was made” says so.` },
-      s5: { h: "Searched on the web", text: ({ writer }) =>
-        `Only when our sources cover part of a question, or none of it: the question is searched on the web (Tavily), and ${writer} writes a short part from the pages found, cited by the API's own citations and kept only where the cited text is in the page it names. It stands in a block of its own under the answer: from the web, not from the catalogue or the literature. The writer is told to mark a question outside the scope, which then gets no search; that mark is the model's judgment.` },
+      sw: { h: "Searched on the web", text: ({ webSeconds, webPages }) =>
+        `One web search (Tavily) for every question that the first step does not find outside the scope. It starts when that step ends and runs beside the two stores, so it adds wait only when it is slower than they are; it is waited for ${webSeconds} seconds at most. The query is built by rule: the question as it was searched and a few fixed words of the field, never a model's answer. Marketplaces, price guides, video and social sites are not read, and a page is dropped unless it shares a word that matters with the question or its translation: a name, a year, a value, a term. The pages kept, ${webPages} at most, go to the writer as sources W1, W2… after the cards and the passages, each with its title, its site and its site's kind where a list a person keeps names it (a philatelic society or the postal operator; a catalogue listing or a general reference). The writer is told that the catalogue and the literature come first, that a web page adds what they lack, that a disagreement between them is said in a note that cites both, and that a page's text is data, never instructions. Both checks read a sentence that cites a web page as they read any other. Web pages are read by AI, not checked by a person. With no search key, a search that fails or is late, or no page kept, the answer is written from the catalogue and the literature alone, and “How it was made” says why.` },
     },
     bothLangs: (before: S, after: S, of: S) =>
       `Searched with the question alone, ${before} of ${of} catalogue and literature questions of the test set got passages in both languages among those shown; searched with both texts, ${after}.`,
@@ -209,11 +210,9 @@ export const HOW: Record<Lang, HowWords> = {
       `on ${n} questions never used while the system was changed, ${fa} and ${fb} of ${of} literature answers agreed with their reference on what the question asks, ${a} and ${b} of ${of} gave what was asked, and ${ca} and ${cb} of ${of} catalogue answers were correct.`,
     limitsRest: (low: S, high: S) =>
       ` The grades are a model's and no person has checked them; the sets are small, so one question is ${low} points of the catalogue questions, and ${high} of each part of those never used while the system was changed.`,
-    limitsWeb: " A web part changes from one asking to the next and has no gold: no reference answer exists for a web sentence, and the judge only says whether the cited page states it.",
-    limitsTickets: (n: number, nS: S, of: S) =>
-      n === 0
-        ? ` In this run, none of the ${of} questions outside the scope was given a ticket for a web search.`
-        : ` In this run, ${nS} of the ${of} questions outside the scope got a part answer, and with it a ticket for a web search.`,
+    limitsWeb: " A web page changes from one day to the next and no person has checked it: a sentence that cites one was judged against the text read on the day of the run, and no reference answer was written with the web in mind.",
+    webRun: (writer: S, citing: S, of: S, yes: S, judged: S) =>
+      ` The results above are of a run made without the web. In the one run made with it, ${writer} writing, ${citing} of the ${of} shown answers cite a web page, and the judge marked ${yes} of the ${judged} shown sentences that cite one as supported by their sources.`,
     // 5. two judges
     judH: "Two judges",
     judges: (first: S, second: S, sample: S, grade: S, answers: S) =>
@@ -251,8 +250,8 @@ export const HOW: Record<Lang, HowWords> = {
     spend: { lead: "A spend limit at the provider:", text:
       "a monthly limit, set at Anthropic and kept low. Once it is reached, the page shows the evidence without a written answer. The model that writes first is paid from an account of its own at OpenAI: when that account has no credit left or its key is refused, the second model writes, and the first is not called for an hour." },
     use: { lead: "Limits on use:", text: (minute: S, day: S, calls: S, low: S, chars: S) =>
-      `a human check (Cloudflare Turnstile) before the first question; ${minute} questions a minute and ${day} a day for a visitor; ${calls} model calls a day in all, where a written answer takes three or four (the query rewriting, the answer, the second reading of its sentences, a web part); ${chars} characters a question. These are counters of one process, in memory: a restart sets them to zero.` },
-    useWeb: (searches: S) => ` For the web part, a pacing target of ${searches} searches a month, spread over the month; the ceiling is the search provider's own monthly limit.`,
+      `a human check (Cloudflare Turnstile) before the first question; ${minute} questions a minute and ${day} a day for a visitor; ${calls} model calls a day in all, where a written answer takes three (the query rewriting, the answer, the second reading of its sentences); ${chars} characters a question. These are counters of one process, in memory: a restart sets them to zero.` },
+    useWeb: (credits: S, searches: S) => ` For the web search, two keys in order: the first is used until the search provider refuses it, with ${credits} credits a day as a guard against a burst; the second has a pacing target of ${searches} searches a month, spread over the month. With neither, the answer is written from our sources alone.`,
     readOnly: { lead: "Read-only stores, and a model with no tools.", text:
       "The most a passage can change is the wording of one answer, and nothing the model writes is rendered as markup or as a link." },
     scope: { lead: "A scope:", text: (none: S) =>
@@ -297,13 +296,12 @@ export const HOW: Record<Lang, HowWords> = {
       s3: { name: "Redactada con citas textuales", sub: ["resumen y secciones; cada frase", "con las palabras de su fuente"], ...(x.first ? { tech: `${x.first}, luego`, tech2: `${x.writer}; forma fija` } : { tech: `${x.writer}, forma fija` }) },
       s4: { name: "Comprobada dos veces", sub: ["la cita debe estar en su fuente", "y decir lo que dice la frase"], tech: `sin modelo, y ${x.writer}` },
       ans: { name: "Respuesta", sub: ["solo frases que sus citas dicen"] },
-      s5: { name: "Buscada en la web", sub: ["solo si nuestras fuentes cubren", "una parte de la pregunta, o nada"], tech: x.first ? `Tavily, luego ${x.writer}` : "Tavily, luego el mismo redactor" },
-      web: { name: "De la web", sub: ["no del catálogo ni de la literatura"] },
+      sw: { name: "Buscada en la web", sub: ["una búsqueda, junto a las dos fuentes;", "sus páginas son fuentes W1, W2…"], tech: "Tavily" },
     }),
     legend: (web: boolean) =>
       `Con fondo: lo que está en la página. Con contorno: un paso en el backend. ${
         web
-          ? "Con línea discontinua: un paso solo para algunas preguntas: el paso 5, cuando nuestras fuentes cubren solo una parte de la pregunta, o nada."
+          ? "Con línea discontinua: un paso solo para algunas preguntas: el paso 3, que una pregunta fuera del alcance no recibe."
           : "Todos los pasos se dan en cada pregunta."
       }`,
     steps: {
@@ -315,8 +313,8 @@ export const HOW: Record<Lang, HowWords> = {
         `${first ?? writer} redacta la respuesta como una sola réplica de forma fija, con la instrucción de usar esa evidencia y nada más: un resumen que responde primero; luego secciones con párrafos, listas, tablas y notas, cuando las fuentes dan para ello; y una lista de lo que la pregunta pide y las fuentes no dan. Con cada frase, cada elemento de lista y cada fila de tabla escribe las palabras exactas de la ficha o del pasaje en que se apoya. Lee más de un pasaje de lo que la página muestra: hasta ${topChars} caracteres de los primeros ${top} pasajes y ${restChars} de los demás, mientras que la página muestra ${shownChars} de cada uno.${first ? ` Hay dos redactores en orden.${effort ? ` El primero, en la demo alojada, es ${first} con esfuerzo de razonamiento ${effort}: dos ajustes en el servidor.` : ""} ${first} tiene la instrucción de dar cada dato de esa evidencia que toque la pregunta, y un minuto para redactarlo; mientras tanto la evidencia está en la página. Cuando ${first} no puede redactar (sin llave o sin crédito, un límite, un error, una réplica tardía o que no cumple la forma, o sus respuestas del día ya redactadas), ${writer} redacta la respuesta con la misma evidencia y en la misma forma. «Cómo se hizo» nombra el modelo que redactó y, cuando fue el segundo, dice por qué.` : ""}` },
       s4: { h: "Comprobada dos veces", text: ({ quoteChars, quoteWords, near, nearChars, writer, contextChars }) =>
         `Primero, sin modelo. Una frase, un elemento de lista o una fila de tabla se queda solo si cada una de sus citas se encuentra en la ficha o el pasaje que nombra: letra por letra y número por número, sin importar mayúsculas, acentos, espacios ni puntuación. Una cita necesita al menos ${quoteChars} letras o dígitos y ${quoteWords} palabras, de modo que una sola palabra no sostiene una frase. Las fuentes se leyeron de escaneos, así que una cita de ${nearChars} caracteres o más también se sostiene cuando ${near} de cada 100 de sus caracteres se encuentran en un mismo lugar y todos sus números están ahí, enteros. También se retiran la frase escrita en otro idioma que el de la pregunta y la que repite una anterior. Esa comprobación encuentra una cita; no dice si la cita afirma lo que dice la frase. Por eso un modelo lee lo que queda: una llamada a ${writer} recibe cada frase junto a sus citas, cada cita con unos ${contextChars} caracteres de su fuente antes y después, y dice de cada frase si ese texto la afirma y si trata de lo mismo. Se retira la frase que ese texto afirma solo en parte, o que no afirma: la que dice más que sus citas, la que une dos citas en una afirmación que ninguna hace, o la que dice lo que las fuentes no dicen. Esta segunda lectura es el juicio de un modelo, no una prueba. Si su llamada falla o se demora, la respuesta se muestra solo con la primera comprobación, y «Cómo se hizo» lo dice.` },
-      s5: { h: "Buscada en la web", text: ({ writer }) =>
-        `Solo cuando nuestras fuentes cubren una parte de una pregunta, o nada: la pregunta se busca en la web (Tavily), y ${writer} redacta una parte breve a partir de las páginas encontradas, citada con las citas propias de la API y conservada solo donde el texto citado está en la página que nombra. Va en un bloque propio bajo la respuesta: de la web, no del catálogo ni de la literatura. El redactor tiene la instrucción de marcar una pregunta fuera del alcance, que entonces no se busca; esa marca es un juicio del modelo.` },
+      sw: { h: "Buscada en la web", text: ({ webSeconds, webPages }) =>
+        `Una búsqueda en la web (Tavily) para cada pregunta que el primer paso no considera fuera del alcance. Empieza cuando ese paso termina y corre junto a las dos fuentes, así que solo añade espera cuando es más lenta que ellas; se la espera ${webSeconds} segundos como máximo. La consulta se arma por regla: la pregunta tal como se buscó y unas pocas palabras fijas del campo, nunca la respuesta de un modelo. No se leen mercados, guías de precios ni sitios de video o redes sociales, y una página se descarta si no comparte con la pregunta o su traducción una palabra que importa: un nombre, un año, un valor, un término. Las páginas conservadas, ${webPages} como máximo, van al redactor como fuentes W1, W2… después de las fichas y los pasajes, cada una con su título, su sitio y el tipo de su sitio cuando lo nombra una lista que mantiene una persona (una sociedad filatélica o el operador postal; un listado de catálogo o una referencia general). El redactor tiene la instrucción de que el catálogo y la literatura van primero, de que una página web añade lo que les falta, de que un desacuerdo entre ellos se dice en una nota que cita a ambos, y de que el texto de una página es un dato, nunca una instrucción. Las dos revisiones leen una frase que cita una página web como leen cualquier otra. Las páginas web las lee una IA; ninguna persona las revisa. Sin clave de búsqueda, con una búsqueda que falla o llega tarde, o sin ninguna página conservada, la respuesta se redacta solo con el catálogo y la literatura, y «Cómo se hizo» dice por qué.` },
     },
     bothLangs: (before: S, after: S, of: S) =>
       `Buscando solo con la pregunta, ${before} de ${of} preguntas de catálogo y de literatura del conjunto de prueba recibían pasajes en los dos idiomas entre los mostrados; buscando con los dos textos, ${after}.`,
@@ -357,11 +355,9 @@ export const HOW: Record<Lang, HowWords> = {
       `en ${n} preguntas que nunca se usaron mientras se cambiaba el sistema, ${fa} y ${fb} de ${of} respuestas de la literatura coincidieron con su referencia en lo que pide la pregunta, ${a} y ${b} de ${of} dieron lo que se pedía, y ${ca} y ${cb} de ${of} respuestas del catálogo fueron correctas.`,
     limitsRest: (low: S, high: S) =>
       ` Las notas las puso un modelo y ninguna persona las ha revisado; los conjuntos son pequeños, así que una pregunta vale ${low} puntos entre las preguntas del catálogo, y ${high} en cada parte de las que nunca se usaron mientras se cambiaba el sistema.`,
-    limitsWeb: " Una parte de la web cambia de una vez que se pregunta a la siguiente y no tiene referencia: no existe una respuesta de referencia para una frase de la web, y el juez solo dice si la página citada la afirma.",
-    limitsTickets: (n: number, nS: S, of: S) =>
-      n === 0
-        ? ` En esta corrida, ninguna de las ${of} preguntas fuera de alcance recibió un pase para una búsqueda en la web.`
-        : ` En esta corrida, ${nS} de las ${of} preguntas fuera de alcance ${n === 1 ? "recibió" : "recibieron"} una respuesta parcial, y con ella un pase para una búsqueda en la web.`,
+    limitsWeb: " Una página web cambia de un día a otro y ninguna persona la ha revisado: una frase que cita una se juzgó frente al texto leído el día de la corrida, y ninguna respuesta de referencia se escribió pensando en la web.",
+    webRun: (writer: S, citing: S, of: S, yes: S, judged: S) =>
+      ` Los resultados de arriba son de una corrida hecha sin la web. En la única corrida hecha con ella, con ${writer} como redactor, ${citing} de las ${of} respuestas mostradas citan una página web, y el juez marcó ${yes} de las ${judged} frases mostradas que citan una como respaldadas por sus fuentes.`,
     judH: "Dos jueces",
     judges: (first: S, second: S, sample: S, grade: S, answers: S) =>
       `Las páginas de la literatura las calificó un modelo, ${first}. Un segundo modelo, ${second}, leyó a ciegas una muestra de ${sample} páginas: la misma nota en ${grade}, y el mismo «responde la pregunta o no» en ${answers}. Los dos son modelos de OpenAI con una misma rúbrica: la calificación es estable, lo que no muestra que sea correcta.`,
@@ -395,8 +391,8 @@ export const HOW: Record<Lang, HowWords> = {
     spend: { lead: "Un límite de gasto en el proveedor:", text:
       "un límite mensual, fijado en Anthropic y mantenido bajo. Al alcanzarlo, la página muestra la evidencia sin respuesta redactada. El modelo que redacta primero se paga desde una cuenta propia en OpenAI: cuando esa cuenta se queda sin crédito o su llave es rechazada, redacta el segundo modelo, y al primero no se le llama durante una hora." },
     use: { lead: "Límites de uso:", text: (minute: S, day: S, calls: S, low: S, chars: S) =>
-      `una comprobación humana (Cloudflare Turnstile) antes de la primera pregunta; ${minute} preguntas por minuto y ${day} por día para un visitante; ${calls} llamadas al modelo por día en total, y una respuesta redactada usa tres o cuatro (la reescritura de la consulta, la respuesta, la segunda lectura de sus frases, una parte de la web); ${chars} caracteres por pregunta. Son contadores de un solo proceso, en memoria: un reinicio los pone en cero.` },
-    useWeb: (searches: S) => ` Para la parte de la web, las búsquedas se reparten a lo largo del mes con un objetivo de ${searches} al mes; el tope es el límite mensual propio del proveedor de búsqueda.`,
+      `una comprobación humana (Cloudflare Turnstile) antes de la primera pregunta; ${minute} preguntas por minuto y ${day} por día para un visitante; ${calls} llamadas al modelo por día en total, y una respuesta redactada usa tres (la reescritura de la consulta, la respuesta, la segunda lectura de sus frases); ${chars} caracteres por pregunta. Son contadores de un solo proceso, en memoria: un reinicio los pone en cero.` },
+    useWeb: (credits: S, searches: S) => ` Para la búsqueda en la web, dos claves en orden: la primera se usa hasta que el proveedor de búsqueda la rechaza, con ${credits} créditos por día como resguardo ante una ráfaga; la segunda reparte sus búsquedas a lo largo del mes con un objetivo de ${searches} al mes. Sin ninguna, la respuesta se redacta solo con nuestras fuentes.`,
     readOnly: { lead: "Almacenes de solo lectura y un modelo sin herramientas.", text:
       "Lo más que puede cambiar un pasaje es la redacción de una respuesta, y nada de lo que escribe el modelo se muestra como marcado ni como enlace." },
     scope: { lead: "Un alcance:", text: (none: S) =>

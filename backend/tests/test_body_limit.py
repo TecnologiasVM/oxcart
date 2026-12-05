@@ -120,6 +120,7 @@ def test_other_methods_and_paths_are_not_held():
 @pytest.fixture
 def web_on(monkeypatch):
     monkeypatch.setattr(settings, "ASK_WEB", True)
+    monkeypatch.setattr(settings, "WEB_BOX", True)                  # the web box's route has a limit of its own
     monkeypatch.setattr(settings, "TAVILY_API_KEY", "made-up-key")
 
 

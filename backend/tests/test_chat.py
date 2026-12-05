@@ -140,10 +140,12 @@ def test_a_follow_up_is_rewritten_and_only_that_step_reads_the_earlier_turns(cha
 
 def test_each_step_is_given_only_what_it_declares():
     assert set(answer_graph.FollowUp.__annotations__) == {"question", "thread"}
-    assert set(answer_graph.Asked.__annotations__) == {"question", "search_question", "also"}
-    assert set(answer_graph.Found.__annotations__) == {"search_question", "evidence", "read"}
-    assert set(answer_graph.Written.__annotations__) == {"evidence", "read", "draft"}
-    assert set(answer_graph.Checked.__annotations__) == {"search_question", "evidence", "read", "answer", "quoted"}
+    # ``in_scope`` and ``web`` are the web inside the answer's: what the rewriting step said of the scope, and
+    # the pages a web search kept. Neither is a visitor's earlier turn.
+    assert set(answer_graph.Asked.__annotations__) == {"question", "search_question", "also", "in_scope"}
+    assert set(answer_graph.Found.__annotations__) == {"search_question", "evidence", "read", "web"}
+    assert set(answer_graph.Written.__annotations__) == {"evidence", "read", "web", "draft"}
+    assert set(answer_graph.Checked.__annotations__) == {"search_question", "evidence", "read", "web", "answer", "quoted"}
     seen = {}
 
     class Spy(FakeModel):
@@ -163,11 +165,13 @@ def test_each_step_is_given_only_what_it_declares():
     graph = answer_graph.StateGraph(answer_graph.ChatState, context_schema=answer_graph.Deps)
     graph.add_node("contextualize", answer_graph.contextualize)
     graph.add_node("retrieve", answer_graph.retrieve)
+    graph.add_node("web_pages", answer_graph.web_pages)
     graph.add_node("write", spying_write, input_schema=answer_graph.Found)
     graph.add_node("check", answer_graph.check)
     graph.add_edge(answer_graph.START, "contextualize")
     graph.add_edge("contextualize", "retrieve")
     graph.add_conditional_edges("retrieve", answer_graph._after_retrieve)
+    graph.add_edge("web_pages", "write")
     graph.add_edge("write", "check")
     graph.add_edge("check", answer_graph.END)
     deps = answer_graph.Deps(retrieve=retrieve, model=Spy(), take=lambda: True)

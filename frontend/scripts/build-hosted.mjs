@@ -6,8 +6,9 @@
 //                                   question without the check)
 //   EXAMPLES_EVAL_KEY               optional: lets the build store the example questions' evidence (store-examples.mjs)
 //   NEXT_PUBLIC_FIGURES_BASE        optional: the figures host (https); without it the page draws no picture
-//   NEXT_PUBLIC_WEB                 optional (1, true, yes, on): the page asks for the web part and its privacy
-//                                   paragraph names the search service; without it neither
+//   NEXT_PUBLIC_WEB                 optional (1, true, yes, on): set it when the backend has a search key. The
+//                                   privacy paragraph then names the search service and "How it works" describes
+//                                   the search (and the page asks for the old web box when the backend serves that)
 //
 // The hosted site ships the question page and "How it works" (which calls nothing). The explorer under /research is local
 // research tooling: its routes need a backend mode the hosted backend does not mount, so

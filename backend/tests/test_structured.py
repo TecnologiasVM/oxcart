@@ -95,7 +95,7 @@ def test_a_unit_is_shown_only_if_every_one_of_its_quotes_is_in_its_source():
                 unit("The 5 c stamp is light blue and four are recorded.", CARD_QUOTE, FOUR),
                 unit("One good quote and one bad one.", CARD_QUOTE, cite("L3", "seven examples are recorded in the collection")),
                 unit("A source that was not shown.", cite("L9", "applied in Turrialba by a travelling clerk")),
-                unit("A web page has no id yet.", cite("W1", "applied in Turrialba by a travelling clerk")),
+                unit("A web page that was not given.", cite("W1", "applied in Turrialba by a travelling clerk")),
                 unit("One word is no quote.", cite("L3", "Turrialba"))]}]}]),
         SOURCES, "Where was the parrot overprint applied?", "en")
     assert answer["state"] == "ok" and answer["format"] == "structured"

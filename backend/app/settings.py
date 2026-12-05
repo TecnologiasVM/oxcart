@@ -13,8 +13,9 @@ The backend honours these contracts and they are enforced elsewhere:
 * One module calls a language model: ``app.answer_model`` (the written answer of
   ``POST /api/chat``). One module calls an embedding service: ``app.ask_service``
   (the question's vector). No other code calls a model, and the explorer's routes
-  call none. One module calls the web search service, ``app.web_step``, and only with
-  ``ASK_WEB`` on.
+  call none. Two modules call the web search service, and only with ``ASK_WEB`` on:
+  ``app.web_search`` (the web inside the answer) and ``app.web_step`` (the web box of
+  the version before, behind ``WEB_BOX``).
 * Weaviate is read-only.
 * Neo4j queries issued by the backend are read-only.
 * Embedding/vector properties are never exposed (stripped in ``app.deps``).
@@ -129,11 +130,17 @@ ASK_EXCERPT: str = "start" if os.getenv("ASK_EXCERPT", "").strip().lower() == "s
 # The catalogue lookup also asks the second, short vector index of the issues (their title, years and
 # section). Off until the graph holds it: scripts/issue_short_vectors.py writes it and can take it away.
 ASK_SHORT_VECTOR: bool = _flag("ASK_SHORT_VECTOR")
-# The write call says which of three things happened when it does not answer a question in full: the
-# question is outside the scope, the documents do not answer it, or they answer part of it (answer_model.py).
-# For the last two the chat reply then carries a ticket for the web step (below, and app/web_step.py).
+# The web. On when a search key is set (TAVILY_PAID_API_KEY or TAVILY_API_KEY, below), and when ASK_WEB says
+# on; ASK_WEB=off (0, false, no) turns it off whatever keys are set. With it on:
+#   - the write call says which of three things happened when it does not answer a question in full: the
+#     question is outside the scope, the sources do not answer it, or they answer part of it;
+#   - every question the rewriting step does not call out of scope is searched on the web once, beside the
+#     stores, and the pages kept are sources of the answer (app/web_search.py; "The web inside the answer", below).
 # Off, the instructions, the reply's reading and every route are the ones served before this setting existed.
-ASK_WEB: bool = _flag("ASK_WEB")
+_ASK_WEB: str = os.getenv("ASK_WEB", "").strip().lower()
+ASK_WEB: bool = _ASK_WEB not in ("0", "false", "no", "off") and (
+    _ASK_WEB in ("1", "true", "yes", "on")
+    or bool(os.getenv("TAVILY_PAID_API_KEY", "").strip() or os.getenv("TAVILY_API_KEY", "").strip()))
 ASK_TIMEOUT_SECONDS: int = _int("ASK_TIMEOUT_SECONDS", 25)
 # Each store's deadline for one question: a store that has not answered by it is "unavailable" and the other's
 # evidence is returned (ask_service.answer). Over the graph's question budget (8 s) and the literature's query
@@ -321,7 +328,44 @@ CHAT_THREAD_ANSWER_CHARS: int = 1200
 
 
 # ---------------------------------------------------------------------------
-# The web step (POST /api/chat/web), only with ASK_WEB on (app/web_step.py)
+# The web inside the answer, only with ASK_WEB on (app/web_search.py)
+# ---------------------------------------------------------------------------
+# One web search for every question the rewriting step does not call out of scope, started when that step
+# ends and run beside the stores. The pages kept go to the writer as sources W1, W2, ... beside the cards
+# and the passages, and both checks read a sentence that cites one as they read any other.
+#
+# Two keys of the search service, in order:
+#   TAVILY_PAID_API_KEY   the key of a paid plan: an "advanced" search (two credits). It has no pacing over
+#                         the month: it is used until the service refuses it, and then not for
+#                         WEB_REFUSED_PAUSE_SECONDS. WEB_PAID_CREDITS_PER_DAY bounds one day (UTC, counted in
+#                         this process's memory): a guard against a burst, not a budget.
+#   TAVILY_API_KEY        the key that was there before: a "basic" search (one credit), paced over the month
+#                         as it always was (WEB_SEARCHES_*, below). It is asked when the first is not set, is
+#                         refused, is paused or is past its day.
+# With neither, or when neither may search, the answer is written from the catalogue and the literature
+# alone and says so. One search a question: a second key is asked only when the first REFUSED (no search was
+# made); after a timeout or a failure there is no web for that question.
+TAVILY_PAID_API_KEY: str = os.getenv("TAVILY_PAID_API_KEY", "").strip()
+WEB_PAID_CREDITS_PER_DAY: int = _int("WEB_PAID_CREDITS_PER_DAY", 400)
+WEB_REFUSED_PAUSE_SECONDS: int = _int("WEB_REFUSED_PAUSE_SECONDS", 3600)
+# What an "advanced" search returns of a page: up to this many pieces of its text, the ones nearest the
+# query (the service's ``chunks_per_source``, 1 to 3). A "basic" search is sent as it always was.
+WEB_CHUNKS_PER_SOURCE: int = min(3, max(1, _int("WEB_CHUNKS_PER_SOURCE", 3)))
+# Of a page's text, what is kept, given to the writer and held for the checks. An advanced search returns up
+# to three pieces of about 800 characters; this holds them whole.
+WEB_READ_CHARS: int = _int("WEB_READ_CHARS", 2600)
+# How long this search is waited for. The stores are not held up by it and the evidence is shown without it:
+# only the writer waits, and only when the search is slower than the stores. Six searches made while this
+# was built (2026-12-04) took 1.7 to 3.4 s at "basic" and 2.8 to 4.5 s at "advanced".
+WEB_ANSWER_SEARCH_TIMEOUT_SECONDS: int = _int("WEB_ANSWER_SEARCH_TIMEOUT_SECONDS", 8)
+# The web box of the version before (POST /api/chat/web, app/web_step.py; "The web step", below) stays for
+# one release behind this setting: WEB_BOX on (with ASK_WEB on) serves it in place of the web inside the
+# answer. The flat format has no sources of its own to add a page to: with it, the box is what ASK_WEB serves.
+WEB_BOX: bool = ASK_WEB and (_flag("WEB_BOX") or not STRUCTURED)
+WEB_IN_ANSWER: bool = ASK_WEB and not WEB_BOX
+
+# ---------------------------------------------------------------------------
+# The web step (POST /api/chat/web), only with WEB_BOX on (app/web_step.py)
 # ---------------------------------------------------------------------------
 # A web search for a question our sources do not cover, or cover in part, written up by a call of
 # ANSWER_MODEL from the pages the search returned. Without TAVILY_API_KEY no ticket is ever made,
@@ -333,7 +377,8 @@ TAVILY_USAGE_URL: str = "https://api.tavily.com/usage"
 # searched (for a follow-up, as the rewrite step wrote it) and these words: nothing of an answer a model wrote.
 WEB_QUERY_SUFFIX: str = os.getenv("WEB_QUERY_SUFFIX", "Costa Rica philately").strip()
 # Sites whose pages are never used for a web part: video and social sites, marketplaces and their price
-# guides, and the search service's own site. A trial of 26 searches (2026-11-23) returned them often and cited them almost never.
+# guides, and the search service's own site. (The web inside the answer reads the same sites from a file a
+# person can edit, app/data/web_sites.txt; a test holds the two lists equal while the box stays.) A trial of 26 searches (2026-11-23) returned them often and cited them almost never.
 # A result is left out when its host has one of these names as a label (so m.facebook.com, pinterest.es and
 # every country's ebay), or is one of the domains below or under one. The domains are also sent with the search
 # request, so the service does not spend a result on them.

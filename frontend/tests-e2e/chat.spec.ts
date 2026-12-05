@@ -75,7 +75,7 @@ test("the privacy line stands by the box, and Details unfolds the full paragraph
   // this build draws pictures (the tests' figures host), so the paragraph says where they come from
   await expect(full).toContainText("Pictures are loaded by your browser from a separate host at Cloudflare, which sees your browser's address as any web server does.");
   // the web search service is named only in a build that asks for the web part (tests-e2e/web.spec.ts)
-  if (WEB_BUILD) await expect(full).toContainText("When our sources cover only part of a question, or none of it, the question is also sent to Tavily (to search the web).");
+  if (WEB_BUILD) await expect(full).toContainText("Your question is also sent to Tavily (to search the web), unless that first step finds it outside what Oxcart covers; the text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.");
   else await expect(full).not.toContainText("Tavily");
   // what the server holds of a question: the vectors of the last 256 texts, in memory, with no text (backend: Embedder)
   await expect(full).toContainText("last 256 texts it searched by meaning (their vectors; a question and its translation are two)");

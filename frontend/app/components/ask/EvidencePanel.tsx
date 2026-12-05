@@ -16,7 +16,8 @@ import { answerGraph } from "@/lib/answer-graph";
 import { ESTIMATE, markBox, markRoom } from "@/lib/answer-graph";
 import type { AnswerGraph, GNode, Measure, TreeIssue } from "@/lib/answer-graph";
 import { markOf } from "@/lib/ask";
-import type { AskAnswer, IssueCard, ModelCall } from "@/lib/ask";
+import type { AnswerSource, AskAnswer, IssueCard, ModelCall, WebSearchNote } from "@/lib/ask";
+import { linkOf } from "@/lib/web";
 import type { Turn } from "@/lib/conversation";
 import { actLine, dateLabel, formatDate, sourceTitle } from "@/lib/evidence-text";
 import { figureFailed, figureSrc, figuresOf, ratio, useFigureFailures } from "@/lib/figures";
@@ -367,19 +368,54 @@ function GraphList({ graph, t }: { graph: AnswerGraph; t: Labels }) {
 // ---------------------------------------------------------------- Sources
 
 function SourcesTab({ turn, t }: { turn: Turn; t: Labels }) {
+  const sources = turn.written?.sources ?? [];
   return (
     <>
       <h3>{t.evSources}</h3>
+      {sources.some((source) => source.kind === "web") && <p className="webnote" data-testid="ev-web-note">{t.webPagesNote}</p>}
       <ol className="src">
-        {(turn.written?.sources ?? []).map((source) => (
-          <li key={source.n} id={sourceId(turn.id, source.n)} tabIndex={-1} data-testid="ev-source">
-            <div className="src__head"><b className="mark mark--solid">{markOf(source)}</b><span className="src__title">{sourceTitle(source, turn.answer, t)}</span></div>
-            {source.quotes.length > 0 && <p className="src__for">{t.citedFor}</p>}
-            {source.quotes.map((quote, i) => <blockquote key={i}>{quote}</blockquote>)}
-          </li>
-        ))}
+        {sources.map((source) =>
+          source.kind === "web" ? (
+            <WebSource key={source.n} source={source} id={sourceId(turn.id, source.n)} t={t} />
+          ) : (
+            <li key={source.n} id={sourceId(turn.id, source.n)} tabIndex={-1} data-testid="ev-source">
+              <div className="src__head"><b className="mark mark--solid">{markOf(source)}</b><span className="src__title">{sourceTitle(source, turn.answer, t)}</span></div>
+              {source.quotes.length > 0 && <p className="src__for">{t.citedFor}</p>}
+              {source.quotes.map((quote, i) => <blockquote key={i}>{quote}</blockquote>)}
+            </li>
+          ),
+        )}
       </ol>
     </>
+  );
+}
+
+/**
+ * A web page the answer cites: its title, where it is from (the host, the site's tier when it is a known site,
+ * and a link when the page has checked the address again: lib/web.ts, linkOf), the words it was cited for, and
+ * the text the model was given of it, which is the text those words were looked for in. All of it is text.
+ */
+function WebSource({ source, id, t }: { source: AnswerSource; id: string; t: Labels }) {
+  const href = linkOf(source.url);
+  return (
+    <li id={id} tabIndex={-1} data-testid="ev-source" data-kind="web">
+      <div className="src__head"><b className="wmark wmark--solid">{markOf(source)}</b><span className="src__title">{source.title}</span></div>
+      <p className="src__web">
+        {source.host && <span className="src__host" data-testid="ev-web-host">{source.host}</span>}
+        {source.tier && <> · <span data-testid="ev-web-tier">{t.webTier[source.tier]}</span></>}
+        {href && (
+          <> · <a href={href} target="_blank" rel="noopener noreferrer" data-testid="ev-web-link">{t.webOpen} <span aria-hidden="true">↗</span><span className="vh"> ({t.webNew})</span></a></>
+        )}
+      </p>
+      {source.quotes.length > 0 && <p className="src__for">{t.citedFor}</p>}
+      {source.quotes.map((quote, i) => <blockquote key={i}>{quote}</blockquote>)}
+      {source.text && (
+        <>
+          <p className="src__for">{t.webRead}</p>
+          <p className="src__read" data-testid="ev-web-text">{source.text}</p>
+        </>
+      )}
+    </li>
   );
 }
 
@@ -561,6 +597,32 @@ function Timings({ evidence, t }: { evidence: AskAnswer; t: Labels }) {
   return <dl className="ev-kv">{rows.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{evidence.timings[key]} ms</dd></div>)}</dl>;
 }
 
+/**
+ * What the web search did for this question (the web inside the answer): which search ran and how many pages
+ * the model was given, or why none was; then the counts. When no page was read it says that what follows was
+ * written from the catalogue and the literature alone.
+ */
+function WebStep({ note, t }: { note: WebSearchNote; t: Labels }) {
+  return (
+    <li data-testid="step-web">
+      <h4>{t.stepWeb}</h4>
+      {note.search && <p data-testid="web-ran" data-search={note.search}>{t.webRan[note.search]}</p>}
+      {note.search && !note.why && <p data-testid="web-pages">{t.webPages(note.returned, note.read)}</p>}
+      {note.why && <p data-testid="web-none" data-why={note.why}>{t.webNone[note.why] ?? t.webNoneOther}</p>}
+      {note.read === 0 && <p data-testid="web-alone">{t.webAlone}</p>}
+      {note.search && (
+        <dl className="ev-kv">
+          <div><dt>{t.cWebReturned}</dt><dd>{note.returned}</dd></div>
+          <div><dt>{t.cWebRead}</dt><dd>{note.read}</dd></div>
+          {note.dropped.site > 0 && <div><dt>{t.cWebSite}</dt><dd>{note.dropped.site}</dd></div>}
+          {note.dropped.gate > 0 && <div><dt>{t.cWebGate}</dt><dd>{note.dropped.gate}</dd></div>}
+          {note.dropped.unusable > 0 && <div><dt>{t.cWebUnusable}</dt><dd>{note.dropped.unusable}</dd></div>}
+        </dl>
+      )}
+    </li>
+  );
+}
+
 function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
   const evidence = turn.answer!;
   const written = turn.written;
@@ -592,6 +654,7 @@ function MadeTab({ turn, t, ok }: { turn: Turn; t: Labels; ok: boolean }) {
           </dl>
           <Timings evidence={evidence} t={t} />
         </li>
+        {written?.web_search && !turn.writing && <WebStep note={written.web_search} t={t} />}
         {ok && (
           <li>
             <h4>{t.stepWritten}</h4>

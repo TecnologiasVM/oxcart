@@ -1,6 +1,6 @@
 # Running the hosted demo
 
-How the demo at [oxcart.chat](https://oxcart.chat) is run: its hosts, its limits, the web part's outside service,
+How the demo at [oxcart.chat](https://oxcart.chat) is run: its hosts, its limits, the web search's outside service,
 and what is in place for running it as a service. Every setting named here is listed in
 [backend/README.md](../backend/README.md#settings).
 
@@ -24,9 +24,10 @@ questions a day at 0.00188 USD; with the first writer on and writing its 50 answ
 about 15.9 USD a month, of which about 13.5 USD at OpenAI: that is `gpt-6.1-terra`, the writer that was
 measured. With the hosted demo's writer, `gpt-6.2-sol` at reasoning effort `low`, an estimate and not a
 measurement: about 0.016 USD a question, so about 24.5 USD a month at the same 50 answers a day, of which about
-22 USD at OpenAI). A written answer takes three or four of
-those calls: the query rewriting before the search, for every question; the call that writes the answer; the
-second check, which reads its sentences beside their quotes; and one for a web part. So 200 calls are about
+22 USD at OpenAI). A written answer takes three of
+those calls: the query rewriting before the search, for every question; the call that writes the answer; and the
+second check, which reads its sentences beside their quotes (the web box of the version before, when it is
+served, adds one). So 200 calls are about
 66 answered questions a day, where they were about 100 before the second check; the limit itself was not
 raised. When the day's calls run out between the writing and the second check, the answer is shown without
 that check and says so. A call can also be spent on an answer
@@ -53,7 +54,7 @@ For whoever runs the service:
 - **The second check is one more call, and it can be turned off.** It is allowed 20 seconds; past that, or on
   any failure of the call, the answer is shown with the check of the quotes alone and "How it was made" says
   the sentences were not read again. So the backend waits up to 70 seconds for an answer (110 with two
-  writers, below) and the page up to 120. `ANSWER_VERIFY=off` on the backend, and a restart, serve the answer without that call: no build, and
+  writers, below; the web search adds up to 14 to each) and the page up to 135. `ANSWER_VERIFY=off` on the backend, and a restart, serve the answer without that call: no build, and
   the page then says nothing of it. The log line of a question holds the check's call among its model calls
   (its state, tokens and seconds) and, in the counts, how many sentences it removed.
 
@@ -61,7 +62,7 @@ For whoever runs the service:
 
 The call that writes an answer can be given to a model at OpenAI, with Claude Haiku 5.5 behind it
 ([backend/README.md](../backend/README.md#the-written-answer-post-apichat)). Nothing else moves: query
-rewriting, the second check and the web part stay on Claude Haiku 5.5. For whoever runs the service:
+rewriting and the second check stay on Claude Haiku 5.5. For whoever runs the service:
 
 - **Two settings turn it on, and removing either is the way back.** `OPENAI_ANSWER_API_KEY` (a key of the
   account that pays for the writing) and `PREMIUM_MODEL` (the model's id) on the backend, and a restart. With
@@ -104,9 +105,9 @@ rewriting, the second check and the web part stay on Claude Haiku 5.5. For whoev
   first writer is not called for an hour; a restart forgets that. The log line of a question holds each
   writing call with its model and state, and never the provider's message.
 - **The waits.** The first writer is allowed 60 seconds, Claude Haiku 5.5 behind it at least 25 (its own 45
-  when the first failed at once), the second check 20: the backend waits up to 110 seconds for an answer, and
-  the page up to 120. The evidence is on the page all that time. The host must let a response stay open and
-  silent that long between its two lines: the longest silence is the 110 seconds, on the path where the first
+  when the first failed at once), the second check 20: the backend waits up to 110 seconds for an answer (124 with
+  the web search), and the page up to 135. The evidence is on the page all that time. The host must let a response stay open and
+  silent that long between its two lines: the longest silence is the 110 seconds (124 with the web search), on the path where the first
   writer is late and the second slow. That was not tried on the host: the longest wait seen there is 34.8
   seconds, in a look of five questions.
 - **What the page shows of the literature has not changed:** 700 characters of a passage (`ASK_SHOWN_CHARS`),
@@ -116,28 +117,57 @@ rewriting, the second check and the web part stay on Claude Haiku 5.5. For whoev
 - `ANSWER_KEEP_DRAFT` is for a developer's machine: with it a reply carries the model's draft, which holds
   literature text. It is never set on a host.
 
-## The web part, when it is on
+## The web, when it is on
 
-It is on at the hosted demo. It adds a third outside service: the question as it was searched, in the visitor's
-language, goes to Tavily, with fixed words after it; its translation and the earlier turns do not, though a
-follow-up's rewritten question can hold a subject named in an earlier turn. The question, the pages the search returned and, for a part answer, the answer already
-given go to Anthropic for one more model call, which counts toward the day's 200; a web request also counts as
-one of the visitor's questions. Settings: `ASK_WEB` and `TAVILY_API_KEY` on the backend, `NEXT_PUBLIC_WEB` in
-the page's build, `WEB_QUERY_SUFFIX` for the fixed words. Pages of video and social sites, of marketplaces and
-their price guides, and of the search service itself are never used.
+With a search key on the backend, every question that the rewriting step does not call out of scope is
+searched on the web once, beside the two stores, and the pages kept are sources of the answer
+([backend/README.md](../backend/README.md#the-web-inside-the-answer-ask_web-on-when-a-search-key-is-set)).
+It adds a third outside service: the question as it was searched, in the visitor's language, goes to Tavily,
+with fixed words after it; its translation and the earlier turns do not, though a follow-up's rewritten
+question can hold a subject named in an earlier turn. Nothing that identifies a visitor is sent. The text read
+of the pages kept goes with the cards and the passages to the provider that writes the answer, and what an
+answer quotes of a page goes to Anthropic for the second check. No model call is added: a written answer is
+still three. Pages of video and social sites, of marketplaces and their price guides, and of the search
+service itself are never read; the list is a file, `backend/app/data/web_sites.txt`, which also names the
+sites whose kind is shown beside a source. A person should look at that list from time to time.
+
+For whoever runs the service:
+
+- **Settings.** `TAVILY_PAID_API_KEY` (the first key, advanced searches) and `TAVILY_API_KEY` (the second,
+  basic searches): either turns the web on; `ASK_WEB=off` turns it off whatever keys are set.
+  `WEB_QUERY_SUFFIX` for the fixed words. Build the page with `NEXT_PUBLIC_WEB` whenever the backend has a
+  search key: the backend searches whatever the page was built with, and only that build setting makes the
+  privacy paragraph name the search service.
+- **The wait.** The search runs beside the stores and the evidence is shown without it; the writer waits for
+  it 8 seconds at most (`WEB_ANSWER_SEARCH_TIMEOUT_SECONDS`), and before it for what a refused key or a slow
+  usage read can take, 6 seconds. So the backend waits up to 84 seconds for an answer with one writer and 124
+  with two, and the page up to 135.
+- **When there is no web.** No key, both keys unable to search, a search that fails or is late, no page kept:
+  the answer is written from the catalogue and the literature alone, and "How it was made" says why. The log
+  line of a question says which search ran and why none did; never a query, a page or a host.
+- **The web box of the version before** (a short part under the answer, asked for by the page) stays for one
+  release behind `WEB_BOX` on the backend; with it, no search is made beside the stores.
 
 ## How many searches
 
-The search plan is a free one of 1,000 credits a month with no card: that limit, the provider's own, is the
-ceiling, and a month that uses it up shows no web part and costs nothing. Below it the backend paces the
-searches: one is allowed while the credits used this month are under `30 + 920 x the share of the month gone
-by`, so 950 a month is a pacing target, not a ceiling the backend can hold: a quiet day leaves its share for a
-busier one. The count comes from the search service's usage route, read at most once in five minutes. **That
-route runs behind** (measured: 26 searches were not in it eleven minutes after the first, and were fifty minutes
-after the last), so the backend adds the searches it made itself in the last two hours. After a restart it knows
-only what the route says, and can allow a few more than the rule until the route catches up. If the route cannot
-be read: 30 searches a day, counted in memory. The read is made while an answer that asks for the web waits for
-its ticket, so it can hold that answer back by up to its timeout, 4 s, at most once in five minutes.
+Credits are counted, not searches: an advanced search is two, a basic one is one.
+
+**The first key** has no pacing over the month. It is used until the search service refuses it (the key, the
+plan's limit or the account's own limit), and is then not asked again for an hour; a restart forgets that. One
+guard bounds a burst: `WEB_PAID_CREDITS_PER_DAY`, 400 credits a day (UTC), counted in memory, so a restart sets
+it to zero. Past it, or while the key is paused, the second key searches.
+
+**The second key** is paced as it always was. Its plan is a free one of 1,000 credits a month with no card:
+that limit, the provider's own, is the ceiling, and a month that uses it up costs nothing. Below it the backend
+paces the searches: one is allowed while the credits used this month are under `30 + 920 x the share of the
+month gone by`, so 950 a month is a pacing target, not a ceiling the backend can hold: a quiet day leaves its
+share for a busier one. The count comes from the search service's usage route, read at most once in five
+minutes. **That route runs behind** (measured: 26 searches were not in it eleven minutes after the first, and
+were fifty minutes after the last), so the backend adds the searches it made itself in the last two hours.
+After a restart it knows only what the route says, and can allow a few more than the rule until the route
+catches up. If the route cannot be read: 30 searches a day, counted in memory. The read is made on the
+search's own thread, beside the stores, so it can hold back the answer that makes it by up to its timeout,
+4 s, at most once in five minutes, and only when the stores were faster.
 
 ## What is in place for running it as a service
 
@@ -152,8 +182,12 @@ its ticket, so it can hold that answer back by up to its timeout, 4 s, at most o
   with Claude Haiku 5.5 writing. With the first writer on, its writing call is 0.0090 USD on average and the
   second check 0.0010 USD: 0.0100 USD a question on average and 0.0347 USD at most, and the checked answer
   is on the page after 16.6 s at the median and 43.0 s at the 95th percentile
-  ([EVALUATION.md](../EVALUATION.md#two-writers-an-openai-model-first)). A web part takes
-  one more. These costs are the model
+  ([EVALUATION.md](../EVALUATION.md#two-writers-an-openai-model-first)). With the web inside the answer and
+  Claude Haiku 5.5 writing, the calls are 0.0021 USD a question on average and the checked answer is on the
+  page after 11.0 s at the median and 21.0 s at the 95th percentile
+  ([EVALUATION.md](../EVALUATION.md#the-web-inside-the-answer)); a searched question also uses two credits of
+  the first search key, or one of the second. The first writer was not measured with the web. The web box of
+  the version before, when it is served, takes one more call. These costs are the model
   calls' only; the question's embedding and a web search are paid apart. Without a key the page works and
   shows the evidence only.
 - Both stores are used read-only.

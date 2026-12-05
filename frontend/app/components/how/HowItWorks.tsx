@@ -10,8 +10,9 @@
  * lib/how-figures.json (scripts/how-figures.mjs), formatted for the page's language; the words are in
  * lib/how-i18n.ts. Every text is rendered as text, never as markup.
  *
- * The web step is described only in a build that asks for the web part (NEXT_PUBLIC_WEB, lib/web.ts), the
- * same setting the question page's Details reads.
+ * The web search is described only in a build that says the backend searches the web (NEXT_PUBLIC_WEB,
+ * lib/web.ts), the same setting the question page's Details reads. It is described as the backend serves it
+ * by default: one search beside the stores, its pages as sources of the answer (backend: app/web_search.py).
  */
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -101,8 +102,11 @@ export default function HowItWorks() {
     near: f.n(F.limits.quote.near_percent),
     nearChars: f.n(F.limits.quote.near_min_chars),
     contextChars: f.n(F.limits.second_check.context_chars),
+    webSeconds: f.n(F.limits.web.wait_s),
+    webPages: f.n(F.limits.web.pages),
   };
-  const stepKeys = (["s1", "s2", "s3", "s4", "s5"] as const).slice(0, steps);
+  // with the web, its search is the third step: it runs beside the stores, before the answer is written
+  const stepKeys = WEB ? (["s1", "s2", "sw", "s3", "s4"] as const) : (["s1", "s2", "s3", "s4"] as const);
 
   // ---------------------------------------------------------------- 4. results
   const run = F.run;
@@ -174,7 +178,7 @@ export default function HowItWorks() {
     {
       lead: w.use.lead,
       text: w.use.text(f.n(L.per_minute), f.n(L.per_day), f.n(L.model_calls_a_day), f.n(Math.floor(L.model_calls_a_day / 3)), f.n(L.question_chars))
-        + (WEB ? w.useWeb(f.n(L.web_searches_a_month)) : ""),
+        + (WEB ? w.useWeb(f.n(L.web.credits_a_day), f.n(L.web_searches_a_month)) : ""),
     },
     { lead: w.readOnly.lead, text: w.readOnly.text },
     { lead: w.scope.lead, text: w.scope.text(f.of(run.out_of_scope.no_answer, run.out_of_scope.of)) },
@@ -293,7 +297,7 @@ export default function HowItWorks() {
                 ))}
               </ul>
               <p className="limits" data-testid="limits">
-                <b>{w.limitsLead}</b> {sealedText}{w.limitsRest(f.n(F.points_a_question[0]), f.n(F.points_a_question[1]))}{WEB ? w.limitsWeb + w.limitsTickets(run.web_tickets_outside_scope.ticketed, f.n(run.web_tickets_outside_scope.ticketed), f.n(run.web_tickets_outside_scope.of)) : ""}
+                <b>{w.limitsLead}</b> {sealedText}{w.limitsRest(f.n(F.points_a_question[0]), f.n(F.points_a_question[1]))}{WEB ? w.limitsWeb + (F.web_run ? w.webRun(modelName(F.web_run.writer), f.n(F.web_run.answers_citing), f.n(F.web_run.answers), f.n(F.web_run.judged_yes), f.n(F.web_run.judged)) : "") : ""}
               </p>
             </Section>
 

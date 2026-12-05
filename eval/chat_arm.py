@@ -24,11 +24,17 @@ so the retrieval counts of the two routes can be compared with the same scorer.
   both denominators;
 - the follow-up threads: is the issue of the first question among the issues returned
   for the follow-up, with the conversation and with the follow-up asked alone;
+- with the web inside the answer (the backend's ASK_WEB): which search ran for each question and why none did,
+  the pages returned, read and dropped, the credits used, the answers that cite a web page by part, the
+  sentences written with a web cite and what each check removed of them, the notes that say two sources
+  disagree, and, with grades, how the judge marked the shown sentences that cite a web page;
 - tokens and cost per question (mean and maximum), and the waits.
 
 `--publish` writes eval/outcomes/answers_<label>.json: ids, states, counts, token counts,
 grades, whether each answer carried a ticket for the web step (`web_ticket`, never the
-ticket itself), and a summary of the run: retrieval through this route (counts) and the two
+ticket itself), what the web search did for the question and which shown sentences cite a web page
+(`web_search`, `web_sentences`: counts, fixed words and numbers of sentences; never a query, a page, a
+host or an address), and a summary of the run: retrieval through this route (counts) and the two
 waits (median and 95th percentile), the languages of the shown passages (counts) and each kind of model call
 (seconds, tokens, cost). No question's answer and no passage.
 """
@@ -65,6 +71,8 @@ PRICES = {
     ANSWER_MODEL: {"input": USD_PER_MTOK_IN, "output": USD_PER_MTOK_OUT},
     "gpt-6.1-terra": {"input": 1.00, "output": 5.00, "cached_input": 0.05, "cache_write": 1.25},
 }
+# What a published row says of the web search made for its question: fixed words, counts and seconds.
+WEB_NOTE_FIELDS = ("search", "why", "returned", "read", "dropped", "credits", "seconds")
 # Literature drafts with no page that answers them: counted as misses in the second denominator (8 in the development set).
 DRAFTS_LEFT_OUT = max(0, len(ask_arm.load("drafts_literature.jsonl")) - len(ask_arm.load("questions_literature.jsonl")))
 
@@ -322,6 +330,81 @@ def stated_counts(rows: list) -> dict:
     return out
 
 
+def web_sentences(answer: dict) -> list:
+    """The shown sentences of an answer that cite a web page: their places in ``sentences``, from 0."""
+    web = {source["n"] for source in answer.get("sources") or [] if source.get("kind") == "web"}
+    return [i for i, sentence in enumerate(answer.get("sentences") or []) if web & set(sentence.get("cites") or [])]
+
+
+def web_counts(rows: list, grades: dict | None = None) -> dict:
+    """The web inside the answer, over the rows given: counts only, no query, no page and no host. Empty when no
+    row's answer says what a web search did (``answer.web_search``: a backend without the web inside the answer).
+
+    ``searches``: the questions by the search that ran ("advanced", "basic", "none"), and why no page was read
+    when none was ("out_of_scope", "timeout", "failed", "no_result", "none_kept", ...). ``failed_or_late``: the
+    searches that were sent and failed or did not answer in time. ``pages``: returned by the searches, given to
+    the writer, and dropped by each rule. ``credits``: what the searches used. ``seconds``: of the searches that
+    ran. ``answers``: by part, the shown answers and those that cite a web page. ``sentences``: the units written
+    with a web cite, those the check of the quotes and the guards removed, those the second check removed and
+    those shown. ``contradictions``: the notes that say two sources disagree, and those of them that cite a web
+    page. With ``grades`` (the judge's, by id): the marks of the shown sentences that cite a web page."""
+    noted = [r for r in rows if isinstance((r.get("answer") or {}).get("web_search"), dict)]
+    if not noted:
+        return {}
+    searches: collections.Counter = collections.Counter()
+    why: collections.Counter = collections.Counter()
+    pages = {"returned": 0, "read": 0, "dropped_site": 0, "dropped_gate": 0, "dropped_unusable": 0}
+    seconds, credits = [], 0
+    answers: dict = {}
+    sentences = {"written": 0, "removed_by_the_first_check": 0, "removed_by_the_second_check": 0, "shown": 0}
+    contradictions = {"notes": 0, "citing_a_web_page": 0, "answers": 0}
+    marks: collections.Counter = collections.Counter()
+    for r in noted:
+        answer = r["answer"]
+        note = answer["web_search"]
+        searches[note.get("search") or "none"] += 1
+        if note.get("why"):
+            why[note["why"]] += 1
+        pages["returned"] += note.get("returned", 0)
+        pages["read"] += note.get("read", 0)
+        for rule in ("site", "gate", "unusable"):
+            pages[f"dropped_{rule}"] += (note.get("dropped") or {}).get(rule, 0)
+        credits += note.get("credits", 0)
+        if note.get("search"):
+            seconds.append(note.get("seconds", 0.0))
+        counts = answer.get("counts") or {}
+        shown = web_sentences(answer) if answer.get("state") == "ok" else []
+        by_second = counts.get("units_citing_web_not_stated", 0)
+        sentences["written"] += counts.get("units_citing_web", 0)
+        sentences["removed_by_the_second_check"] += by_second
+        sentences["shown"] += len(shown)
+        sentences["removed_by_the_first_check"] += max(0, counts.get("units_citing_web", 0) - by_second - len(shown))
+        if answer.get("state") == "ok":
+            cell = answers.setdefault(r["part"], {"shown": 0, "citing_a_web_page": 0, "given_a_web_page": 0})
+            cell["shown"] += 1
+            cell["citing_a_web_page"] += bool(shown)
+            cell["given_a_web_page"] += note.get("read", 0) > 0
+            notes = [block for section in (answer.get("layout") or {}).get("sections") or [] for block in section.get("blocks") or []
+                     if block.get("type") == "callout" and block.get("kind") == "contradiction"]
+            contradictions["notes"] += len(notes)
+            contradictions["answers"] += bool(notes)
+            contradictions["citing_a_web_page"] += sum(1 for block in notes if set(block.get("sentences") or []) & set(shown))
+            grade = (grades or {}).get(r["id"])
+            if grade:
+                given = {s["n"]: s["supported"] for s in grade["sentences"]}
+                marks.update(given[i + 1] for i in shown if i + 1 in given)
+    out = {"questions": len(noted), "searches": dict(searches), "no_page_why": dict(why),
+           "failed_or_late": why["timeout"] + why["failed"], "pages": pages, "credits": credits,
+           "answers": answers, "sentences": sentences, "contradictions": contradictions}
+    if seconds:
+        s = measures.latency_summary(seconds)
+        out["seconds"] = {"n": s["n"], "median": round(s["p50"], 3), "p95": round(s["p95"], 3)}
+    if grades:
+        judged = sum(marks.values())
+        out["judged"] = {"sentences": judged, "yes": marks["yes"], "partly": marks["partly"], "no": marks["no"]}
+    return out
+
+
 def wait_summary(rows: list) -> dict:
     """The two waits of the questions asked once (not the follow-up threads): median and 95th percentile, in seconds."""
     out = {}
@@ -503,6 +586,29 @@ def table(args) -> None:
                 print(f"{part:<12} {lang:<3} n={len(mine):<3} judged {sum(marks.values())}: yes {_share(marks['yes'], len(mine))}; "
                       f"partly {marks['partly']}; no {marks['no']}; not written {len(mine) - sum(marks.values())}{extra}")
 
+    web = web_counts(rows, grades)
+    if web:
+        print("\n## The web inside the answer (every row of the run, the follow-ups and their first questions' answers apart)\n")
+        print(f"questions {web['questions']}; searched: " + ", ".join(f"{k} {v}" for k, v in sorted(web["searches"].items()))
+              + "; no page read because: " + (", ".join(f"{k} {v}" for k, v in sorted(web["no_page_why"].items())) or "never"))
+        p = web["pages"]
+        print(f"pages returned {p['returned']}, given to the writer {p['read']}; dropped: a market or excluded site {p['dropped_site']}, "
+              f"the gate {p['dropped_gate']}, no address or text {p['dropped_unusable']}")
+        took = web.get("seconds")
+        print(f"searches that failed or were late {web['failed_or_late']}; credits used {web['credits']}"
+              + (f"; a search took {took['median']:.2f} s at the median, {took['p95']:.2f} s at the 95th percentile (n={took['n']})" if took else ""))
+        for part, cell in web["answers"].items():
+            print(f"{part:<12} shown answers {cell['shown']}; given a web page {cell['given_a_web_page']}; citing one {cell['citing_a_web_page']}")
+        s = web["sentences"]
+        print(f"sentences written with a web cite {s['written']}; removed by the check of the quotes and the guards "
+              f"{s['removed_by_the_first_check']}, by the second check {s['removed_by_the_second_check']}; shown {s['shown']}")
+        c = web["contradictions"]
+        print(f"notes that say two sources disagree {c['notes']} (in {c['answers']} answers); of them citing a web page {c['citing_a_web_page']}")
+        if "judged" in web:
+            j = web["judged"]
+            print(f"shown sentences that cite a web page, judged {j['sentences']}: supported yes {j['yes']}, partly {j['partly']}, no {j['no']}"
+                  + (f" ({100 * j['yes'] / j['sentences']:.1f} in 100 yes)" if j["sentences"] else ""))
+
     forms = form_counts(single)
     if forms:
         print("\n## The form of the shown answers (after both checks; the questions asked once)\n")
@@ -571,6 +677,11 @@ def table(args) -> None:
                            **({"form": form_of(r["answer"])} if r.get("answer", {}).get("state") == "ok" and "layout" in r["answer"] else {}),
                            # whether the answer carried a ticket for the web step (only that it did: never the ticket)
                            "web_ticket": bool((r.get("answer") or {}).get("web")),
+                           # the web inside the answer: what the search did (counts and fixed words), and the places
+                           # of the shown sentences that cite a web page; never a page, a host or an address
+                           **({"web_search": {k: r["answer"]["web_search"].get(k) for k in WEB_NOTE_FIELDS},
+                               "web_sentences": web_sentences(r["answer"]) if r["answer"].get("state") == "ok" else []}
+                              if isinstance((r.get("answer") or {}).get("web_search"), dict) else {}),
                            "calls": [{k: c[k] for k in ("purpose", "state", "input_tokens", "output_tokens", "model", "reasoning_tokens",
                                                         "cached_tokens", "cache_write_tokens") if k in c} for c in r.get("calls", [])],
                            # with a first writer of another provider: which model wrote, and why when it was the second
@@ -605,6 +716,8 @@ def table(args) -> None:
                                                           **({"form": forms} if forms else {})},
                                                 # who wrote, with a first writer of another provider: counts
                                                 **({"writers": wrote} if wrote else {}),
+                                                # the web inside the answer: searches, pages, credits, sentences: counts
+                                                **({"web": web} if web else {}),
                                                 "calls": {**{purpose: summary for purpose in ("rewrite", "write", "verify")
                                                              if (summary := call_summary(rows, purpose))},
                                                           **({"write_first": first} if (first := call_summary(rows, "write", True)) else {})}},
