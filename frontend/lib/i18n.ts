@@ -15,6 +15,12 @@ export const LABELS = {
     asking: "Searching…",
     examples: "Questions to try",
     stored: "Stored example",
+    storedAnswer: (date: string | null) => `Stored answer${date ? ` · ${date}` : ""}`,
+    storedAnswerNote: (date: string | null) =>
+      `This answer was written${date ? ` on ${date}` : " earlier"} and stored with the page: nothing was searched just now.`,
+    askNowFresh: "Ask it now, with a fresh search",
+    levels: { basic: "Basic", intermediate: "Intermediate", advanced: "Advanced", expert: "Expert" },
+    topics: { thematic: "Thematic", airmail: "Airmail", postal_history: "Postal history", cancellations: "Cancellations", varieties: "Varieties", forgeries: "Forgeries" },
     storedNote: (date: string | null) =>
       `This is a stored example: the evidence was saved${date ? ` on ${date}` : " when this page was built"}, not searched just now.`,
     answer: "Answer",
@@ -306,6 +312,12 @@ export const LABELS = {
     asking: "Buscando…",
     examples: "Preguntas para probar",
     stored: "Ejemplo guardado",
+    storedAnswer: (date: string | null) => `Respuesta guardada${date ? ` · ${date}` : ""}`,
+    storedAnswerNote: (date: string | null) =>
+      `Esta respuesta se escribió${date ? ` el ${date}` : " antes"} y se guardó con la página: ahora no se buscó nada.`,
+    askNowFresh: "Preguntarla ahora, con una búsqueda nueva",
+    levels: { basic: "Básico", intermediate: "Intermedio", advanced: "Avanzado", expert: "Experto" },
+    topics: { thematic: "Temática", airmail: "Correo aéreo", postal_history: "Historia postal", cancellations: "Cancelaciones", varieties: "Variedades", forgeries: "Falsificaciones" },
     storedNote: (date: string | null) =>
       `Este es un ejemplo guardado: la evidencia se guardó${date ? ` el ${date}` : " cuando se construyó esta página"}, no se buscó en este momento.`,
     answer: "Respuesta",

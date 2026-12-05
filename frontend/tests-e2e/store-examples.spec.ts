@@ -60,7 +60,7 @@ async function backend(behave: Backend) {
 const answer = (question: string) => ({ status: 200, json: { question, issues: [], passages: [], mode: { embedding: "ok" } } });
 
 /** The script, run in a temp folder; its whole output, which must never hold the key or the backend's address. */
-async function run(base: string, existing?: object) {
+async function run(base: string, existing?: object, figures?: string) {
   const dir = mkdtempSync(join(tmpdir(), "oxcart-store-"));
   if (existing) {
     mkdirSync(join(dir, "public"));
@@ -72,7 +72,9 @@ async function run(base: string, existing?: object) {
       PATH: process.env.PATH,
       NEXT_PUBLIC_API_BASE: base,
       EXAMPLES_EVAL_KEY: KEY,
+      ...(figures ? { NEXT_PUBLIC_FIGURES_BASE: figures } : {}),
       STORE_EXAMPLES_WAKE_MS: "400",
+      STORE_EXAMPLES_ANSWERS_MS: "2000",
       STORE_EXAMPLES_POLL_MS: "20",
       STORE_EXAMPLES_RETRY_MS: "10",
       STORE_EXAMPLES_SECOND_MS: "20",
@@ -81,6 +83,7 @@ async function run(base: string, existing?: object) {
   const out = stdout + stderr;
   expect(out).not.toContain(KEY);
   expect(out).not.toContain(base.replace("http://", ""));
+  if (figures) expect(out).not.toContain(figures.replace("http://", ""));
   const file = existsSync(FILE(dir)) ? JSON.parse(readFileSync(FILE(dir), "utf-8")) : null;
   rmSync(dir, { recursive: true, force: true });
   return { out, file };
@@ -93,6 +96,7 @@ test("all answer: the service is woken first, every example is written, no warni
     expect(b.healthCalls()).toBe(3);
     expect(out).toContain("stored examples: 3 of 3 written");
     expect(out).not.toContain("WARNING");
+    expect(out).not.toContain("with their answers");                 // no figures host is named: nothing is said of them
     expect(file.examples.map((e: { question: string }) => e.question)).toEqual(EXAMPLES.map((e) => e.question));
     expect(file.generated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(b.keys.every((k) => k === KEY)).toBe(true);
@@ -241,3 +245,73 @@ test("finding 14: a list that is not a list of examples keeps the file that is t
     await new Promise((r) => server.close(r));
   }
 });
+
+// ===================================================================== the examples with their answers
+
+/** A made-up figures host: it serves one reply at /stored-answers.json and counts the requests it gets. */
+async function figuresHost(reply: { status: number; body?: string }) {
+  const got: string[] = [];
+  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+    got.push(`${req.method} ${req.url}`);
+    res.writeHead(req.url === "/stored-answers.json" ? reply.status : 404, { "Content-Type": "application/json" });
+    res.end(req.url === "/stored-answers.json" ? reply.body ?? "" : "");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { base: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, got, close: () => new Promise((r) => server.close(r)) };
+}
+const evidenceOf = (question: string) => ({ question, issues: [{ issue_id: "i-1", title: "A made-up issue", made_up: 1 }], passages: [], mode: { embedding: "ok" }, made_up: 1 });
+const answered = (question: string, more: object = {}) => ({
+  id: "ex-1", lang: "en", question, level: "expert", topic: "varieties", asked: "2026-01-02", rewritten: false, made_up: 1,
+  answer: evidenceOf(question),
+  written: { state: "ok", mode: "deep", sentences: [{ text: "A made-up sentence.", cites: [1] }], sources: [{ n: 1, kind: "issue", index: 0, title: "A made-up title", quotes: ["made-up words"] }],
+    counts: { sentences: 1 }, draft: { made: "up" } },
+  calls: [{ purpose: "verify", state: "ok", input_tokens: 1, output_tokens: 1, seconds: 1, reasoned: true, made_up: 1 }],
+  ...more,
+});
+
+test("the stored answers are on the figures host: they are what the page gets, of each only what it reads, and the backend is not asked", async () => {
+  const b = await backend({ ask: (q) => answer(q) });
+  const file = { version: 2, generated: "2026-01-02", examples: [answered("A made-up first question?"), answered("¿Una segunda pregunta inventada?", { lang: "es", level: "basic", topic: null })] };
+  const f = await figuresHost({ status: 200, body: JSON.stringify(file) });
+  try {
+    const { out, file: written } = await run(b.base, undefined, f.base);
+    expect(out).toContain("stored examples: 2 with their answers, from the figures host");
+    expect(out).not.toContain("WARNING");
+    expect(f.got).toEqual(["GET /stored-answers.json"]);
+    expect(b.healthCalls()).toBe(0);
+    expect(b.asked).toEqual({});
+    expect(written.generated).toBe("2026-01-02");
+    const [first, second] = written.examples;
+    expect(Object.keys(first).sort()).toEqual(["answer", "asked", "calls", "lang", "level", "question", "topic", "written"]);
+    expect([first.level, first.topic, first.asked, second.level, "topic" in second]).toEqual(["expert", "varieties", "2026-01-02", "basic", false]);
+    expect(first.written.sentences).toHaveLength(1);
+    expect(JSON.stringify(written)).not.toContain("made_up");
+    expect(JSON.stringify(written)).not.toContain("draft");
+  } finally {
+    await b.close();
+    await f.close();
+  }
+});
+
+for (const [name, reply] of [
+  ["there is no such file", { status: 404 }],
+  ["the file is not JSON", { status: 200, body: "<html>" }],
+  ["the file holds no example", { status: 200, body: JSON.stringify({ version: 2, examples: [] }) }],
+  ["an example has no written answer", { status: 200, body: JSON.stringify({ examples: [answered("A made-up first question?"), answered("A made-up third question?", { written: { state: "failed" } })] }) }],
+  ["an example's day is not a day", { status: 200, body: JSON.stringify({ examples: [answered("A made-up first question?", { asked: "yesterday" })] }) }],
+] as const) {
+  test(`the stored answers cannot be used (${name}): the log says so, and the examples' evidence is refreshed as before`, async () => {
+    const b = await backend({ ask: (q) => answer(q) });
+    const f = await figuresHost(reply);
+    try {
+      const { out, file } = await run(b.base, undefined, f.base);
+      expect(out).toContain("stored examples with their answers: none (");
+      expect(out).toContain("stored examples: 3 of 3 written");
+      expect(file.examples.map((e: { question: string }) => e.question)).toEqual(EXAMPLES.map((e) => e.question));
+      expect(file.examples.every((e: object) => !("written" in e))).toBe(true);
+    } finally {
+      await b.close();
+      await f.close();
+    }
+  });
+}
