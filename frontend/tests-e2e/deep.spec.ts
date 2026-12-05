@@ -27,7 +27,7 @@ const NOTE = {
 };
 const STEPS_DONE = {
   plan: "ok", facets: ["The printing", "The <i>varieties</i>", "Its use"], rounds: 1, corpus_searches: 4, opened: 2,
-  graded: 31, grader: "ok", kept: 22, to_writer: 14, search_credits: 6, extract_credits: 2,
+  floor: 8, graded: 31, grader: "ok", kept: 22, to_writer: 14, search_credits: 6, extract_credits: 2,
 };
 const DEEP_ANSWER = { ...STRUCTURED, mode: "deep", deep: STEPS_DONE, web_search: NOTE, writer: { model: "claude-haiku-5-5" } };
 const DEEP_CALLS = [
@@ -198,8 +198,10 @@ test.describe("a build that offers the deep mode", () => {
     await expect(made.getByTestId("web-ran")).toHaveText("3 advanced web searches ran, with queries a model wrote from the question.");
     await expect(made.getByTestId("web-pages")).toHaveText("15 pages returned; 3 given to the model that writes.");
     await expect(made.getByTestId("web-opened")).toHaveText("2 pages opened whole.");
+    await expect(made.getByTestId("deep-floor")).toHaveText(
+      "The 8 sources found by the question's own search, the ones a quick answer is written from, always go to the model that writes.");
     await expect(made.getByTestId("deep-graded")).toHaveText(
-      "31 sources read by a model that drops what is off the question or repeated; 22 kept; 14 given to the model that writes.");
+      "31 more sources read by a model that drops what is off the question or repeated; 22 kept; 14 given to the model that writes in all.");
     await expect(made.getByTestId("deep-not-graded")).toHaveCount(0);
     await expect(made.getByTestId("written-by")).toHaveText("Written by Claude Haiku 5.5.");
     // the steps stand in the order they were taken
@@ -341,7 +343,10 @@ test.describe("a build without the deep mode", () => {
 // ---------------------------------------------------------------- what the page keeps of a reply (any build)
 test("what the deep steps did is kept only when it is of its shape", () => {
   expect(keepDeep(STEPS_DONE)).toEqual({
-    plan: "ok", facets: STEPS_DONE.facets, rounds: 1, corpus_searches: 4, opened: 2, graded: 31, kept: 22, to_writer: 14, grader: "ok" });
+    plan: "ok", facets: STEPS_DONE.facets, rounds: 1, corpus_searches: 4, opened: 2, graded: 31, kept: 22, to_writer: 14, grader: "ok", floor: 8 });
+  // an answer kept from before the floor has none, and one that is not a count is not kept
+  expect(keepDeep({ ...STEPS_DONE, floor: undefined })).not.toHaveProperty("floor");
+  expect(keepDeep({ ...STEPS_DONE, floor: "8" })).not.toHaveProperty("floor");
   expect(keepDeep({ ...STEPS_DONE, grader: undefined })).not.toHaveProperty("grader");
   for (const bad of [null, "deep", { ...STEPS_DONE, facets: "three" }, { ...STEPS_DONE, facets: [1, 2, 3] }, { ...STEPS_DONE, plan: "<b>ok</b>" },
     { ...STEPS_DONE, facets: Array(7).fill("A part") }, { ...STEPS_DONE, facets: ["x".repeat(81)] }, { ...STEPS_DONE, graded: -1 },

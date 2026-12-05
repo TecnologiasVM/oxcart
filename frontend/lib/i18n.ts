@@ -84,6 +84,10 @@ export const LABELS = {
     stepGraded: "Sources read and chosen",
     deepGraded: (graded: number, kept: number, toWriter: number) =>
       `${graded} source${graded === 1 ? "" : "s"} read by a model that drops what is off the question or repeated; ${kept} kept; ${toWriter} given to the model that writes.`,
+    deepFloor: (n: number) =>
+      `The ${n} source${n === 1 ? "" : "s"} found by the question's own search, the ones a quick answer is written from, always go to the model that writes.`,
+    deepGradedBeside: (graded: number, kept: number, toWriter: number) =>
+      `${graded} more source${graded === 1 ? "" : "s"} read by a model that drops what is off the question or repeated; ${kept} kept; ${toWriter} given to the model that writes in all.`,
     deepNotGraded: "The model that reads the sources gave no reply that could be used, so none was dropped.",
     cWebReturned: "pages returned",
     cWebRead: "pages given to the model",
@@ -362,6 +366,12 @@ export const LABELS = {
     stepGraded: "Fuentes leídas y elegidas",
     deepGraded: (graded: number, kept: number, toWriter: number) =>
       `${graded} fuente${graded === 1 ? "" : "s"} leída${graded === 1 ? "" : "s"} por un modelo que descarta lo que no trata de la pregunta o se repite; ${kept} conservada${kept === 1 ? "" : "s"}; ${toWriter} entregada${toWriter === 1 ? "" : "s"} al modelo que redacta.`,
+    deepFloor: (n: number) =>
+      n === 1
+        ? "La fuente que encontró la búsqueda de la propia pregunta, con la que se redacta una respuesta rápida, va siempre al modelo que redacta."
+        : `Las ${n} fuentes que encontró la búsqueda de la propia pregunta, con las que se redacta una respuesta rápida, van siempre al modelo que redacta.`,
+    deepGradedBeside: (graded: number, kept: number, toWriter: number) =>
+      `${graded} fuente${graded === 1 ? "" : "s"} más leída${graded === 1 ? "" : "s"} por un modelo que descarta lo que no trata de la pregunta o se repite; ${kept} conservada${kept === 1 ? "" : "s"}; ${toWriter} entregada${toWriter === 1 ? "" : "s"} en total al modelo que redacta.`,
     deepNotGraded: "El modelo que lee las fuentes no dio una respuesta que se pudiera usar, así que no se descartó ninguna.",
     cWebReturned: "páginas devueltas",
     cWebRead: "páginas entregadas al modelo",
