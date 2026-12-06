@@ -19,14 +19,18 @@ export function AppHeader() {
         <div id="masthead-start" className="masthead__start" />
         <Link className="brand" href="/">
           <span className="brand__type">
-            <span className="brand__name">Oxcart</span>
+            {/* the tag belongs to the name: it stands on the name's line at every width, and the line under
+                the name runs below both. After the whole block, that line's width would push it away. */}
+            <span className="brand__top">
+              <span className="brand__name">Oxcart</span>
+              <span className="demo-tag mono mono-muted" data-testid="demo-tag">
+                Demo
+              </span>
+            </span>
             {/* in English whatever the page's language: marked so */}
             <span className="brand__sub" lang="en">Costa Rica philately · knowledge graph</span>
           </span>
         </Link>
-        <span className="demo-tag mono mono-muted" data-testid="demo-tag">
-          Demo
-        </span>
         {!HOSTED && (
           <Link className="mono masthead__research" href="/research" data-testid="research-link">
             Research tools
