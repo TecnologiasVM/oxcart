@@ -121,7 +121,8 @@ becomes an address.
   marks (stored answer and its day, level, topic, deep research), a question typed after it follows it,
   and "Ask it now, with a fresh search" asks it alone. A web page a stored answer cites is shown in
   Evidence with its title, its site, its link and the words quoted from it, and without the page's text,
-  which the file does not hold; an e-mail address in a stored text reads `[e-mail]`. Absent or of another
+  which the file does not hold; an e-mail address in a stored text reads `[e-mail]`. A stored passage
+  carries its figures as a response's passage does, and they are drawn the same way. Absent or of another
   shape: the build's log says so, and the examples keep their evidence only, refreshed from the backend
   as before (`NEXT_PUBLIC_API_BASE` and `EXAMPLES_EVAL_KEY`). How the file is made: `docs/OPERATIONS.md`.
 

@@ -449,7 +449,9 @@ no answer.
     of its units removed by the second check; 8 of the 9 pass, one of them on its second asking, and the
     ninth was too short twice (3 units). No judge and no person read them, and which of the passing ones
     are shown was chosen from one reading by a model, not by a person. A shown example carries its answer,
-    the day it was written, its level and its topic, and can be asked again with a fresh search
+    the day it was written, its level and its topic, and can be asked again with a fresh search. The
+    answers were written on 5 December 2026; the figures of their cited pages were named afterwards by a
+    step that reads the stored passages, not by the backend that answered
     ([EVALUATION.md](EVALUATION.md#the-stored-examples-and-their-answers)).
   - *Not in this version:* pictures from the web, and a store that outlives a restart.
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](EVALUATION.md)): 151 questions in Spanish

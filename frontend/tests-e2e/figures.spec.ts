@@ -103,6 +103,34 @@ test("figures under the newest answer: one group per cited page, none taller tha
   await noOverflow(page, "figures, 1440");
 });
 
+test("a stored example that came with its answer draws the figures of its cited pages, as a live answer does", async ({ page }) => {
+  // the stored answers' file names a passage's figures as a response does (eval/stored_examples.py): by id, size and class
+  const question = "A stored example question with figures?";
+  const stored = { generated: "2026-11-20", examples: [{ lang: "en", question, level: "advanced", asked: "2026-11-20",
+    answer: { ...EVIDENCE, question }, written: { ...CITES, mode: "deep" }, calls: [] }] };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mock(page, { stored });
+  await serveFigures(page, SIZES);
+  const asked: string[] = [];
+  page.on("request", (request) => /\/api\/(chat|ask)$/.test(request.url()) && asked.push(request.url()));
+  await page.goto("/");
+  await page.getByRole("button", { name: question }).click();
+  await expect(newest(page).getByTestId("stored-tag")).toBeVisible();
+  await expect(figures(page)).toBeVisible();
+  await expect(figures(page)).toContainText("2 of the 3 cited pages have figures.");
+  await expect(figures(page).getByTestId("figure-group")).toHaveCount(2);
+  await expect(figures(page)).not.toContainText("AN UNCITED DOCUMENT");
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>("[data-testid=figures] img")].every((i) => i.complete && i.naturalWidth > 0));
+  const shown = await pictures(page, "[data-testid=figures]");
+  expect(shown.map((p) => Math.round(p.w))).toEqual([340, 315, 150]);              // the sizes a live answer's figures have
+  expect(shown.every((p) => /\/[0-9a-f]{20}\.png$/.test(p.src) && p.src.startsWith(`${FIGURES_HOST}/`))).toBe(true);
+  // and inside Evidence, with its passage
+  await figures(page).getByTestId("figure-group").first().click();
+  await expect(panel(page).getByTestId("passage-figures")).toHaveCount(3);
+  expect(asked).toEqual([]);                                                        // opened without a search
+  await noOverflow(page, "a stored example's figures, 1440");
+});
+
 test("a picture whose file fails is taken out, and its group when none is left; the counts follow", async ({ page }) => {
   // WIDE and SMALL have no file on the host: the first group keeps one picture, the second group goes
   await page.setViewportSize({ width: 1440, height: 900 });
