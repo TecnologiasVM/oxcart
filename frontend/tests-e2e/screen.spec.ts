@@ -130,6 +130,40 @@ for (const [width, rail, evidence] of [[390, 0, 0], [744, 0, 0], [999, 0, 0], [1
   });
 }
 
+// ===================================================================== the tag beside the name
+
+/*
+ * The tag belongs to the name. The hosted site's bar has no link to the research tools and, from 1181 px, shows
+ * the line under the name; the build under test has that link, which hides the line. The link is taken out here,
+ * so the bar is the hosted one: the tag stands on the name's line, 10 px after it (8 px on a phone), and the
+ * line runs below both. After the whole block, the line's width would push the tag some 270 px from the name.
+ */
+for (const width of [390, 641, 1024, 1180, 1181, 1440, 1858]) {
+  test(`${width} px: the DEMO tag stands beside the name, and the line under the name runs below both`, async ({ page }) => {
+    await thread(page, width, width <= 640 ? 844 : 900);
+    await page.evaluate(() => document.querySelector('[data-testid="research-link"]')?.remove());
+    const name = (await page.locator(".brand__name").boundingBox())!;
+    const tag = (await page.getByTestId("demo-tag").boundingBox())!;
+    expect(Math.round(tag.x - (name.x + name.width)), "from the name's last letter to the tag").toBe(width <= 640 ? 8 : 10);
+    const middle = tag.y + tag.height / 2;
+    expect(middle, "the tag is on the name's line").toBeGreaterThan(name.y);
+    expect(middle, "the tag is on the name's line").toBeLessThan(name.y + name.height);
+    const line = page.locator(".brand__sub");
+    if (width >= 1181) {
+      await expect(line).toBeVisible();
+      const under = (await line.boundingBox())!;
+      expect(Math.round(under.x)).toBe(Math.round(name.x));
+      expect(under.y).toBeGreaterThanOrEqual(Math.max(name.y + name.height, tag.y + tag.height));
+      // the line is the wider of the two: it is what would carry the tag away
+      expect(under.width).toBeGreaterThan(tag.x + tag.width - name.x);
+    } else {
+      await expect(line).toBeHidden();
+    }
+    expect((await boxOf(page, '[data-testid="new-short"]')).right, "the bar's last button").toBe(width - GUTTER(width));
+    await noOverflow(page, `the bar, ${width}`);
+  });
+}
+
 // ===================================================================== what is pressed is 44 px
 
 /**

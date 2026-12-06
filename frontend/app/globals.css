@@ -1456,6 +1456,10 @@ button {
   flex-direction: column;
   line-height: 1;
 }
+.brand__top {
+  display: flex;
+  align-items: center;
+}
 .brand__name {
   font-family: var(--font-serif);
   font-weight: 400;
@@ -2186,6 +2190,9 @@ html:has(main.how) .masthead :focus-visible {
 
 /* ---- the one bar (AppHeader.tsx; the page fills its two places) ---- */
 .demo-tag {
+  margin-left: 10px;
+}
+.masthead__research {
   margin-left: auto;
 }
 .masthead__start:empty,
@@ -2230,7 +2237,7 @@ html:has(main.how) .brand__sub {
 }
 html:has(main.ask) .demo-tag,
 html:has(main.how) .demo-tag {
-  margin-left: 8px;
+  margin-left: 10px;
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -2422,7 +2429,7 @@ html:has(main.how) .masthead__bar:has(.masthead__research) .brand__sub {
   }
   html:has(main.ask) .demo-tag,
   html:has(main.how) .demo-tag {
-    margin-left: 4px;
+    margin-left: 8px;
     font-size: 10px;
   }
   /* the menu: the same button, drawn as three lines, and as a cross while the menu is open */
