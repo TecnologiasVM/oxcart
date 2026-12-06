@@ -51,7 +51,9 @@ For whoever runs the service:
   answer: one that comes with no layout is drawn as before.
 - **The call that writes is longer.** It may use 3,000 output tokens and 4,000 more for its thinking, and is
   allowed 45 seconds. The whole reply is waited for: nothing is shown while it is written.
-- **The second check is one more call, and it can be turned off.** It is allowed 20 seconds; past that, or on
+- **The second check is one more call, and it can be turned off.** When its reply held no reasoning (the
+  model decides that for itself) the call is made once more, inside the same 20 seconds and as one more of
+  the day's calls; a question's log line then holds two `verify` calls, each with `reasoned`. It is allowed 20 seconds; past that, or on
   any failure of the call, the answer is shown with the check of the quotes alone and "How it was made" says
   the sentences were not read again. So the backend waits up to 70 seconds for an answer (110 with two
   writers, below; the web search adds up to 14 to each) and the page up to 135. `ANSWER_VERIFY=off` on the backend, and a restart, serve the answer without that call: no build, and
@@ -195,7 +197,7 @@ For whoever runs the service:
   mode's (unset: the quick mode's first writer at effort `medium`); with no key of the first writer, Claude
   Haiku 5.5 writes.
 - **What a deep question uses.** Five model calls, six with a second round (the rewriting, the plan, the
-  grader once or twice, the writer, the second check), each one of the day's `ANSWER_LIMIT_PER_DAY`; at most
+  grader once or twice, the writer, the second check; one more when the second check is asked again), each one of the day's `ANSWER_LIMIT_PER_DAY`; at most
   8 search credits and 4 extract credits of the first key, inside its guard of a day
   (`WEB_PAID_CREDITS_PER_DAY`). It counts as 5 questions against a visitor's limits and the service's, and
   has its own: 5 a visitor a day, 40 a day in all, 2 at once. All are settings, and all are counters in
@@ -226,7 +228,23 @@ For whoever runs the service:
   about 33 deep questions when nothing else is asked, so that limit is reached before the 40 deep questions
   a day. An OpenAI model as the deep writer was not measured: its cost and its waits are not known beyond
   the look above.
-- **Not built:** pictures from the web, stored examples of deep answers, and a store that outlives a restart.
+- **The stored examples with their answers are one file on the figures host.** `stored-answers.json`, at
+  the host's root beside `first-screen.json`. It is made by hand, on a machine with the keys and a running
+  backend: `python -m eval.stored_examples ask --kept <a private folder>` asks each question of
+  `eval/data/stored_examples.json` once in deep mode (a paid deep question each; one already kept is not
+  asked again), prints numbers only and says which answers pass; `... make --kept <folder> --ids <the chosen
+  ones> --out stored-answers.json` writes the file. Upload it to the figures host, then build the page
+  again: the build fetches it with one GET and no key (`frontend/scripts/store-examples.mjs`). With the
+  file absent or of another shape the build says so in its log and refreshes the examples' evidence from
+  the backend as it did before, so the page is never without examples for it. The file is public for as
+  long as it is on the host, so `make` writes less than a live answer shows: of a web page an answer cites,
+  what names it and the words quoted from it, and not the page's text; and an e-mail address standing in
+  any text is replaced by `[e-mail]` (`make` prints how many, never the address). A stored passage names
+  its page's figures only when the backend that answered had `FIGURES_BASE` set: without it the stored
+  examples show none. The file holds text of the literature: it is never added to the repository. To
+  change the examples, make the file again and upload it; to go back to evidence-only examples, remove it
+  from the host and build again.
+- **Not built:** pictures from the web, and a store that outlives a restart.
 
 ## What is in place for running it as a service
 

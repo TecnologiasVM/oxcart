@@ -1,0 +1,11 @@
+[
+  {"id": "ex-1", "level": "basic", "topic": null, "lang": "es", "question": "¿Quién imprimió la primera emisión de Costa Rica de 1863, y qué valores tenía?"},
+  {"id": "ex-2", "level": "basic", "topic": null, "lang": "en", "question": "What does the 1936 Cocos Island issue show, and why was it issued?"},
+  {"id": "ex-3", "level": "intermediate", "topic": null, "lang": "es", "question": "¿Por qué se resellaron sellos con la palabra \"Guanacaste\" en 1885?"},
+  {"id": "ex-4", "level": "intermediate", "topic": "thematic", "lang": "en", "question": "Which Costa Rican stamps show sharks?"},
+  {"id": "ex-5", "level": "intermediate", "topic": "airmail", "lang": "en", "question": "What were the first airmail stamps of Costa Rica, and which flights did they serve?"},
+  {"id": "ex-6", "level": "advanced", "topic": "postal_history", "lang": "es", "question": "Explíqueme todo acerca de la cancelación de Desmonte en la primera emisión"},
+  {"id": "ex-7", "level": "advanced", "topic": "cancellations", "lang": "en", "question": "What is known about the \"monkey face\" (Pumpkin Head) cancellation of the 1892 Coat of Arms issue?"},
+  {"id": "ex-8", "level": "expert", "topic": "varieties", "lang": "en", "question": "What is known about the mirror-impression 5 c of the 1952-53 airmail reprint, and how many have been seen?"},
+  {"id": "ex-9", "level": "expert", "topic": "forgeries", "lang": "en", "question": "Which forgeries of the 1863 first issue exist, who made them, and how can they be told apart?"}
+]

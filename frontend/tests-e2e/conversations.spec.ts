@@ -134,7 +134,7 @@ test("below 1000 px the conversations take the thread's place, opened and closed
   await expect(button).toBeFocused();
 });
 
-test("on a phone the same button is the menu: the conversations, the two pages and the language", async ({ page }) => {
+test("on a phone the same button is the menu: the conversations and the two pages; the language stays in the bar", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedMany(page, three(), "c-two");
   await mock(page);
@@ -149,11 +149,20 @@ test("on a phone the same button is the menu: the conversations, the two pages a
   await expect(items(page)).toHaveCount(3);
   await expect(menu.getByTestId("menu-pages").getByRole("link", { name: "How it works" })).toHaveAttribute("href", "/how-it-works");
   await expect(menu.getByTestId("menu-pages").getByRole("link", { name: "Source code" })).toHaveAttribute("href", "https://github.com/TecnologiasVM/oxcart");
-  await expect(menu.getByTestId("lang-seg-en")).toHaveAttribute("aria-pressed", "true");
   for (const row of await menu.getByTestId("menu-pages").getByRole("link").all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await menu.getByTestId("lang-seg-es").click();
+  // the language is not said twice: the menu has no control for it, and the bar's switch works while the menu is open
+  await expect(menu.getByRole("button", { name: /^(Español|English)$/ })).toHaveCount(0);
+  const bar = page.locator("header.masthead");
+  await expect(bar.getByTestId("lang-current")).toHaveText("EN");
+  for (const width of [320, 390]) {       // the bar has room for it down to the narrowest phone
+    await page.setViewportSize({ width, height: 844 });
+    const box = (await bar.getByTestId("lang-toggle").boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+  await bar.getByTestId("lang-toggle").click();
   await expect(menu.getByRole("heading", { name: "Sus conversaciones" })).toBeVisible();
-  await expect(menu.getByTestId("lang-seg-es")).toHaveAttribute("aria-pressed", "true");
+  await expect(bar.getByTestId("lang-current")).toHaveText("ES");
   // the foot stays at the window's edge
   const foot = (await menu.locator(".rail__foot").boundingBox())!;
   expect(Math.round(foot.y + foot.height)).toBe(844);

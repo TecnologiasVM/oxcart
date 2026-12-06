@@ -24,9 +24,16 @@
 // or when nothing was refreshed although it was asked for. The build is never failed for it: the service
 // sleeps, and a failed build would stop the site's deploys.
 //
+// Before any of that, the examples with their answers: when the build names a figures host
+// (NEXT_PUBLIC_FIGURES_BASE), <host>/stored-answers.json is asked for once with a GET. That file is made by
+// hand (eval/stored_examples.py, at the repository's root) and uploaded to the figures host: it holds each
+// chosen example with its evidence and the answer written for it once. When it is there and of the expected
+// shape, it is what the page gets, and the backend is not asked anything. When it is absent or of another
+// shape, the log says so and the refresh above runs as it always did.
+//
 // For the tests only (tests-e2e/store-examples.spec.ts), the waits can be shortened through the environment:
 // STORE_EXAMPLES_WAKE_MS, STORE_EXAMPLES_POLL_MS, STORE_EXAMPLES_RETRY_MS, STORE_EXAMPLES_SECOND_MS (the length
-// of one second of a Retry-After). They are not settings of the site.
+// of one second of a Retry-After), STORE_EXAMPLES_ANSWERS_MS. They are not settings of the site.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const OUT = "public/stored-examples.json";
@@ -42,6 +49,7 @@ const POLL_MS = ms("STORE_EXAMPLES_POLL_MS", 3_000);
 const RETRY_MS = ms("STORE_EXAMPLES_RETRY_MS", 5_000);
 const SECOND_MS = ms("STORE_EXAMPLES_SECOND_MS", 1_000);
 const REQUEST_MS = 120_000;
+const ANSWERS_MS = ms("STORE_EXAMPLES_ANSWERS_MS", 20_000);
 
 const base = (process.env.NEXT_PUBLIC_API_BASE || "").replace(/\/$/, "");
 const key = process.env.EXAMPLES_EVAL_KEY || "";
@@ -73,6 +81,75 @@ function keep(reason) {
     ? "there was no file: an empty one was written, so the page has no stored examples"
     : `the file that is there is kept (${had} examples)`}`);
 }
+
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
+/** Of a reply of /api/ask, only what the page reads of a stored example; null when it is not of that shape. */
+function stored(answer) {
+  if (!isObject(answer) || typeof answer.question !== "string" || !isObject(answer.mode)
+    || !Array.isArray(answer.issues) || !Array.isArray(answer.passages)
+    || !answer.issues.every(isObject) || !answer.passages.every(isObject)) return null;
+  return {
+    question: answer.question,
+    mode: answer.mode,
+    issues: answer.issues.map((i) => pick(i, ["issue_id", "title", "score", "matched_by", "card"])),
+    passages: answer.passages.map((p) => pick(p, ["doc_id", "page", "chunk_type", "text", "clipped", "score", "figures"])),
+    timings: isObject(answer.timings) ? answer.timings : {},
+  };
+}
+
+const LEVELS = ["basic", "intermediate", "advanced", "expert"];
+const TOPICS = ["thematic", "airmail", "postal_history", "cancellations", "varieties", "forgeries"];
+const WRITTEN_KEYS = ["state", "sentences", "sources", "layout", "counts", "stated_check", "writer", "covers", "web_search", "mode", "deep", "format"];
+const CALL_KEYS = ["purpose", "state", "input_tokens", "output_tokens", "seconds", "model", "reasoning_tokens", "reasoned"];
+/** One example of the stored answers' file as the page reads it; null when it is not of that shape. */
+function withAnswer(example) {
+  if (!isObject(example) || typeof example.question !== "string" || !example.question.trim() || (example.lang !== "en" && example.lang !== "es")) return null;
+  const answer = stored(example.answer);
+  const written = example.written;
+  if (!answer || !isObject(written) || written.state !== "ok" || !Array.isArray(written.sentences) || written.sentences.length === 0
+    || !written.sentences.every((sentence) => isObject(sentence) && typeof sentence.text === "string")
+    || !Array.isArray(written.sources) || !written.sources.every(isObject)) return null;
+  if (typeof example.asked !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(example.asked)) return null;
+  return {
+    lang: example.lang,
+    question: example.question,
+    ...(LEVELS.includes(example.level) ? { level: example.level } : {}),
+    ...(TOPICS.includes(example.topic) ? { topic: example.topic } : {}),
+    asked: example.asked,
+    ...(example.rewritten === true ? { rewritten: true } : {}),
+    answer,
+    written: pick(written, WRITTEN_KEYS),
+    calls: Array.isArray(example.calls) ? example.calls.filter(isObject).map((call) => pick(call, CALL_KEYS)) : [],
+  };
+}
+
+/** The examples with their answers, from the figures host: the list, or why there is none. One GET, no key. */
+async function storedAnswers() {
+  const host = (process.env.NEXT_PUBLIC_FIGURES_BASE || "").replace(/\/$/, "");
+  if (!/^https?:\/\//.test(host)) return { why: "no figures host is named" };
+  let data;
+  try {
+    const res = await fetch(`${host}/stored-answers.json`, { signal: AbortSignal.timeout(ANSWERS_MS) });
+    if (!res.ok) return { why: `HTTP ${res.status}` };
+    data = await res.json();
+  } catch (error) {
+    return { why: error?.name ?? "error" };
+  }
+  if (!isObject(data) || !Array.isArray(data.examples) || data.examples.length === 0) return { why: "a file of another shape" };
+  const examples = data.examples.map(withAnswer);
+  if (examples.some((example) => example === null)) return { why: "an example of another shape" };
+  return { examples, generated: typeof data.generated === "string" ? data.generated.slice(0, 10) : null };
+}
+
+const answers = await storedAnswers();
+if (answers.examples) {
+  writeFileSync(OUT, JSON.stringify({ generated: answers.generated, examples: answers.examples }) + "\n");
+  say(`stored examples: ${answers.examples.length} with their answers, from the figures host`);
+  process.exit(0);
+}
+// a build that names no figures host is as it always was, and says nothing of this
+if (process.env.NEXT_PUBLIC_FIGURES_BASE) say(`stored examples with their answers: none (${answers.why}); the examples' evidence is refreshed instead`);
 
 if (!base || !key) {
   const had = existsSync(OUT);
@@ -118,22 +195,6 @@ async function tries(make) {
 }
 
 const why = (errors) => [...new Set(errors)].join(", ");
-
-const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
-/** Of a reply of /api/ask, only what the page reads of a stored example; null when it is not of that shape. */
-function stored(answer) {
-  if (!isObject(answer) || typeof answer.question !== "string" || !isObject(answer.mode)
-    || !Array.isArray(answer.issues) || !Array.isArray(answer.passages)
-    || !answer.issues.every(isObject) || !answer.passages.every(isObject)) return null;
-  return {
-    question: answer.question,
-    mode: answer.mode,
-    issues: answer.issues.map((i) => pick(i, ["issue_id", "title", "score", "matched_by", "card"])),
-    passages: answer.passages.map((p) => pick(p, ["doc_id", "page", "chunk_type", "text", "clipped", "score", "figures"])),
-    timings: isObject(answer.timings) ? answer.timings : {},
-  };
-}
 
 if (!(await wake())) {
   keep(`the service did not answer its health check within ${Math.round(WAKE_MS / 1000)} s`);

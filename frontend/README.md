@@ -84,9 +84,9 @@ stays at the top (64 px, 56 px on a phone) and the question box at the foot.
 - **A side panel is beside the thread where that leaves the thread 560 px or more.** Where it would not, the
   panel covers the thread from the bar down, and the thread is `inert` until it closes (Esc, or its own button). The
   conversations stand beside from 1000 px, Evidence from 1200 px, and both together from 1540 px. Nothing ever
-  floats over a thread that can still be reached. Up to 760 px the page's links and the language are in the
-  conversations panel, which is then the menu; up to 900 px the bar's two buttons are signs with their names
-  kept for a screen reader.
+  floats over a thread that can still be reached. Up to 760 px the page's links are in the conversations
+  panel, which is then the menu; the language is in the bar at every width, and nowhere else. Up to 900 px
+  the bar's two buttons are signs with their names kept for a screen reader.
 - **Stop.** While an answer is being made, "Stop" stands where the button that sends does, with a border and
   no fill. Pressed, the request is cancelled (`chat`'s `stop` signal, `lib/ask.ts`), the question stays in the
   thread with the step it was at and one line that says when it was stopped, and a link puts it back in the
@@ -113,6 +113,17 @@ becomes an address.
 - **The first screen's plate.** `<base>/first-screen.json`, a list of `{digest, width, height}` in order,
   read at run time: the set is changed on the host, with no build. Missing, malformed, or not there within
   two seconds: no plate, and the first screen is as it was.
+
+- **The stored examples with their answers.** `<base>/stored-answers.json`, read once at build time by
+  `scripts/store-examples.mjs` (a GET, no key): each chosen example with its evidence, the answer written
+  for it once, the day it was asked, its level and its topic. The build writes what the page reads of it
+  to `public/stored-examples.json`, which git ignores. A stored example then opens with its answer and its
+  marks (stored answer and its day, level, topic, deep research), a question typed after it follows it,
+  and "Ask it now, with a fresh search" asks it alone. A web page a stored answer cites is shown in
+  Evidence with its title, its site, its link and the words quoted from it, and without the page's text,
+  which the file does not hold; an e-mail address in a stored text reads `[e-mail]`. Absent or of another
+  shape: the build's log says so, and the examples keep their evidence only, refreshed from the backend
+  as before (`NEXT_PUBLIC_API_BASE` and `EXAMPLES_EVAL_KEY`). How the file is made: `docs/OPERATIONS.md`.
 
 The browser tests route the host `https://figures.invalid`: build with
 `NEXT_PUBLIC_FIGURES_BASE=https://figures.invalid` before `npx playwright test` against a built site.

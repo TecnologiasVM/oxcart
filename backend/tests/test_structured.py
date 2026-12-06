@@ -509,6 +509,148 @@ def test_when_the_second_check_fails_or_is_late_the_answer_is_shown_and_says_so(
     assert "units_not_stated" not in written["counts"] and answer["calls"][2]["state"] == state
 
 
+class AskedAgain(StructuredModel):
+    """The second check answers with the replies it is given, in order: (reasoned, verdicts), with the seconds
+    it took as a third when they matter, or a Reply."""
+
+    def __init__(self, *replies):
+        super().__init__()
+        self.replies, self.again, self.within = list(replies), [], []
+
+    def verify(self, question, claimed, deep=False, again=False, within=None):
+        self.verifies.append((question, claimed))
+        self.again.append(again)
+        self.within.append(within)
+        given = self.replies.pop(0)
+        if isinstance(given, Reply):
+            return given
+        reasoned, said, *seconds = given
+        return Reply(state="ok", input_tokens=1500, output_tokens=400 if reasoned else 50, data=said(claimed), reasoned=reasoned,
+                     seconds=seconds[0] if seconds else 0.0)
+
+
+BOTH = ["The made-up issue has one stamp.", "The page is full of the letter x."]
+
+
+def asked_twice(make_client, *replies, allowance=None):
+    model = AskedAgain(*replies)
+    client = make_client()
+    client.app.state.answer_model = model
+    counted = client.app.state.answer_allowance = allowance or CountingAllowance()
+    _, answer = lines_of(ask(client, "What is it?"))
+    return model, counted, answer["answer"], answer["calls"]
+
+
+def test_a_second_check_made_without_reasoning_is_asked_once_more_and_the_reply_that_reasoned_stands(make_client):
+    # the first reply held no reasoning and removed a unit; the second reasoned and removed none
+    model, allowance, written, calls = asked_twice(make_client, (False, verdicts((2, "partly"))), (True, verdicts()))
+    assert [s["text"] for s in written["sentences"]] == BOTH and written["stated_check"] == "ok"
+    assert written["counts"]["units_not_stated"] == 0 and "check_not_reasoned" not in written["counts"]
+    assert [c["purpose"] for c in calls] == ["rewrite", "write", "verify", "verify"] and allowance.taken == 4
+    assert [c["reasoned"] for c in calls[2:]] == [False, True] and model.again == [False, True]
+    assert model.verifies[0] == model.verifies[1]                       # the same question and the same units
+    # and the other way round: what the reply that reasoned removes is removed
+    _, _, written, _ = asked_twice(make_client, (False, verdicts()), (True, verdicts((2, "no"))))
+    assert [s["text"] for s in written["sentences"]] == BOTH[:1] and "check_not_reasoned" not in written["counts"]
+
+
+def test_a_second_check_that_reasoned_is_asked_once(make_client):
+    model, allowance, written, calls = asked_twice(make_client, (True, verdicts((2, "partly"))))
+    assert [s["text"] for s in written["sentences"]] == BOTH[:1] and len(model.verifies) == 1 and allowance.taken == 3
+    assert calls[2]["reasoned"] is True and "check_not_reasoned" not in written["counts"]
+
+
+@pytest.mark.parametrize("first,second", [((2, "partly"), None), (None, (2, "partly"))])
+def test_of_two_replies_without_reasoning_the_stricter_stands_and_is_counted_and_there_is_no_third(make_client, first, second):
+    replies = [(False, verdicts(*([first] if first else []))), (False, verdicts(*([second] if second else [])))]
+    model, allowance, written, calls = asked_twice(make_client, *replies)
+    assert [s["text"] for s in written["sentences"]] == BOTH[:1] and written["stated_check"] == "ok"
+    assert written["counts"]["units_not_stated"] == 1 and written["counts"]["check_not_reasoned"] == 1
+    assert len(model.verifies) == 2 and allowance.taken == 4 and [c["reasoned"] for c in calls[2:]] == [False, False]
+
+
+@pytest.mark.parametrize("state", ["timeout", "cut", "model_unavailable", "rate_limited", "unreadable"])
+def test_a_unit_removed_without_reasoning_is_not_shown_because_the_call_made_again_failed(make_client, state):
+    model, _, written, calls = asked_twice(make_client, (False, verdicts((2, "partly"))), Reply(state=state, seconds=1.5))
+    assert [s["text"] for s in written["sentences"]] == BOTH[:1] and written["stated_check"] == "ok"
+    assert written["counts"]["check_not_reasoned"] == 1 and [c["state"] for c in calls[2:]] == ["ok", state]
+    # a second reply that leaves a unit out cannot be read: the same
+    short = Reply(state="ok", data={"verdicts": [{"n": 1, "entails": "yes", "subject_matches": True}]}, reasoned=True)
+    _, _, written, _ = asked_twice(make_client, (False, verdicts((2, "partly"))), short)
+    assert [s["text"] for s in written["sentences"]] == BOTH[:1] and written["counts"]["check_not_reasoned"] == 1
+
+
+def test_with_the_days_calls_spent_the_reply_without_reasoning_stands_and_is_counted(make_client):
+    class ThreeCalls(CountingAllowance):
+        def take(self):
+            self.taken += 1
+            return self.taken <= 3
+    model, _, written, calls = asked_twice(make_client, (False, verdicts((2, "partly"))), allowance=ThreeCalls())
+    assert [s["text"] for s in written["sentences"]] == BOTH[:1] and written["counts"]["check_not_reasoned"] == 1
+    assert len(model.verifies) == 1 and [c["purpose"] for c in calls] == ["rewrite", "write", "verify"]
+
+
+def test_the_call_made_again_has_the_time_the_first_left_and_is_not_made_with_too_little(make_client):
+    from app.routers import chat
+
+    slow = lambda seconds: (False, verdicts((2, "partly")), seconds)
+    model, _, written, _ = asked_twice(make_client, slow(2.0), (True, verdicts()))
+    assert model.within == [None, settings.ANSWER_VERIFY_TIMEOUT_SECONDS - 2.0] and len(written["sentences"]) == 2
+    # the two calls fit the wait the route allows for one: nothing was added to it
+    assert chat.answer_wait_seconds() == 70
+    late = settings.ANSWER_VERIFY_TIMEOUT_SECONDS - answer_graph.VERIFY_AGAIN_LEAST_SECONDS + 0.5
+    model, allowance, written, calls = asked_twice(make_client, slow(late))
+    assert len(model.verifies) == 1 and allowance.taken == 3 and len(calls) == 3
+    assert [s["text"] for s in written["sentences"]] == BOTH[:1] and written["counts"]["check_not_reasoned"] == 1
+
+
+def test_a_reply_without_reasoning_that_cannot_be_read_removes_nothing_when_the_second_cannot_either(make_client):
+    unread = Reply(state="ok", data={"verdicts": []}, reasoned=False)
+    _, _, written, calls = asked_twice(make_client, unread, Reply(state="timeout", seconds=1.5))
+    assert written["stated_check"] == "unreadable" and len(written["sentences"]) == 2 and len(calls) == 4
+    # and when the second can be read, it is what stands: with reasoning, or without and counted
+    _, _, written, _ = asked_twice(make_client, unread, (True, verdicts((2, "no"))))
+    assert [s["text"] for s in written["sentences"]] == BOTH[:1] and "check_not_reasoned" not in written["counts"]
+    _, _, written, _ = asked_twice(make_client, unread, (False, verdicts((2, "no"))))
+    assert [s["text"] for s in written["sentences"]] == BOTH[:1] and written["counts"]["check_not_reasoned"] == 1
+
+
+def test_the_model_call_says_whether_its_reply_held_reasoning_and_the_call_made_again_is_told_to_reason(monkeypatch):
+    import types
+
+    claimed = [{"n": 1, "kind": "sentence", "text": "A made-up statement.",
+                "cites": [{"src": "L1", "kind": "passage", "title": "A made-up title", "quote": "made-up words", "context": "Some made-up words."}]}]
+    said = text_block(json.dumps({"verdicts": [{"n": 1, "entails": "yes", "subject_matches": True}]}))
+
+    def got(details, *blocks, again=False):
+        given = response(content=[*blocks, said])
+        if details is not None:
+            given.usage.output_tokens_details = details
+        model = claude(given)
+        return model.verify("A question?", claimed, again=again), model._client.messages.requests[0]
+
+    thinking = types.SimpleNamespace(type="thinking", thinking="", signature="made-up")
+    assert got(types.SimpleNamespace(thinking_tokens=236), thinking)[0].reasoned is True
+    assert got({"thinking_tokens": 12})[0].reasoned is True                     # the usage as a mapping
+    assert got(types.SimpleNamespace(thinking_tokens=0))[0].reasoned is False
+    assert got(types.SimpleNamespace(thinking_tokens=None))[0].reasoned is False
+    assert got(None, thinking)[0].reasoned is True                              # no count of them: the block says it
+    assert got(None)[0].reasoned is False
+    # the call made again is the same call, with one paragraph more at the end of its instructions
+    first, again = got(None)[1], got(None, again=True)[1]
+    assert again["system"] == first["system"] + answer_format.VERIFY_AGAIN and "reason through every statement" in again["system"]
+    assert {k: v for k, v in again.items() if k != "system"} == {k: v for k, v in first.items() if k != "system"}
+    # and it is given no more than the time the first call left
+    model = claude(response(content=[said]))
+    model.verify("A question?", claimed, again=True, within=7.5)
+    model.verify("A question?", claimed, again=True, within=500)
+    model.verify("A question?", claimed)
+    assert model._client.timeouts == [7.5, settings.ANSWER_VERIFY_TIMEOUT_SECONDS, settings.ANSWER_VERIFY_TIMEOUT_SECONDS]
+    # with thinking turned off nothing is known, and nothing is asked again
+    monkeypatch.setattr(settings, "ANSWER_THINKING", "disabled")
+    assert got(None)[0].reasoned is None
+
+
 def test_a_reply_of_the_second_check_that_leaves_a_unit_out_removes_nothing(make_client):
     model = StructuredModel()
     model.verify_reply = Reply(state="ok", data={"verdicts": [{"n": 1, "entails": "no", "subject_matches": True}]})

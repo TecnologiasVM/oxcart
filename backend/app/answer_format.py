@@ -945,10 +945,18 @@ assert VERIFY_INSTRUCTIONS.count(_VERIFY_SOURCE) == 1 and VERIFY_INSTRUCTIONS.co
 VERIFY_WEB_INSTRUCTIONS = VERIFY_INSTRUCTIONS.replace(_VERIFY_SOURCE, _VERIFY_SOURCE_WEB).replace(_VERIFY_READ, _VERIFY_READ_WEB)
 
 
-def verify_instructions(claimed: list) -> str:
-    """The second check's instructions for these statements: the text for web pages when one of them cites one."""
+# Added to the instructions of the one more call that is made when the second check's reply held no reasoning.
+VERIFY_AGAIN = """
+
+Before you give the verdicts, reason through every statement, one by one: read its quotes inside their contexts, \
+then hold each fact, number and date of the statement against them. Give the verdicts only after that."""
+
+
+def verify_instructions(claimed: list, again: bool = False) -> str:
+    """The second check's instructions for these statements: the text for web pages when one of them cites one.
+    ``again``: for the call made once more after a reply without reasoning."""
     web = any(cite.get("kind") == "web" for claim in claimed for cite in claim.get("cites") or [])
-    return VERIFY_WEB_INSTRUCTIONS if web else VERIFY_INSTRUCTIONS
+    return (VERIFY_WEB_INSTRUCTIONS if web else VERIFY_INSTRUCTIONS) + (VERIFY_AGAIN if again else "")
 
 
 def _context(quote: str, source: dict, cache: dict) -> str:

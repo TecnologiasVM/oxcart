@@ -391,6 +391,10 @@ class Reply:
     reasoning_tokens: int = 0
     cached_tokens: int = 0
     cache_write_tokens: int = 0
+    # A call of the usual model with thinking on: whether the reply held any reasoning (the usage counts
+    # thinking tokens, or the content has a thinking block). The setting lets the model decide, and no effort
+    # makes it think every time. None: not known (thinking off, a call that failed, a fake).
+    reasoned: Optional[bool] = None
     # With two writers in order (WritersInOrder): who wrote this reply, and the calls that failed before it.
     writer: Optional[dict] = None
     earlier: list = field(default_factory=list)
@@ -523,6 +527,11 @@ class ClaudeModel:
         reply = Reply(state="ok", seconds=round(time.time() - started, 3),
                       input_tokens=int(getattr(usage, "input_tokens", 0) or 0),
                       output_tokens=int(getattr(usage, "output_tokens", 0) or 0))
+        if settings.ANSWER_THINKING == "adaptive":
+            details = getattr(usage, "output_tokens_details", None)
+            thought = (details.get("thinking_tokens") if isinstance(details, dict) else getattr(details, "thinking_tokens", None)) or 0
+            reply.reasoned = (int(thought) > 0 if isinstance(thought, (int, float)) else False) or (
+                details is None and any(getattr(block, "type", "") in ("thinking", "redacted_thinking") for block in response.content))
         if response.stop_reason == "refusal":
             reply.state = "declined"
         elif response.stop_reason == "max_tokens":
@@ -599,14 +608,18 @@ class ClaudeModel:
         reply.data, reply.blocks = data, []
         return reply
 
-    def verify(self, question: str, claimed: list, deep: bool = False) -> Reply:
+    def verify(self, question: str, claimed: list, deep: bool = False, again: bool = False,
+               within: Optional[float] = None) -> Reply:
         """The second check of a structured answer (answer_format): the reply as data in ``data``, one verdict
         for a unit, held to the check's shape by the API. What is done with it is ``answer_format.apply_verdicts``.
         ``deep``: a deep answer's, which has more units: the same instructions and the same effort, with the
-        deep mode's room and time."""
-        reply = self._create("verify", answer_format.verify_instructions(claimed), answer_format.verify_message(question, claimed),
+        deep mode's room and time. ``again``: the one more call made when the first reply held no reasoning
+        (``reasoned``): the same call, told to reason before it gives its verdicts, in at most ``within``
+        seconds (what the first call left of the check's time)."""
+        timeout = settings.DEEP_VERIFY_TIMEOUT_SECONDS if deep else settings.ANSWER_VERIFY_TIMEOUT_SECONDS
+        reply = self._create("verify", answer_format.verify_instructions(claimed, again), answer_format.verify_message(question, claimed),
                              settings.DEEP_VERIFY_MAX_TOKENS if deep else settings.ANSWER_VERIFY_MAX_TOKENS,
-                             settings.DEEP_VERIFY_TIMEOUT_SECONDS if deep else settings.ANSWER_VERIFY_TIMEOUT_SECONDS,
+                             timeout if within is None else min(timeout, within),
                              schema=answer_format.VERIFY_SCHEMA,
                              thinking_room=(settings.DEEP_VERIFY_THINKING_ROOM_TOKENS if deep
                                             else settings.ANSWER_VERIFY_THINKING_ROOM_TOKENS),

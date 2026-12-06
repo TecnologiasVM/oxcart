@@ -3289,6 +3289,25 @@ html.place-lock {
   text-align: right;
   overflow-wrap: anywhere;
 }
+/* a stored example's marks under its question: stored (and when), its level, its topic, a deep one */
+.turn__chips {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.ask-chip--deep {
+  color: var(--color-cobalt);
+  border-color: currentColor;
+}
+.asknow__why {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
 /* the answer: an amber rule at its left, the summary large and light, its sections under it */
 .a {
   margin-top: 30px;
@@ -3741,9 +3760,8 @@ html.place-lock {
   flex-wrap: wrap;
   gap: 0 22px;
 }
-/* the two pages and the language, only where the bar has no room for them */
-.rail__rows,
-.rail__setting {
+/* the two pages, only where the bar has no room for them. The language is in the bar at every width */
+.rail__rows {
   display: none;
 }
 @media (max-width: 760px) {
@@ -3769,33 +3787,6 @@ html.place-lock {
     font-family: var(--font-mono);
     font-size: 15px;
     color: var(--color-ink-muted);
-  }
-  .rail__setting {
-    display: block;
-    margin-top: 30px;
-  }
-  .rail__setting .label {
-    display: block;
-    margin-bottom: 10px;
-  }
-  .langseg {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border: 1px solid var(--hair-strong);
-  }
-  .langseg button {
-    min-height: 46px;
-    font-size: 16.5px;
-    color: var(--color-ink-muted);
-  }
-  .langseg button + button {
-    border-left: 1px solid var(--hair-strong);
-  }
-  .langseg button[aria-pressed="true"] {
-    background: var(--color-paper-2);
-    color: var(--color-ink);
-    font-weight: 500;
-    box-shadow: inset 0 -2px 0 var(--color-ink);
   }
 }
 @media (max-width: 640px) {

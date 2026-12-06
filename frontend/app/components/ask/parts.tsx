@@ -352,23 +352,23 @@ export function PrivacyText({ t, onClose, closeRef }: { t: Labels; onClose: () =
 export const privacyText = (t: Labels) => `${t.privFull}${WEB ? ` ${t.privWeb}` : ""}${DEEP ? ` ${t.privDeep}` : ""}${FIGURES_BASE ? ` ${t.privPictures}` : ""}`;
 
 /**
- * The language: a setting, never a page. Two short names in mono type, the chosen one underlined (`seg`: the
- * same choice as two halves of one control, in the phone's menu). The one that is not chosen carries the test
- * id "lang-toggle": pressing it changes the language.
+ * The language: a setting, never a page, and in the bar at every width. Two short names in mono type, the
+ * chosen one underlined. The one that is not chosen carries the test id "lang-toggle": pressing it changes
+ * the language.
  */
-export function LangSwitch({ t, lang, setLang, seg = false }: { t: Labels; lang: Lang; setLang: (lang: Lang) => void; seg?: boolean }) {
+export function LangSwitch({ t, lang, setLang }: { t: Labels; lang: Lang; setLang: (lang: Lang) => void }) {
   const one = (code: Lang, short: string, name: string) => (
     <button
-      type="button" lang={code} aria-pressed={lang === code} aria-label={seg ? undefined : name}
-      onClick={() => setLang(code)} data-testid={seg ? `lang-seg-${code}` : lang === code ? "lang-current" : "lang-toggle"}
+      type="button" lang={code} aria-pressed={lang === code} aria-label={name}
+      onClick={() => setLang(code)} data-testid={lang === code ? "lang-current" : "lang-toggle"}
     >
-      {seg ? name : short}
+      {short}
     </button>
   );
   return (
-    <div className={seg ? "langseg" : "lang"} role="group" aria-label={t.langLabel}>
+    <div className="lang" role="group" aria-label={t.langLabel}>
       {one("es", "ES", "Español")}
-      {!seg && <span className="lang__sep" aria-hidden="true">/</span>}
+      <span className="lang__sep" aria-hidden="true">/</span>
       {one("en", "EN", "English")}
     </div>
   );

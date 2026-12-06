@@ -2044,6 +2044,102 @@ the same question twice alike, and that for this question and this writer a visi
 17 units that were written. In the look below the same question was asked once more, through the public service and
 before the four changes: the second check removed none of 15 units.
 
+#### What was found afterwards, and what changed
+
+**Found, from kept records only, with no new call.** The record of a second check's call held its tokens and
+its seconds, and nothing that says whether the reply held any reasoning. What can be read is the size. The
+verdicts alone take about 23 to 25 output tokens a unit; a reply with reasoning took about 190 a unit at the
+median. Of the 598 calls of the second check kept from this stage's runs and private readings, 81 were under
+40 output tokens a unit: no room for reasoning.
+
+| Calls of the second check | Replies under 40 output tokens a unit | The other replies |
+|---|---|---|
+| That read 1 or 2 units | 64 calls, none removed | not counted here |
+| That read 3 units or more | 17 calls, 92 units, 33 removed (36 in 100) | 400 calls, 2,420 units, 276 removed (11 in 100) |
+| That read 6 units or more | 7 calls, 59 units, 29 removed (49 in 100); 3 of the 7 removed more than a third | 164 calls, 1,530 units, 184 removed (12 in 100); 17 of the 164 removed more than a third |
+| Seconds, median | 1.0 | 4.0 |
+
+The two replies of the table above that removed 13 of 17 units are of the first kind. **The cause is read
+from size and time, not confirmed:** no kept record says outright that those replies held no reasoning, and
+the finding rests on 17 calls that read three units or more, 7 of them six or more. The provider's
+documentation of the thinking setting, read on 5 December 2026, says the model decides for itself whether it
+reasons and that no effort level makes it do so on every request.
+
+**Changed.** A call's record now says whether the reply held any reasoning (the provider's count of thinking
+tokens, or a thinking block in the reply). When the second check's reply held none, the same call is made
+once more, told to reason through every statement before it gives its verdicts, and never a third time. A
+second reply that reasoned stands in the first one's place. When the second held none either, the one of the
+two that removes more units stands and the answer's counts say so. When the second cannot be asked or read,
+the first stands: a unit is never shown because a call failed. The call made again has the time the first
+left of the check's own, so the longest wait for an answer is unchanged; it is one more of the day's calls.
+
+**Measured after the change, the rule fixed before.** (a) The same question three times in deep mode with
+the writer the service uses for a deep answer (`gpt-6.2-sol` at effort `medium`): in none of the three may
+the second check remove more than a third of the units written. (b) The second check alone, once, over the
+kept answers and sources of the second run of twelve: it may remove between 7 and 24 of the 119 units (14 in
+the run itself). (c) The calls and the seconds the change adds: reported, with no rule.
+
+| Reading | Words | Units written | Removed by the check of the quotes | Removed by the second check | Shown | The second check's call: seconds, output tokens, reasoning | Answer after |
+|---|---|---|---|---|---|---|---|
+| First of three | 352 | 14 | 0 | 1 | 13 | 14.7, 3,656, yes | 67.2 s |
+| Second of three | 336 | 16 | 0 | 1 | 15 | 19.8, 4,803, yes | 91.9 s |
+| Third of three | 405 | 16 | 0 | 1 | 15 | 13.5, 3,448, yes | 60.2 s |
+
+- (a) holds: 1 of 14, 1 of 16 and 1 of 16.
+- (b) holds: 20 of the 119 units removed (13 of them "in part", none "of another subject"), where the run
+  itself removed 14. Six of the twelve answers lost a different number of units than in the run: the second
+  check does not judge the same answer twice alike, with or without this change.
+- (c) nothing: **in all 15 calls of the two measures the first reply held reasoning, so the call was never
+  made again.** The twelve calls of (b) took 103.4 s in all (15.1 s at most).
+
+So these measures show that the change leaves alone an answer whose check reasons. **They do not show the
+call made again at work on a real reply:** that path is known from the tests with made-up replies only, and
+how often a reply comes without reasoning is known only by size, as above (7 of 171 kept calls that read six
+units or more). It rests on three readings of one question and one pass over twelve answers. Of the three
+readings only counts were kept; no model and no person read those answers.
+
+### The stored examples and their answers
+
+The first screen's examples can ship with their answers: the answer written for each once, shown with the
+day it was written, and not searched again when a visitor opens it. Nine questions were set for them
+(`eval/data/stored_examples.json`: two basic, three intermediate, two advanced, two expert; three in Spanish;
+six with a topic). Each was asked once in deep mode on a development machine with the settings the service
+uses (`gpt-6.2-sol` at effort `medium` as the deep writer, the second check by Claude Haiku 5.5), after the
+change above (`eval/stored_examples.py`).
+
+**The rule, fixed before and applied by program:** an answer may be shown with state `ok`, no error, at least
+6 units shown, and the second check removing at most a third of the units written. One that fails may be
+asked once more; one that fails twice is not shown.
+
+| Example | Level, topic, language | Asking | Passes | Units written | Removed by the second check | Shown | Words | Answer after | The second check's call: seconds, output tokens, reasoning |
+|---|---|---|---|---|---|---|---|---|---|
+| `ex-1` | Basic, none, es | 1 | yes | 9 | 0 | 9 | 179 | 40.7 s | 6.3, 1,358, yes |
+| `ex-2` | Basic, none, en | 1 | no | 3 | 0 | 3 | 61 | 33.6 s | 5.0, 1,083, yes |
+| `ex-2` | Basic, none, en | 2 | no | 3 | 0 | 3 | 68 | 40.2 s | 6.9, 1,516, yes |
+| `ex-3` | Intermediate, none, es | 1 | yes | 9 | 0 | 9 | 291 | 43.3 s | 9.5, 2,304, yes |
+| `ex-4` | Intermediate, thematic, en | 1 | no | 5 | 0 | 5 | 128 | 40.9 s | 7.5, 1,733, yes |
+| `ex-4` | Intermediate, thematic, en | 2 | yes | 7 | 1 | 6 | 135 | 47.2 s | 8.5, 1,892, yes |
+| `ex-5` | Intermediate, airmail, en | 1 | yes | 27 | 2 | 25 | 555 | 91.4 s | 22.5, 5,507, yes |
+| `ex-6` | Advanced, postal history, es | 1 | yes | 11 | 1 | 10 | 270 | 56.0 s | 12.1, 2,852, yes |
+| `ex-7` | Advanced, cancellations, en | 1 | yes | 15 | 0 | 15 | 385 | 64.0 s | 10.8, 2,812, yes |
+| `ex-8` | Expert, varieties, en | 1 | yes | 7 | 0 | 7 | 145 | 47.0 s | 6.5, 1,485, yes |
+| `ex-9` | Expert, forgeries, en | 1 | yes | 24 | 3 | 21 | 596 | 90.7 s | 22.2, 5,525, yes |
+
+- **Eight of the nine pass.** Two failed the first time, both on the line of 6 units and with nothing
+  removed by the second check: their answers were whole and short (3 and 5 units). Asked once more, one
+  passed with 6 of its 7 units shown; the other again had 3 of 3 and is not shown. So that line turns away
+  a short answer to a simple question as it does a broken one: it does not tell the two apart.
+- In all 11 calls the second check's reply held reasoning: the call made again did not run here either.
+- The 11 answers came after 33.6 to 91.4 seconds and cost 1.10 USD in all, 83 credits of the search
+  service among it.
+
+**What this is not.** No judge and no person read these answers, and none has reference facts: the counts
+say that an answer was written, checked twice and long enough, not that it is right. Which of the passing
+ones are shown is chosen from one reading of the nine by a model, not by a person. A showcase set with
+reference facts is not part of this evaluation. The answers themselves are not in the repository: they
+hold text of the literature and of web pages, and are served with the page as the examples' evidence
+already was.
+
 ### A look through the public service: a look, not a measurement
 
 On 5 December 2026 (05:57 to 06:01 UTC), three of the twelve questions were asked once each in deep mode

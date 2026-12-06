@@ -321,12 +321,13 @@ export default function Chat() {
 
   // --- asking
   const submit = useCallback(
-    async (text: string, as?: AskMode) => {
+    async (text: string, as?: AskMode, alone = false) => {
       const q = text.replace(/\s+/g, " ").trim().slice(0, MAX_QUESTION_CHARS);
       if (!q || busy || closed) return;
       const deep = DEEP && (as ?? mode) === "deep"; // a build without the deep mode never asks for it
       // a follow-up carries the turns it follows: what was searched for each, and what was answered
-      const follows = followed(turnsNow.current);
+      // ("Ask it now" under a stored answer asks the question alone: the stored answer is not what it follows)
+      const follows = alone ? undefined : followed(turnsNow.current);
       const thread = follows
         ? [...(follows.thread ?? []), { question: follows.answer?.question || follows.question, answer: textOf(follows.written).slice(0, THREAD_ANSWER_CHARS) }].slice(-THREAD_TURNS)
         : [];
@@ -465,8 +466,17 @@ export default function Chat() {
 
   const showStored = (example: StoredExample) => {
     pinned.current = true;
-    // a stored example's language is known: its question keeps it, whatever the page's language
-    add({ id: newId("t"), question: example.question, at: new Date().toISOString(), answer: example.answer, stored: true, storedDate, lang: example.lang });
+    // a stored example's language is known: its question keeps it, whatever the page's language. One that came
+    // with its answer shows it, with the day it was asked, its level and its topic; a question typed after it
+    // follows it as it would follow any answer
+    const answered = example.written
+      ? { written: example.written, calls: example.calls ?? [], ...(example.rewritten ? { rewritten: true } : {}) }
+      : {};
+    add({
+      id: newId("t"), question: example.question, at: new Date().toISOString(), answer: example.answer, ...answered,
+      stored: true, storedDate: (example.written && example.asked) || storedDate, lang: example.lang,
+      ...(example.level ? { level: example.level } : {}), ...(example.topic ? { topic: example.topic } : {}),
+    });
   };
   const pick = (example: Example) => {
     const saved = stored.find((s) => s.question === example.question);
@@ -545,8 +555,6 @@ export default function Chat() {
         {railShown ? (
           <Conversations
             t={t}
-            lang={lang}
-            setLang={setLang}
             list={conv.list}
             current={conv.current}
             keeping={conv.keeping}
@@ -595,7 +603,7 @@ export default function Chat() {
                     storedNote={storedNote(turn)}
                     busy={busy}
                     onEvidence={openEvidence}
-                    onAskNow={submit}
+                    onAskNow={(question) => submit(question, undefined, true)}
                     onEditAgain={editAgain}
                   />
                 ))}
