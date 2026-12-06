@@ -20,31 +20,26 @@ Ask about Costa Rican stamps; get an answer in which every sentence cites its ca
 nobody uses it; waking it takes about half a minute ([how it is run](docs/OPERATIONS.md)).
 
 <p align="center">
-  <img src="https://figures.oxcart.chat/readme/oxcart-first-screen.png" width="100%" alt="The first screen: the title, the question box, six stored example questions, and a plate of twenty stamps cropped from the scanned literature">
-  <br><em>The first screen: the question box, stored examples, and a plate of stamps from the literature the demo searches.</em>
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-first-screen.png" width="100%" alt="The first screen on a desktop: the bar, the title, the question box with the privacy link, the deep research switch and the button that sends inside it, stored example questions, and a plate of twenty stamps cropped from the scanned literature">
+  <br><em>The first screen: the question box with its tools inside, stored examples, and a plate of stamps from the literature the demo searches.</em>
 </p>
 
 <p align="center">
-  <img src="docs/pictures/oxcart-catalogue-answer.png" width="100%" alt="A catalogue question answered in two sentences, each with the mark of its source, and under it the two sources: a catalogue card and a page of a publication">
-  <br><em>A catalogue question: a short answer, each sentence with the card or page it cites.</em>
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-stored-answer-evidence.png" width="100%" alt="A stored answer on a desktop with Evidence beside it: the question with its marks (stored answer and its day, advanced, cancellations, deep research), the answer's summary and first section, each sentence followed by the marks of its sources, and Evidence open on the graph: the answer joined to the five passages it cites and, under them, a catalogue card that was found and not cited, drawn dashed">
+  <br><em>A stored answer with Evidence beside it. The answer was written once, in deep research mode, and is opened without a search; the graph shows what it cites and what was found but not cited.</em>
 </p>
 
 <p align="center">
-  <img src="docs/pictures/oxcart-evidence-graph.png" width="100%" alt="The same answer with Evidence open on the graph: the answer joined to the catalogue card it cites, with the card's printer, authorizing decree and stamps, and to the page it cites; under them the cards that were found and not cited, drawn dashed">
-  <br><em>Evidence on the graph: what the answer cites, and what was found but not cited.</em>
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-first-screen-es.png" width="32%" alt="The first screen on a phone, in Spanish: eight stamps cropped from the scanned literature, then the title, the lead and the question box">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-stored-answer-es.png" width="32%" alt="A stored answer on a phone, in Spanish: the question with its marks (stored answer and its day, basic, deep research) and the beginning of the answer, each sentence followed by the marks of its sources">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-evidence-es.png" width="32%" alt="Evidence on a phone, in Spanish, in the thread's place: the graph hanging from the answer, with a catalogue card, its printer, the documents that authorized it and its stamps, then the passages the answer cites">
+  <br><em>On a phone, in Spanish: the first screen; a stored answer, written once in deep research mode and opened without a search; and its evidence, which takes the thread's place.</em>
 </p>
 
-<p align="center">
-  <img src="https://figures.oxcart.chat/readme/oxcart-literature-answer-es.png" width="100%" alt="A literature question in Spanish, the page in Spanish: an answer of four sentences with three sources, and under it the figure of a cited page, a pair of stamps">
-  <br><em>A literature question in Spanish: the answer, its sources, and the figure of a cited page.</em>
-</p>
-
-Pictures of the page as version 1.1 built it, running against the hosted stores: its answers were a few
-sentences in one paragraph, with numbered marks. Since version 1.2 an answer is a summary and sections, with
-lists and tables, and a mark says its source's id (`C1` a card, `L3` a passage); no picture of that has been
-taken yet. The screen around the answers is the earlier one too: the bar, the question box with its tools
-inside, and the panels that stand beside the thread were drawn after these pictures. The first and the last
-hold crops of the scanned literature and are served, as the page's figures are, from the figures host.
+Pictures of the public page as version 1.6.0 built it, captured on 6 December 2026 in a headless browser:
+stored examples were opened and no question was asked. The two answers are stored answers, written on
+5 December 2026; no person read them. All five pictures are served from the figures host, as the page's
+figures are: the first screens hold crops of the scanned literature, and the answers are written from it.
 
 ## Results, in short
 
