@@ -2140,6 +2140,16 @@ reference facts is not part of this evaluation. The answers themselves are not i
 hold text of the literature and of web pages, and are served with the page as the examples' evidence
 already was.
 
+**Their figures.** The answers were written on 5 December 2026 by a backend with no figures host set, so
+no reply named a figure. The figures of the six shown examples were named afterwards by a step that reads
+the stored passages and makes no call (`eval/stored_examples.py`, `make --passages`): each shown passage is
+looked for in the literature's export by its document, its page and its excerpt, and the figures of its
+whole stored text are named as the backend names them. Of the 54 passages the six examples show, all were
+found; 5 gained figures, 7 figures in all, in two of the six examples (6 figures on four pages, and 1), every
+one on a page its answer cites. One passage is stored twice with the same shown text and different figures:
+it got none. The page draws them as it draws a live answer's: the figures of a cited page, under the answer
+and with the passage. Nothing checks that a figure shows what a sentence says.
+
 ### A look through the public service: a look, not a measurement
 
 On 5 December 2026 (05:57 to 06:01 UTC), three of the twelve questions were asked once each in deep mode

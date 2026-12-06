@@ -239,9 +239,15 @@ For whoever runs the service:
   the backend as it did before, so the page is never without examples for it. The file is public for as
   long as it is on the host, so `make` writes less than a live answer shows: of a web page an answer cites,
   what names it and the words quoted from it, and not the page's text; and an e-mail address standing in
-  any text is replaced by `[e-mail]` (`make` prints how many, never the address). A stored passage names
-  its page's figures only when the backend that answered had `FIGURES_BASE` set: without it the stored
-  examples show none. The file holds text of the literature: it is never added to the repository. To
+  any text is replaced by `[e-mail]` (`make` prints how many, never the address). A kept reply names a
+  passage's figures only when the backend that answered had `FIGURES_BASE` set. `make --passages <the
+  folder of the literature's export>` names them afterwards, with no call: each shown passage is looked
+  for among the passages loaded in the cluster, by its document, its page and its excerpt, and the figures
+  of its whole stored text are named as the backend names them, with `FIGURES_BASE` and `FIGURES_REMOVED`
+  set as the service has them. A passage that is not found, or is found more than once with different
+  figures, gets none; `make` counts and prints both. The examples served now were written on 5 December
+  2026 by a backend without that setting: their figures were named afterwards by this step, not by the
+  backend that answered. The file holds text of the literature: it is never added to the repository. To
   change the examples, make the file again and upload it; to go back to evidence-only examples, remove it
   from the host and build again.
 - **Not built:** pictures from the web, and a store that outlives a restart.

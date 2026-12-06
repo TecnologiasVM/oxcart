@@ -293,6 +293,22 @@ test("the stored answers are on the figures host: they are what the page gets, o
   }
 });
 
+test("a stored answer's passage keeps the figures the file names for it, and nothing the page does not read", async () => {
+  const b = await backend({ ask: (q) => answer(q) });
+  const question = "A made-up question with figures?";
+  const figures = [{ id: "00000000000000000a1f", width: 300, height: 200, class: "A" }];
+  const passage = { doc_id: "A MADE-UP DOCUMENT", page: 3, chunk_type: "text", text: "Made-up words.", clipped: false, score: 0.5 };
+  const file = { version: 2, generated: "2026-01-02", examples: [answered(question, { answer: { ...evidenceOf(question), passages: [{ ...passage, figures, made_up: 1 }, passage] } })] };
+  const f = await figuresHost({ status: 200, body: JSON.stringify(file) });
+  try {
+    const { file: written } = await run(b.base, undefined, f.base);
+    expect(written.examples[0].answer.passages).toEqual([{ ...passage, figures }, passage]);
+  } finally {
+    await b.close();
+    await f.close();
+  }
+});
+
 for (const [name, reply] of [
   ["there is no such file", { status: 404 }],
   ["the file is not JSON", { status: 200, body: "<html>" }],

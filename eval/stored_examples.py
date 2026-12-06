@@ -2,7 +2,7 @@
 
     python -m eval.stored_examples ask  --kept DIR [--ids ex-1,ex-2]
     python -m eval.stored_examples read --kept DIR                      the kept replies' numbers again, no call
-    python -m eval.stored_examples make --kept DIR --ids ex-1,ex-2,... --out stored-answers.json
+    python -m eval.stored_examples make --kept DIR --ids ex-1,ex-2,... --out stored-answers.json [--passages EXPORT]
 
 ``ask`` sends each question of eval/data/stored_examples.json once, in deep mode, through the chat route of a
 running backend (OXCART_API, OXCART_EVAL_KEY, as eval/chat_arm.py), keeps the whole reply in DIR/replies.jsonl
@@ -18,6 +18,15 @@ page an answer cites it holds what names the page and the words quoted from it, 
 a live answer shows to the one who asked; and an e-mail address standing in any of its text is replaced by
 ``ADDRESS_MARK``. ``make`` prints how many it replaced, never the address.
 
+A kept reply names the figures of a passage's page only when the backend that answered had FIGURES_BASE set.
+With ``--passages``, ``make`` names them afterwards, with no call: EXPORT is the folder of the literature's
+export (``manifest.json`` and ``objects.jsonl.gz``, as scripts/load_cluster.py reads it). A kept reply holds
+the shown excerpt of a passage, and the backend names figures from the passage's whole stored text, so each
+shown passage is looked for among the passages loaded in the cluster, by its document, its page and its
+excerpt, and its figures are named as the backend names them (app/figures.py, with FIGURES_BASE and
+FIGURES_REMOVED set as the service has them). A passage that is not found, or is found more than once with
+different figures, gets none; both are counted and printed.
+
 DIR and the file ``make`` writes hold text of the literature: they stay outside the repository. The page's
 build fetches the file from the figures host (frontend/scripts/store-examples.mjs).
 """
@@ -26,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import gzip
 import json
 import re
 import sys
@@ -106,6 +116,85 @@ def stored(question: dict, reply: dict) -> dict:
     }
 
 
+# --------------------------------------------------------------------------- the figures, named afterwards
+def _backend():
+    """The backend's own modules that name a figure and tidy a stored text, so that this step names what the
+    backend would have named: (app.figures, app.passage_text.tidy)."""
+    root = str(Path(__file__).resolve().parents[1] / "backend")
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from app import figures
+    from app.passage_text import tidy
+    return figures, tidy
+
+
+def whole_texts(export: Path, wanted: set) -> dict:
+    """``{(doc_id, page): [stored text, ...]}`` for the pages asked for, from the literature's export: the
+    passages loaded in the cluster only (the manifest says which), since those are the ones a search finds.
+    A passage's text is the one the backend's search hands on (ask_service.Literature.search): the passage
+    as it was read, ``text_original``, and the stored ``text`` where there is none."""
+    loaded = json.loads((export / "manifest.json").read_text(encoding="utf-8"))["loaded_in_the_cluster"]
+    found: dict = {}
+    with gzip.open(export / "objects.jsonl.gz", "rt", encoding="utf-8") as fh:
+        for line in fh:
+            o = json.loads(line)
+            key = (o.get("doc_id"), o.get("page_number"))
+            if key in wanted and loaded in (o.get("_candidates") or ""):
+                found.setdefault(key, []).append(o.get("text_original") or o.get("text") or "")
+    return found
+
+
+def stretches(shown: str) -> list:
+    """The stretches of a shown excerpt, as the backend joined them (ask_service.cut): "…" on a line of its
+    own stands between two, and at an end where text was left out."""
+    return [part for part in (piece.strip().strip("…").strip() for piece in (shown or "").split("\n…\n")) if part]
+
+
+def figures_of(passage: dict, texts: dict) -> tuple[list, str]:
+    """(the figures of a shown passage, "found" / "not found" / "different figures").
+
+    The passage's whole stored text is one of its page's whose shown form holds every stretch of the excerpt.
+    Several can (a passage stored twice, a short excerpt): they agree when they name the same figures."""
+    figures, tidy = _backend()
+    parts = stretches(passage.get("text") or "")
+    named = []
+    for whole in texts.get((passage.get("doc_id"), passage.get("page")), []):
+        shown = tidy(whole)
+        if parts and all(part in shown for part in parts):
+            named.append(figures.of_passage(whole))
+    if not named:
+        return [], "not found"
+    if any(other != named[0] for other in named[1:]):
+        return [], "different figures"
+    return named[0], "found"
+
+
+def name_figures(replies: list, export: Path) -> list:
+    """Give every shown passage of the kept replies the figures of its whole stored text, in place, and
+    return one row of counts per reply. A passage the backend already named figures for keeps them."""
+    figures, _ = _backend()
+    if not figures.on():
+        sys.exit("--passages names figures as the backend does: set FIGURES_BASE, and FIGURES_REMOVED, as the service has them")
+    shown = [(reply, passage) for reply in replies for passage in reply["evidence"].get("passages") or []]
+    texts = whole_texts(export, {(p.get("doc_id"), p.get("page")) for _, p in shown})
+    rows = {reply["id"]: {"id": reply["id"], "passages": 0, "with_figures": 0, "figures": 0, "named_by_the_backend": 0,
+                          "not_found": [], "different_figures": []} for reply in replies}
+    for reply, passage in shown:
+        row = rows[reply["id"]]
+        row["passages"] += 1
+        if passage.get("figures"):
+            row["named_by_the_backend"] += 1
+            continue
+        named, how = figures_of(passage, texts)
+        if how != "found":
+            row["not_found" if how == "not found" else "different_figures"].append([passage.get("doc_id"), passage.get("page")])
+        elif named:
+            passage["figures"] = named
+            row["with_figures"] += 1
+            row["figures"] += len(named)
+    return list(rows.values())
+
+
 def ask(folder: Path, ids: list) -> int:
     folder.mkdir(parents=True, exist_ok=True)
     kept = kept_replies(folder)
@@ -147,19 +236,21 @@ def read(folder: Path) -> int:
     return failed
 
 
-def make(folder: Path, ids: list, out: Path) -> None:
+def make(folder: Path, ids: list, out: Path, export: Path | None = None) -> None:
     last = {}
     for reply in kept_replies(folder):
         last[reply["id"]] = reply
     by_id = {q["id"]: q for q in questions()}
-    examples = []
     for qid in ids:
         if qid not in by_id or qid not in last:
             sys.exit(f"{qid}: not a question of the list, or never asked")
         ok, read = passes(last[qid])
         if not ok:
             sys.exit(f"{qid}: its last kept reply does not pass ({json.dumps(read)})")
-        examples.append(stored(by_id[qid], last[qid]))
+    if export:
+        for row in name_figures([last[qid] for qid in ids], export):
+            print(json.dumps(row, ensure_ascii=False))
+    examples = [stored(by_id[qid], last[qid]) for qid in ids]
     replaced: list = []
     examples = without_addresses(examples, replaced)
     pages = sum(s.get("kind") == "web" for e in examples for s in e["written"].get("sources") or [])
@@ -175,6 +266,7 @@ def main() -> None:
     ap.add_argument("--kept", required=True, help="the private folder of the kept replies, outside the repository")
     ap.add_argument("--ids", default="")
     ap.add_argument("--out")
+    ap.add_argument("--passages", help="make: the folder of the literature's export, to name the figures of the shown passages")
     args = ap.parse_args()
     ids = [i for i in args.ids.split(",") if i]
     if args.verb in ("ask", "read"):
@@ -183,7 +275,7 @@ def main() -> None:
     else:
         if not ids or not args.out:
             sys.exit("make needs --ids and --out")
-        make(Path(args.kept), ids, Path(args.out))
+        make(Path(args.kept), ids, Path(args.out), Path(args.passages) if args.passages else None)
 
 
 if __name__ == "__main__":
