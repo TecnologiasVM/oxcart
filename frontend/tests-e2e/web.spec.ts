@@ -1,6 +1,7 @@
 import { test, expect, Page } from "@playwright/test";
 import { ANSWER, WRITTEN, ask, box, lines, mock, newest, noOverflow, serveFigures } from "./helpers";
 import { isPdf, keepWeb, linkOf, ticketOf, webOn, withoutTicket } from "../lib/web";
+import { relatedOn } from "../lib/figures";
 
 /*
  * The web part (lib/web.ts; drawn on a2/82 to a2/94 of the mock), with the backend mocked in the
@@ -122,17 +123,23 @@ test.describe("a build that asks for the web part", () => {
     await expect(page.getByTestId("ai-note")).toHaveCount(1);
   });
 
-  test("82: with pictures under the answer, the block stands under them", async ({ page }) => {
-    const fid = "00000000000000000a11";
-    const evidence = { ...ANSWER, passages: [{ ...ANSWER.passages[0], figures: [{ id: fid, width: 300, height: 180, class: "B" }] }, ANSWER.passages[1]] };
+  test("82: with pictures in the answer and related pictures under it, the block stands under them", async ({ page }) => {
+    test.skip(!relatedOn(process.env.NEXT_PUBLIC_RELATED), "built with NEXT_PUBLIC_RELATED off: no strip to stand under");
+    const [fid, other] = ["00000000000000000a11", "00000000000000000a12"];
+    const evidence = { ...ANSWER, passages: [
+      { ...ANSWER.passages[0], figures: [{ id: fid, width: 300, height: 180, class: "B" }] }, ANSWER.passages[1],
+      { doc_id: "AN UNCITED DOCUMENT", page: 1, chunk_type: "text", text: "A made-up passage.", clipped: false, score: 0.5, figures: [{ id: other, width: 200, height: 150, class: "A" }] },
+    ] };
     await mock(page, { written: PART, ask: evidence });
-    await serveFigures(page, { [fid]: [300, 180] });
+    await serveFigures(page, { [fid]: [300, 180], [other]: [200, 150] });
     await mockWeb(page);
     await page.goto("/");
     await ask(page, "When was the test issue placed on sale?");
     await expect(block(page)).toBeVisible();
     const pics = (await newest(page).getByTestId("figures").boundingBox())!;
-    expect((await block(page).boundingBox())!.y).toBeGreaterThanOrEqual(pics.y + pics.height);
+    const more = (await newest(page).getByTestId("related-figures").boundingBox())!;
+    expect(more.y).toBeGreaterThanOrEqual(pics.y + pics.height);
+    expect((await block(page).boundingBox())!.y).toBeGreaterThanOrEqual(more.y + more.height);
     expect(await children(page)).toEqual(["header.turn__q", "section.a", "aside.web"]);
   });
 

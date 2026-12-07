@@ -1,5 +1,6 @@
 /*
- * Pictures from the figures host: the figures of the cited pages, and the first screen's plate.
+ * Pictures from the figures host: the figures of the cited pages, the figures of the pages that were found and
+ * not cited, and the first screen's plate.
  *
  * The page builds every picture's address itself, from one build setting and an id:
  *
@@ -16,7 +17,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { markOf } from "./ask";
-import type { AnswerSource, Passage } from "./ask";
+import type { AnswerLayout, AnswerSentence, AnswerSource, Passage } from "./ask";
 
 export type FigureClass = "A" | "B";
 /** A figure as the backend names it: its public id (a digest), its pixel size, its class (A a stamp, B a cover or a postal marking). */
@@ -108,29 +109,104 @@ export function fit(width: number, height: number, cap?: number): { width: numbe
 /** The picture's own proportions, set before its file arrives: the box it holds is the box it keeps. */
 export const ratio = (f: { width: number; height: number }) => ({ aspectRatio: `${f.width} / ${f.height}` });
 
-/** One cited page that carries figures: the source mark it is cited by, the passage it is, its figures. */
-export type FigureGroup = { n: number; label: string; index: number; doc: string; page: string; figures: Figure[] };
+/** One cited page that carries figures: the source mark it is cited by, the passage it is, its figures. `marks` are all the marks the page is cited by. */
+export type FigureGroup = { n: number; label: string; index: number; doc: string; page: string; figures: Figure[]; marks: number[] };
+
+const pageKey = (p: Passage) => `${p.doc_id ?? "?"}\u0000${p.page ?? "?"}`;
 
 /**
  * The figures of the pages an answer cites, one group per cited page, in the order of the marks.
- * Two cited passages of the same page are one group, under the first mark. `pages` is how many
- * pages are cited at all (the line "2 of the 3 cited pages carry figures").
+ * Two cited passages of the same page are one group, under the first mark whose passage carries a
+ * figure (the passage Evidence opens on). A figure is drawn once: one that a page of an earlier mark
+ * has already is left out of a later page's group. `pages` is how many pages are cited at all (the
+ * line "2 of the 3 cited pages carry figures").
  */
 export function citedFigures(sources: AnswerSource[], passages: Passage[]): { groups: FigureGroup[]; pages: number; count: number } {
-  const pages = new Set<string>();
+  const marks = new Map<string, number[]>(); // every mark a page is cited by
   const byPage = new Map<string, FigureGroup>();
+  const drawn = new Set<string>();
   for (const source of [...sources].sort((a, b) => a.n - b.n)) {
     const p = source.kind === "passage" ? passages[source.index] : undefined;
     if (!p) continue;
-    const key = `${p.doc_id ?? "?"}\u0000${p.page ?? "?"}`;
-    pages.add(key);
-    const figs = figuresOf(p);
+    const key = pageKey(p);
+    const cited = marks.get(key) ?? [];
+    marks.set(key, cited);
+    cited.push(source.n);
+    const figs = figuresOf(p).filter((f) => !drawn.has(f.id));
+    figs.forEach((f) => drawn.add(f.id));
     const group = byPage.get(key);
-    if (group) group.figures.push(...figs.filter((f) => !group.figures.some((g) => g.id === f.id)));
-    else if (figs.length) byPage.set(key, { n: source.n, label: markOf(source), index: source.index, doc: (p.doc_id ?? "?").trim(), page: String(p.page ?? "?"), figures: figs });
+    if (group) group.figures.push(...figs);
+    else if (figs.length) byPage.set(key, { n: source.n, label: markOf(source), index: source.index, doc: (p.doc_id ?? "?").trim(), page: String(p.page ?? "?"), figures: figs, marks: cited });
   }
   const groups = [...byPage.values()].sort((a, b) => a.n - b.n);
-  return { groups, pages: pages.size, count: groups.reduce((sum, g) => sum + g.figures.length, 0) };
+  return { groups, pages: marks.size, count: groups.reduce((sum, g) => sum + g.figures.length, 0) };
+}
+
+/** Where the groups of an answer stand: after its summary (or its one paragraph), and after each of its sections. */
+export type FigurePlaces = { summary: FigureGroup[]; sections: FigureGroup[][] };
+
+/**
+ * Each cited page's group, in the answer: after the text of the first section that cites the page. A page
+ * that no section cites (it is cited in the summary alone) stands after the summary, and so does every
+ * group of an answer that has no sections: one written as one paragraph. Within a place, the order of the marks.
+ */
+export function placeFigures(groups: FigureGroup[], sentences: AnswerSentence[], layout: AnswerLayout | undefined): FigurePlaces {
+  const places: FigurePlaces = { summary: [], sections: (layout?.sections ?? []).map(() => []) };
+  if (!layout) return { ...places, summary: groups };
+  // the marks each section cites: every sentence of its paragraphs, lists, notes and table rows
+  const cited = layout.sections.map((section) => {
+    const marks = new Set<number>();
+    for (const b of section.blocks) {
+      const said = b.type === "table" ? b.rows.map((row) => row.sentence) : b.type === "list" ? b.items : b.sentences;
+      for (const i of said) sentences[i]?.cites.forEach((n) => marks.add(n));
+    }
+    return marks;
+  });
+  for (const g of groups) {
+    const s = cited.findIndex((marks) => g.marks.some((n) => marks.has(n)));
+    (s < 0 ? places.summary : places.sections[s]).push(g);
+  }
+  return places;
+}
+
+/** One figure of a page that was found and that the answer does not cite: the passage it is with, and its place among that passage's figures. */
+export type RelatedFigure = { index: number; doc: string; page: string; figure: Figure; place: number; of: number };
+
+export const RELATED_MAX = 8; // the most figures the strip of related pictures shows
+
+/**
+ * Whether a build setting's value leaves the strip of related pictures on. It is on unless the value is one
+ * of 0, false, no, off: unset, it is drawn. No person of the field has looked at the strip, so it can be
+ * turned off without a change of code. The figures inside the answer's sections have no setting.
+ */
+export const relatedOn = (raw: string | undefined) => !["0", "false", "no", "off"].includes((raw ?? "").trim().toLowerCase());
+export const RELATED = relatedOn(process.env.NEXT_PUBLIC_RELATED);
+
+/**
+ * The figures of the pages that were found and that the answer does not cite, in the order the passages
+ * were found, each figure once and never one a cited page has. `shown` holds the first eight; `count` says
+ * how many there are. A page is cited when any passage of it is: its other passages' figures are not here.
+ */
+export function relatedFigures(sources: AnswerSource[], passages: Passage[]): { shown: RelatedFigure[]; count: number } {
+  const citedPages = new Set<string>();
+  const seen = new Set<string>();
+  for (const source of sources) {
+    const p = source.kind === "passage" ? passages[source.index] : undefined;
+    if (!p) continue;
+    citedPages.add(pageKey(p));
+    figuresOf(p).forEach((f) => seen.add(f.id));
+  }
+  const all: RelatedFigure[] = [];
+  passages.forEach((p, index) => {
+    if (citedPages.has(pageKey(p))) return;
+    const figs = figuresOf(p);
+    figs.forEach((figure, k) => {
+      if (seen.has(figure.id)) return;
+      seen.add(figure.id);
+      all.push({ index, doc: (p.doc_id ?? "?").trim(), page: String(p.page ?? "?"), figure, place: k + 1, of: figs.length });
+    });
+  });
+  return { shown: all.slice(0, RELATED_MAX), count: all.length };
 }
 
 // ---------------------------------------------------------------- the first screen's plate
