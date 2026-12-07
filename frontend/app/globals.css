@@ -3605,6 +3605,142 @@ html.place-lock {
 .a--wait .asknow {
   margin-top: 12px;
 }
+/* the marks under an answer (a build that offers them): thumbs up, thumbs down, and the line that says what
+   sending stores. Outlined, never filled: the button that sends a question stays the only filled control. A
+   sent mark shows on its button with a navy outline and a faint tint, and says so to a screen reader */
+.fb {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.a > .fb {
+  margin-top: 14px;
+}
+.fb__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.fb__marks {
+  display: inline-flex;
+  gap: 8px;
+}
+.ask .fb__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--hair-strong);
+  background: none;
+  color: var(--color-ink);
+  font-size: 15px;
+  cursor: pointer;
+}
+.ask .fb__btn:hover:not(:disabled) {
+  border-color: var(--color-ink);
+  background: var(--color-paper-3);
+}
+.ask .fb__btn[aria-pressed="true"] {
+  border-color: var(--color-cobalt);
+  background: var(--navy-tint);
+  color: var(--color-cobalt);
+  font-weight: 600;
+}
+.ask .fb__btn:disabled {
+  cursor: progress;
+}
+.fb__icon {
+  flex: none;
+}
+.fb__say {
+  flex: 1 1 280px;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+.fb__form {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--hair-strong);
+  background: var(--color-paper-2);
+}
+.fb__reasons {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 0 20px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  min-width: 0;
+}
+.fb__reasons legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.fb__reason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.fb__reason input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-cobalt);
+}
+.fb__notelabel {
+  font-size: 15px;
+}
+.ask .fb__note {
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 12px;
+  border: 1px solid var(--hair-strong);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.fb__left {
+  margin: -4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+.fb__go {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.fb__state {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+.fb__state:empty {
+  display: none;
+}
+.fb__state--bad {
+  color: var(--color-ink);
+  font-weight: 600;
+}
 .made__mode {
   margin: 0 0 14px;
   font-weight: 500;

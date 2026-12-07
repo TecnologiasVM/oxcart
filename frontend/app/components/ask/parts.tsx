@@ -8,6 +8,7 @@ import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { DEEP, MAX_QUESTION_CHARS } from "@/lib/ask";
 import type { AskMode, Progress, Step, WrittenAnswer } from "@/lib/ask";
 import type { Turn } from "@/lib/conversation";
+import { FEEDBACK } from "@/lib/feedback";
 import { FIGURES_BASE } from "@/lib/figures";
 import type { Labels, Lang } from "@/lib/i18n";
 import { WEB } from "@/lib/web";
@@ -349,7 +350,7 @@ export function PrivacyText({ t, onClose, closeRef }: { t: Labels; onClose: () =
 }
 
 /** The full privacy paragraph, as the privacy text shows it; "How it works" shows the same. */
-export const privacyText = (t: Labels) => `${t.privFull}${WEB ? ` ${t.privWeb}` : ""}${DEEP ? ` ${t.privDeep}` : ""}${FIGURES_BASE ? ` ${t.privPictures}` : ""}`;
+export const privacyText = (t: Labels) => `${t.privFull}${WEB ? ` ${t.privWeb}` : ""}${DEEP ? ` ${t.privDeep}` : ""}${FIGURES_BASE ? ` ${t.privPictures}` : ""}${FEEDBACK ? ` ${t.privFeedback}` : ""}`;
 
 /**
  * The language: a setting, never a page, and in the bar at every width. Two short names in mono type, the

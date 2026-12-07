@@ -74,6 +74,8 @@ jobs:
           NEXT_PUBLIC_WEB: "1"
           # the page offers the deep mode; the browser tests mock its lines (tests-e2e/deep.spec.ts)
           NEXT_PUBLIC_DEEP: "1"
+          # the page offers the marks on an answer; the browser tests mock the route they go to (tests-e2e/feedback.spec.ts)
+          NEXT_PUBLIC_FEEDBACK: "1"
       - name: Browser for the smoke test
         run: npx playwright install --with-deps chromium
       - name: Browser tests (the shell and the question page, backend mocked)

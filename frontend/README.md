@@ -196,6 +196,45 @@ tests passes on a build with it empty.
 The browser tests are built with `NEXT_PUBLIC_DEEP=1` (CI, `playwright.config.ts`); build and run them with
 `NEXT_PUBLIC_DEEP=` (empty) to test the off build: `tests-e2e/deep.spec.ts` then runs its off test and skips the others of that file.
 
+## Marks on an answer
+
+With the build setting `NEXT_PUBLIC_FEEDBACK` on (`1`, `true`, `yes`, `on`) every written answer, live or
+stored, the newest and the older ones, has two buttons under it: thumbs up and thumbs down. Beside them,
+before any click, one line says what sending stores. Without the setting there is no button, nothing is
+sent, and the privacy paragraph and "How it works" say nothing of marks.
+
+- **Thumbs up sends at once. Thumbs down sends nothing**: it opens six reasons to tick (a fact is wrong; the
+  source does not say it; something important is missing; a picture is wrong or unrelated; not what I asked;
+  other) and a note of at most 500 characters, and "Send" sends. A new mark on the same answer replaces the
+  first. A send that fails says so, and says that nothing was stored.
+- **Where it goes.** `POST /feedback` on the page's own origin, without credentials: a function of the page's
+  host (`functions/feedback.ts`, a Cloudflare Pages Function) that stores one row in a database bound to the
+  host's project. The backend is not asked and keeps nothing, so a mark works while the backend sleeps.
+- **What is sent, and stored** (`lib/feedback.ts`, `feedbackBody`): the question; the answer as shown (its
+  sentences, each with the ids of its sources, and what each id names: an issue's id, a document and page, a
+  web page's address); its mode, its writer and its language; whether it is a stored example; whether the
+  question followed another in its conversation (yes or no: a follow-up's row is otherwise misread, and no
+  text of the other question or answer is sent); the mark, the reasons, the note; the commit the page was
+  built from. The function adds the day. Nothing else: no
+  address, no session, no cookie, nothing of the conversation around the answer, no text of the evidence.
+  E-mail addresses in every stored text are replaced by `[e-mail]` first.
+- **The key.** The page makes a random value for one answer and keeps it with the turn in the browser, so that
+  a changed mark replaces the first. It names an answer, not a visitor: two answers' keys have nothing in common.
+- **The limits, with no secret:** the request must name the page's own origin; the body is at most 32,000
+  bytes and each part has its size; a UTC day takes 300 new rows and the table 5,000. They bound what the
+  store can be made to hold. They do not prove that a person sent a mark: a program that names the origin
+  can send one.
+- **No model is trained on the marks**, and none is given a note unread: a note is a stranger's text. The
+  page never reads a row back and never shows a note. The maintainers read the marked answers to make test
+  questions and fixes (`docs/OPERATIONS.md`, "Marks on answers").
+- **The static site.** The hosted build writes `out/_routes.json`, which hands `/feedback` and nothing else
+  to a function; the host's `_headers` file does not reach a function's response, so the function sets its
+  own headers. The page's content security policy already allows a request to its own origin.
+
+The browser tests are built with `NEXT_PUBLIC_FEEDBACK=1` and mock the route (`tests-e2e/feedback.spec.ts`);
+the function is tested with made-up requests against SQLite in memory, made from the table's own file
+(`tests-e2e/feedback-function.spec.ts`). Not tested: the function on the host, with its real database.
+
 ## Tests
 
 ```bash

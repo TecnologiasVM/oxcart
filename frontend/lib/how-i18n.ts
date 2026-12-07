@@ -61,6 +61,7 @@ export type HowWords = {
   steps: Record<"s1" | "s2" | "sw" | "s3" | "s4", Step>;
   bothLangs: (before: S, after: S, of: S) => S;
   pipeNote: S;
+  pipeNoteMarks: S; // added in a build that offers the marks on an answer (lib/feedback.ts)
   whyH: S;
   why: S;
   traceLabel: (date: S) => S;
@@ -115,6 +116,7 @@ export type HowWords = {
   readOnly: Lead<S>;
   scope: Lead<(none: S) => S>;
   disk: Lead<(kept: S) => S>;
+  diskMarks: S; // added to it in a build that offers the marks on an answer
   privH: S;
   stackH: S;
   stack: {
@@ -175,6 +177,7 @@ export const HOW: Record<Lang, HowWords> = {
     bothLangs: (before: S, after: S, of: S) =>
       `Searched with the question alone, ${before} of ${of} catalogue and literature questions of the test set got passages in both languages among those shown; searched with both texts, ${after}.`,
     pipeNote: "The server keeps no question's text and no conversation between two requests: a conversation lives in the browser. No answer is cached; the vectors of the texts searched lately stay in memory (below).",
+    pipeNoteMarks: "A mark a visitor sends on an answer is stored, with its question and its answer, by the host of the page and not by this server (“What is sent, and where”, below).",
     // 3. why a graph and vectors together
     whyH: "Why a graph and vectors together",
     why: "Vectors find what a question is about, in either language. The graph holds each issue's facts as stored values: dates, printers, authorizing acts, stamps.",
@@ -263,6 +266,7 @@ export const HOW: Record<Lang, HowWords> = {
       `Costa Rican stamps, postal stationery and postal history. The writer is told to write no answer otherwise; in the run of the results, ${none} out-of-scope questions got none.` },
     disk: { lead: "Nothing of a question on disk.", text: (kept: S) =>
       `The logs hold counts and timings: no question, no answer, no passage, no address. In memory until a restart: the vectors of the last ${kept} texts searched (a question and its translation are two), with no text.` },
+    diskMarks: "One thing is stored, and not here: a mark a visitor sends on an answer, kept with its question and its answer by the host of the page.",
     privH: "What is sent, and where",
     // the versions, folded
     stackH: "Versions and tests",
@@ -324,6 +328,7 @@ export const HOW: Record<Lang, HowWords> = {
     bothLangs: (before: S, after: S, of: S) =>
       `Buscando solo con la pregunta, ${before} de ${of} preguntas de catálogo y de literatura del conjunto de prueba recibían pasajes en los dos idiomas entre los mostrados; buscando con los dos textos, ${after}.`,
     pipeNote: "El servidor no guarda el texto de ninguna pregunta ni ninguna conversación entre dos peticiones: la conversación vive en el navegador. No guarda respuestas; los vectores de los últimos textos buscados quedan en memoria (más abajo).",
+    pipeNoteMarks: "Una valoración que un visitante envía sobre una respuesta la guarda, con su pregunta y su respuesta, el servidor de la página y no este servidor («Qué se envía, y adónde», más abajo).",
     whyH: "Por qué un grafo y vectores a la vez",
     why: "Los vectores encuentran de qué trata una pregunta, en cualquiera de los dos idiomas. El grafo guarda los datos de cada emisión como valores: fechas, impresores, actos que la autorizan, sellos.",
     traceLabel: (date: S) => `Una pregunta real, ${date}`,
@@ -406,6 +411,7 @@ export const HOW: Record<Lang, HowWords> = {
       `sellos, enteros postales e historia postal de Costa Rica. El redactor tiene la instrucción de no redactar respuesta para lo demás; en la corrida de los resultados, ${none} preguntas fuera de alcance no la recibieron.` },
     disk: { lead: "Nada de una pregunta en disco.", text: (kept: S) =>
       `Los registros guardan cuentas y tiempos: ni la pregunta, ni la respuesta, ni un pasaje, ni una dirección. En memoria hasta un reinicio: los vectores de los últimos ${kept} textos buscados (una pregunta y su traducción son dos), sin texto.` },
+    diskMarks: "Una cosa sí se guarda, y no aquí: la valoración que un visitante envía sobre una respuesta, que el servidor de la página guarda con su pregunta y su respuesta.",
     privH: "Qué se envía, y adónde",
     stackH: "Versiones y pruebas",
     stack: {

@@ -18,12 +18,17 @@
  * first section that cites it, or after the summary when no section does. The figures of pages that were
  * found and not cited are one strip under the answer, said to be so, and never among the cited ones.
  *
+ * In a build that offers the marks (lib/feedback.ts), thumbs up and thumbs down stand under every written
+ * answer, after its Evidence button.
+ *
  * In a build that asks for the web part (lib/web.ts), it stands last in the turn, outside the
  * answer's section: under the Evidence row, and under the related pictures when there are any.
  */
 import type { ReactNode } from "react";
 import { DEEP, markLabel } from "@/lib/ask";
 import type { AnswerBlock, AnswerLayout, AnswerSentence, AskMode } from "@/lib/ask";
+import { FEEDBACK } from "@/lib/feedback";
+import type { TurnFeedback } from "@/lib/feedback";
 import type { Turn } from "@/lib/conversation";
 import { sourceTitle } from "@/lib/evidence-text";
 import type { FigureGroup, RelatedFigure } from "@/lib/figures";
@@ -33,6 +38,7 @@ import type { Service } from "./hooks";
 import { WAIT_LINES_AFTER_SECONDS } from "./hooks";
 import { isPdf, linkOf, WEB } from "@/lib/web";
 import type { WebPart, WebResult } from "@/lib/web";
+import Feedback from "./Feedback";
 import { answered, Bar, Notice, PANEL_ID, Steps, Waiting, Warn } from "./parts";
 
 type Props = {
@@ -46,9 +52,10 @@ type Props = {
   onEvidence: (turnId: string, opener: HTMLElement, source?: number, figures?: number) => void;
   onAskNow: (question: string, as?: AskMode) => void;
   onEditAgain: (question: string) => void; // a stopped question goes back to the box
+  onFeedback: (turnId: string, feedback: TurnFeedback) => void; // a mark was sent on this turn's answer
 };
 
-export default function TurnView({ turn, t, newest, service, open, storedNote, busy, onEvidence, onAskNow, onEditAgain }: Props) {
+export default function TurnView({ turn, t, newest, service, open, storedNote, busy, onEvidence, onAskNow, onEditAgain, onFeedback }: Props) {
   const errorText = turn.error ? t.errors[turn.error.code] ?? (turn.error.message || t.errors.unreachable) : "";
   const also = turn.answer?.searches?.[1]; // the question in the other language, which the literature was searched with too
   const deep = turn.asked === "deep" || turn.written?.mode === "deep";
@@ -107,7 +114,7 @@ export default function TurnView({ turn, t, newest, service, open, storedNote, b
         </section>
       ) : turn.answer ? (
         <>
-          <Answered turn={turn} t={t} newest={newest} open={open} storedNote={storedNote} busy={busy} onEvidence={onEvidence} onAskNow={onAskNow} />
+          <Answered turn={turn} t={t} newest={newest} open={open} storedNote={storedNote} busy={busy} onEvidence={onEvidence} onAskNow={onAskNow} onFeedback={onFeedback} />
           {turn.web && !turn.writing && <Web web={turn.web} turnId={turn.id} notCovered={turn.written?.state === "not_covered"} newest={newest} t={t} />}
         </>
       ) : null}
@@ -115,7 +122,7 @@ export default function TurnView({ turn, t, newest, service, open, storedNote, b
   );
 }
 
-function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNow }: Omit<Props, "service" | "onEditAgain">) {
+function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNow, onFeedback }: Omit<Props, "service" | "onEditAgain">) {
   const evidence = turn.answer!;
   const written = turn.written;
   const ok = !turn.writing && answered(written);
@@ -209,6 +216,8 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
       );
     };
     const related = newest && RELATED ? relatedFigures(sources, evidence.passages) : { shown: [], count: 0 };
+    // the marks: under every written answer, the newest and the older ones, live or stored, in a build that offers them
+    const marks = FEEDBACK && <Feedback turn={turn} t={t} onFeedback={onFeedback} />;
     return (
       <section className={`a${newest ? "" : " a--old"}`} data-testid="written-answer">
         <p className="label">{t.answerBy}</p>
@@ -245,11 +254,15 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
                   <button type="button" className="ask-btn" disabled={busy} onClick={() => onAskNow(turn.question)} data-testid="ask-now">{t.askNowFresh}</button>
                 </p>
               )}
+              {marks}
             </div>
             {related.shown.length > 0 && <Related turnId={turn.id} shown={related.shown} count={related.count} t={t} onEvidence={onEvidence} />}
           </>
         ) : (
-          evrow
+          <>
+            {evrow}
+            {marks}
+          </>
         )}
       </section>
     );

@@ -132,3 +132,16 @@ export function writeHeaders(outDir, env = process.env) {
   writeFileSync(join(outDir, "_headers"), text);
   return { hashes: hashes.length, policyLength: csp.length, header: CSP_HEADER, text };
 }
+
+/**
+ * The paths of the built site that a function of the host answers (the files of ../functions): one. Cloudflare
+ * Pages reads _routes.json at the root of the build output; a request that matches no included path is a
+ * static file and runs no function.
+ */
+export const FUNCTION_ROUTES = { version: 1, include: ["/feedback"], exclude: [] };
+
+/** Write out/_routes.json. */
+export function writeRoutes(outDir) {
+  writeFileSync(join(outDir, "_routes.json"), `${JSON.stringify(FUNCTION_ROUTES)}\n`);
+  return FUNCTION_ROUTES;
+}

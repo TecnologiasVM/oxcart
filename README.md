@@ -184,7 +184,9 @@ runs for every question, a conversation's first one too; when its call fails or 
 as it was typed, in its own language only, and when one of the two literature searches fails the other's list is
 used alone. The server keeps no question's text and no conversation between two requests: a conversation lives
 in the browser. It holds in memory the vectors of the last 256 texts it searched (a question and its translation
-are two), with no text, and keeps no answer. A language model writes the
+are two), with no text, and keeps no answer. One thing can be stored, and not by the server: where the page
+offers thumbs up and thumbs down under an answer, a mark a visitor sends is kept with its question and its answer
+by a function of the page's host ([how](frontend/README.md#marks-on-an-answer)). A language model writes the
 answer and is told to use the evidence and nothing else. Two checks follow: a program finds each quote in the
 card or passage it names, and then Claude Haiku 5.5 reads every sentence beside its quotes and the lines around them,
 and a sentence they do not state in full is removed. The second is a model's judgment, not a proof; when its
@@ -453,6 +455,15 @@ no answer.
     answers were written on 5 December 2026; the figures of their cited pages were named afterwards by a
     step that reads the stored passages, not by the backend that answered
     ([EVALUATION.md](EVALUATION.md#the-stored-examples-and-their-answers)).
+  - *Marks on an answer:* in a page built with `NEXT_PUBLIC_FEEDBACK`, thumbs up and thumbs down stand under
+    every answer, live or stored; thumbs down opens reasons to tick and a note of at most 500 characters.
+    A mark is stored only when a visitor sends one: the question, the answer as shown with the ids of its
+    sources, its mode, its writer, its language, whether the question followed another in its conversation
+    (yes or no, no text of the other), the mark, the reasons, the note, the day and the page's commit. No address, no session and no identifier of the visitor; a changed mark replaces the first.
+    The store is a database behind a function on the page's own origin, so the backend still keeps no
+    question. No model is trained on the marks: they are a set of marked answers, read by the maintainers,
+    for test questions and fixes. Its limits need no secret and do not prove that a person sent a mark
+    ([frontend/README.md](frontend/README.md#marks-on-an-answer)).
   - *Not in this version:* pictures from the web, and a store that outlives a restart.
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](EVALUATION.md)): 151 questions in Spanish
   and English, and a measured choice of a 41,126-passage subset of the literature index that answers more of them
