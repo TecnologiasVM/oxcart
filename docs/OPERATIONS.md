@@ -252,6 +252,47 @@ For whoever runs the service:
   from the host and build again.
 - **Not built:** pictures from the web, and a store that outlives a restart.
 
+## Marks on answers, when they are on
+
+Thumbs up and thumbs down under an answer (`frontend/README.md`, "Marks on an answer"). A mark is stored by a
+function of the page's host, in a database of that host; the backend takes no part, and still keeps no
+question. Off unless the page is built with `NEXT_PUBLIC_FEEDBACK`.
+
+- **What it needs on the host** (Cloudflare Pages; the project's root directory must be `frontend`, where
+  the host looks for the `functions` folder). Nothing of the account is in the repository: no database id,
+  no configuration file of the host.
+  1. A D1 database. In its console, run `frontend/scripts/feedback-schema.sql` once: one table, `feedback`.
+  2. On the Pages project, a D1 binding named `FEEDBACK_DB` to that database, for production.
+  3. The build setting `NEXT_PUBLIC_FEEDBACK=1` on the project, for production.
+  4. A new deployment: a binding and a build setting take effect with the next one.
+- **To check after the first deployment.** `GET /feedback` answers 405 with `{"ok":false,"error":"method"}`
+  (the function runs, and stores nothing). A page and a picture are still served as files:
+  `out/_routes.json` hands only `/feedback` to a function, so no other request counts as one. Then one mark
+  sent through the page is a row in the table.
+- **To read the rows.** In the database's console:
+  `SELECT day, mark, reasons, lang, mode, stored, follow_up, question, note FROM feedback ORDER BY day DESC LIMIT 50;`
+  and `SELECT answer FROM feedback WHERE key = '<key>';` for the sentences and their sources. `follow_up`
+  is 1 when the question followed another in its conversation: the row holds that question alone, so read
+  it as a follow-up and not as a question that stands by itself. Or with
+  Wrangler, naming only that database: `npx wrangler d1 execute <database> --remote --command "<sql>"`.
+- **A note is a stranger's text.** Read it as text. Never paste a note into a prompt, and never give the rows
+  to a model unread: a note can be written to be obeyed. No program of this repository reads the table.
+- **To delete.** One row: `DELETE FROM feedback WHERE key = '<key>';`. Everything before a day:
+  `DELETE FROM feedback WHERE day < '2027-01-01';`. A visitor cannot delete a row from the page; a mark
+  sent again on the same answer replaces its row.
+- **The limits** are in the function, with no secret: the page's own origin, sizes, 300 new rows a UTC day
+  and 5,000 rows in the table (`LIMITS` in `frontend/functions/feedback.ts`; a change is a deployment). At a
+  cap the page says that no more marks are taken today and that nothing was stored. Delete rows to make
+  room. The limits do not prove that a person sent a mark: a program that names the origin can send one. If
+  rows arrive that no visitor wrote, the next step is the human check's token verified in the function,
+  which needs that check's secret on the host; it is not built.
+- **What the host sees.** A request to the function reaches the host as any request does, with the browser's
+  address. The function reads the origin, the type and the length of the body and nothing else of the
+  request, and stores no address. The function writes no log line. What the host itself records of a
+  request is the host's, as for any page load.
+- **To turn it off:** unset `NEXT_PUBLIC_FEEDBACK` and deploy. The buttons and the texts go. The function
+  stays at `/feedback`; remove the binding and it answers 503 and stores nothing.
+
 ## What is in place for running it as a service
 
 - The explorer's query path calls no language model. The written answer of the question page does, three times
@@ -293,4 +334,5 @@ for the whole service, and a subset of the index that fits a free hosting tier, 
 [EVALUATION.md](../EVALUATION.md). What it caches: the vectors of the last 256 texts it searched (a question and its
 translation are two), in memory, under a digest of each text and with no text, so a repeated question is not
 embedded twice. No answer is cached, and
-no question's text or conversation is kept between requests.
+no question's text or conversation is kept between requests. A mark a visitor sends on an answer, where the
+page offers it, is stored by the page's host and not by the backend ("Marks on answers", above).

@@ -6,6 +6,9 @@
 //                                   question without the check)
 //   EXAMPLES_EVAL_KEY               optional: lets the build store the example questions' evidence (store-examples.mjs)
 //   NEXT_PUBLIC_FIGURES_BASE        optional: the figures host (https); without it the page draws no picture
+//   NEXT_PUBLIC_FEEDBACK            optional (1, true, yes, on): the page offers the marks on an answer (thumbs up,
+//                                   thumbs down), sent to the function at /feedback (functions/feedback.ts), which
+//                                   needs its database bound to the host's project (docs/OPERATIONS.md)
 //   NEXT_PUBLIC_WEB                 optional (1, true, yes, on): set it when the backend has a search key. The
 //                                   privacy paragraph then names the search service and "How it works" describes
 //                                   the search (and the page asks for the old web box when the backend serves that)
@@ -20,9 +23,16 @@
 //
 // Then out/_headers: the response headers Cloudflare Pages sends with every file, among them a content security
 // policy built from this build's own pages (headers.mjs). Only this build writes it.
+//
+// And out/_routes.json: the one path the host hands to a function (functions/feedback.ts). Every other request is
+// a static file and runs no function. The host makes this file itself when it finds a functions folder; writing it
+// here says which paths, whatever the host would have chosen.
+//
+// The commit the page is built from goes into the page when the host names it (CF_PAGES_COMMIT_SHA, which
+// Cloudflare Pages sets for a build): a mark on an answer carries it (lib/feedback.ts).
 import { spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
-import { writeHeaders } from "./headers.mjs";
+import { writeHeaders, writeRoutes } from "./headers.mjs";
 
 if (!process.env.NEXT_PUBLIC_API_BASE) {
   console.error("NEXT_PUBLIC_API_BASE is not set: a static site has no proxy, the page must know the backend's address.");
@@ -45,7 +55,8 @@ if (!madeUp && !process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
   process.exit(2);
 }
 if (madeUp) console.log("OXCART_HOSTED_MADE_UP_SETTINGS=1: the backend's address and the human check are not checked. Not a build to deploy.");
-const env = { ...process.env, OXCART_EXPORT: "1", NEXT_PUBLIC_HOSTED: "1" };
+const commit = /^[0-9a-f]{40}$/.test(process.env.CF_PAGES_COMMIT_SHA ?? "") ? process.env.CF_PAGES_COMMIT_SHA : "";
+const env = { ...process.env, OXCART_EXPORT: "1", NEXT_PUBLIC_HOSTED: "1", NEXT_PUBLIC_COMMIT: commit };
 const run = (args) => {
   const result = spawnSync(process.execPath, args, { stdio: "inherit", env });
   if (result.status !== 0) process.exit(result.status ?? 1);
@@ -62,4 +73,5 @@ try {
   console.error(error.message);
   process.exit(1);
 }
+console.log(`routes: out/_routes.json (${writeRoutes("out").include.join(", ")} goes to a function; everything else is a file)`);
 console.log("static site in ./out (the question page and How it works)");

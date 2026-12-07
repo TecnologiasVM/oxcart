@@ -17,6 +17,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { FEEDBACK } from "@/lib/feedback";
 import { FIGURES } from "@/lib/how-figures";
 import { HOW, modelName, numbers } from "@/lib/how-i18n";
 import { LABELS } from "@/lib/i18n";
@@ -183,7 +184,7 @@ export default function HowItWorks() {
     },
     { lead: w.readOnly.lead, text: w.readOnly.text },
     { lead: w.scope.lead, text: w.scope.text(f.of(run.out_of_scope.no_answer, run.out_of_scope.of)) },
-    { lead: w.disk.lead, text: w.disk.text(f.n(L.vectors_in_memory)) },
+    { lead: w.disk.lead, text: w.disk.text(f.n(L.vectors_in_memory)) + (FEEDBACK ? ` ${w.diskMarks}` : "") },
   );
 
   const V = F.versions;
@@ -225,7 +226,7 @@ export default function HowItWorks() {
                     </li>
                   ))}
                 </ol>
-                <p className="pipe__note">{w.pipeNote}</p>
+                <p className="pipe__note">{w.pipeNote}{FEEDBACK ? ` ${w.pipeNoteMarks}` : ""}</p>
               </div>
             </section>
           </div>

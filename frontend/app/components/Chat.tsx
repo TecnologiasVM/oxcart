@@ -605,6 +605,7 @@ export default function Chat() {
                     onEvidence={openEvidence}
                     onAskNow={(question) => submit(question, undefined, true)}
                     onEditAgain={editAgain}
+                    onFeedback={(turnId, feedback) => patch(turnId, { feedback })}
                   />
                 ))}
               </section>
