@@ -4554,16 +4554,21 @@ html:has(main.how) footer.site-foot {
 }
 
 /* ---------------------------------------------------------------------------
-   Pictures. The figures of the cited pages stand last in the newest turn, under its Evidence
-   button, so their arrival never moves the answer, its sources or the button. A picture is never
+   Pictures. The figures of a cited page stand inside the newest answer: after the text of the first
+   section that cites the page, or after the summary when no section does. A picture is never
    enlarged: in the conversation it is no taller than 200 px, inside Evidence it is at its own
    size. The page writes each one's width and height, so its box is held on a tint before the
-   file arrives. A turn without figures draws nothing here and keeps no room.
+   file arrives and the text under it does not move. A place without figures draws nothing and keeps
+   no room. The figures of pages that were found and not cited are one strip under the answer (.rel).
    --------------------------------------------------------------------------- */
 .pics {
   margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--color-hairline-strong);
+}
+/* inside a section its last line is the pictures' own: the next heading keeps its distance */
+.a__sec > .pics {
+  margin-top: 20px;
 }
 .pics__say {
   margin: 6px 0 0;
@@ -4651,6 +4656,72 @@ html:has(main.how) footer.site-foot {
     display: flex;
     flex-wrap: wrap;
   }
+}
+
+/* related pictures: one strip under the answer, of pages found and not cited. It scrolls sideways inside
+   itself and never the page; a picture is no taller than 120 px and each is a button to its passage */
+.rel {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-hairline-strong);
+  min-width: 0;
+}
+.rel__say {
+  margin: 6px 0 0;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+.rel__strip {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 2px 2px 10px;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  position: relative; /* a picture's hidden words are placed inside the strip, so they scroll with it and never widen the page */
+}
+.rel__strip li {
+  flex: none;
+}
+.rel__link {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.rel__link img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  outline: 1px solid var(--color-hairline-strong);
+  outline-offset: -1px;
+  background: var(--color-paper-3);
+}
+.rel__link:hover img {
+  outline-color: var(--color-ink);
+}
+.rel__cap {
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.rel__doc {
+  font-weight: 600;
+}
+.rel__page {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
 }
 
 /* inside Evidence a page's figures stand in its passage's box, under its text, at their own size */

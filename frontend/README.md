@@ -108,8 +108,15 @@ as `<base>/<id>.png` from an id of 20 hex characters; nothing else in a response
 becomes an address.
 
 - **Figures of the cited pages.** The backend names a passage's figures by id, pixel size and class
-  (`backend/README.md`, "Figures"). Under the newest answer, one group per cited page, no picture taller
-  than 200 px; inside Evidence, at their own size under their passage. An older answer counts them.
+  (`backend/README.md`, "Figures"). Inside the newest answer, one group per cited page: after the text of
+  the first section that cites the page, or after the summary when no section does or the answer is one
+  paragraph. Each figure once, no picture taller than 200 px; inside Evidence, at their own size under
+  their passage. An older answer counts them. Nothing checks that a figure shows what a sentence says:
+  a group stands where its page is cited, and says so.
+- **Related pictures.** Under the newest answer, one strip of the figures of pages that were found and
+  that the answer does not cite, under a heading that says so. At most eight, none taller than 120 px,
+  each a button to its passage in Evidence; the strip scrolls sideways inside itself. A page is cited
+  when any passage of it is, and a figure a cited page has is never in the strip. None found: no strip.
 - **The first screen's plate.** `<base>/first-screen.json`, a list of `{digest, width, height}` in order,
   read at run time: the set is changed on the host, with no build. Missing, malformed, or not there within
   two seconds: no plate, and the first screen is as it was.

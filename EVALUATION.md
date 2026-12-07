@@ -2147,8 +2147,9 @@ looked for in the literature's export by its document, its page and its excerpt,
 whole stored text are named as the backend names them. Of the 54 passages the six examples show, all were
 found; 5 gained figures, 7 figures in all, in two of the six examples (6 figures on four pages, and 1), every
 one on a page its answer cites. One passage is stored twice with the same shown text and different figures:
-it got none. The page draws them as it draws a live answer's: the figures of a cited page, under the answer
-and with the passage. Nothing checks that a figure shows what a sentence says.
+it got none. The page draws them as it draws a live answer's: the figures of a cited page, inside the
+answer after the first section that cites the page, and with the passage in Evidence. Nothing checks that a
+figure shows what a sentence says.
 
 ### A look through the public service: a look, not a measurement
 

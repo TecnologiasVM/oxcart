@@ -14,16 +14,20 @@
  * the page then builds its headings, lists, tables and notes as elements, from that layout's own
  * four kinds of block and nothing else. No markup is read out of the text.
  *
+ * The figures of the cited pages stand inside the newest answer: each page's group after the text of the
+ * first section that cites it, or after the summary when no section does. The figures of pages that were
+ * found and not cited are one strip under the answer, said to be so, and never among the cited ones.
+ *
  * In a build that asks for the web part (lib/web.ts), it stands last in the turn, outside the
- * answer's section: under the Evidence row, and under the pictures when there are any.
+ * answer's section: under the Evidence row, and under the related pictures when there are any.
  */
 import type { ReactNode } from "react";
 import { DEEP, markLabel } from "@/lib/ask";
 import type { AnswerBlock, AnswerLayout, AnswerSentence, AskMode } from "@/lib/ask";
 import type { Turn } from "@/lib/conversation";
 import { sourceTitle } from "@/lib/evidence-text";
-import type { FigureGroup } from "@/lib/figures";
-import { citedFigures, figureFailed, figureSrc, fit, ratio, useFigureFailures } from "@/lib/figures";
+import type { FigureGroup, RelatedFigure } from "@/lib/figures";
+import { citedFigures, figureFailed, figureSrc, fit, placeFigures, ratio, relatedFigures, useFigureFailures } from "@/lib/figures";
 import type { Labels } from "@/lib/i18n";
 import type { Service } from "./hooks";
 import { WAIT_LINES_AFTER_SECONDS } from "./hooks";
@@ -116,7 +120,7 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
   const written = turn.written;
   const ok = !turn.writing && answered(written);
   useFigureFailures(); // a picture whose file fails leaves the groups and the count
-  // the figures of the cited pages: drawn under the newest answer, counted beside an older one's button
+  // the figures of the cited pages: drawn inside the newest answer, counted beside an older one's button
   const figs = ok ? citedFigures(written?.sources ?? [], evidence.passages) : { groups: [], pages: 0, count: 0 };
   const counts = ok && !newest
     ? [t.nSources(written?.sources?.length ?? 0), figs.count ? t.nFigures(figs.count) : ""].filter(Boolean).join(" · ")
@@ -195,16 +199,29 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
         </button>
       );
     };
+    // where each cited page's group stands, and the one of them that says what these pictures are: the first drawn
+    const places = newest ? placeFigures(figs.groups, sentences, written?.layout) : { summary: [], sections: [] };
+    const lead = places.summary.length ? "summary" : places.sections.findIndex((groups) => groups.length > 0);
+    const pics = (place: "summary" | number) => {
+      const groups = place === "summary" ? places.summary : places.sections[place] ?? [];
+      return groups.length > 0 && (
+        <Figures turnId={turn.id} place={place} groups={groups} say={place === lead ? `${t.figsSay} ${t.figsOf(figs.groups.length, figs.pages)}` : null} t={t} onEvidence={onEvidence} />
+      );
+    };
+    const related = newest ? relatedFigures(sources, evidence.passages) : { shown: [], count: 0 };
     return (
       <section className={`a${newest ? "" : " a--old"}`} data-testid="written-answer">
         <p className="label">{t.answerBy}</p>
         <div className="a__body">
           {written?.layout ? (
-            <Structured sentences={sentences} layout={written.layout} mark={mark} t={t} />
+            <Structured sentences={sentences} layout={written.layout} mark={mark} pics={pics} t={t} />
           ) : (
-            <p className="a__text">
-              {sentences.map((sentence, i) => <Sentence key={i} sentence={sentence} mark={mark} />)}
-            </p>
+            <>
+              <p className="a__text">
+                {sentences.map((sentence, i) => <Sentence key={i} sentence={sentence} mark={mark} />)}
+              </p>
+              {pics("summary")}
+            </>
           )}
         </div>
         {newest ? (
@@ -229,7 +246,7 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
                 </p>
               )}
             </div>
-            {figs.groups.length > 0 && <Figures turnId={turn.id} groups={figs.groups} pages={figs.pages} t={t} onEvidence={onEvidence} />}
+            {related.shown.length > 0 && <Related turnId={turn.id} shown={related.shown} count={related.count} t={t} onEvidence={onEvidence} />}
           </>
         ) : (
           evrow
@@ -284,11 +301,13 @@ function Sentence({ sentence, mark, testId = "answer-sentence" }: { sentence: An
 
 /**
  * A structured answer: the summary first and large, then the sections with their blocks, then what the
- * sources do not say. Every number in the layout is an index into `sentences` (lib/ask.ts keeps a layout
+ * sources do not say. After the summary and after each section's blocks stand the figures placed there (`pics`). Every number in the layout is an index into `sentences` (lib/ask.ts keeps a layout
  * only when all of them are). A table stands in its own region, which scrolls sideways on a narrow screen
  * and takes the keyboard's focus so that it can be scrolled without a pointer.
  */
-function Structured({ sentences, layout, mark, t }: { sentences: AnswerSentence[]; layout: AnswerLayout; mark: (n: number) => ReactNode; t: Labels }) {
+function Structured({ sentences, layout, mark, pics, t }: {
+  sentences: AnswerSentence[]; layout: AnswerLayout; mark: (n: number) => ReactNode; pics: (place: "summary" | number) => ReactNode; t: Labels;
+}) {
   const say = (i: number) => <Sentence key={i} sentence={sentences[i]} mark={mark} />;
   const block = (b: AnswerBlock, key: number) => {
     if (b.type === "paragraph") return <p key={key} className="a__p">{b.sentences.map(say)}</p>;
@@ -331,10 +350,12 @@ function Structured({ sentences, layout, mark, t }: { sentences: AnswerSentence[
   return (
     <>
       {layout.summary.length > 0 && <p className="a__text" data-testid="answer-summary">{layout.summary.map(say)}</p>}
+      {pics("summary")}
       {layout.sections.map((section, s) => (
         <section key={s} className="a__sec" data-testid="answer-section">
           {section.heading && <h3 className="a__h">{section.heading}</h3>}
           {section.blocks.map(block)}
+          {pics(s)}
         </section>
       ))}
       {layout.not_found.length > 0 && (
@@ -351,19 +372,25 @@ function Structured({ sentences, layout, mark, t }: { sentences: AnswerSentence[
 
 /** In the conversation a picture is never taller than this; inside Evidence it is at its own size. */
 export const FIGURE_CAP = 200;
+/** A related picture, in its strip under the answer, is never taller than this. */
+export const RELATED_CAP = 120;
+/** A related picture's button is as wide as its picture, between these: the words under it wrap to that width. */
+const RELATED_NARROWEST = 140;
+const RELATED_WIDEST = 240;
 
 /**
- * The figures of the pages the newest answer cites: last in the turn, under its Evidence button,
- * so their arrival never moves the answer. One group per cited page; the whole group is one
- * button that opens Evidence on that page's figures. Each picture's box is held at its drawn size
- * (on a tint) before its file arrives; alt text is the page's own words, from the class and the place.
+ * The figures of the cited pages that stand at one place of the newest answer: after its summary, or after
+ * the text of a section. One group per cited page; the whole group is one button that opens Evidence on
+ * that page's figures. Each picture's box is held at its drawn size (on a tint) before its file arrives, so
+ * the text under it does not move when it does; alt text is the page's own words, from the class and the
+ * place. The first place drawn says what these pictures are, and how many of the cited pages carry any.
  */
-function Figures({ turnId, groups, pages, t, onEvidence }: { turnId: string; groups: FigureGroup[]; pages: number; t: Labels; onEvidence: Props["onEvidence"] }) {
-  const head = `figs-${turnId}`;
+function Figures({ turnId, place, groups, say, t, onEvidence }: { turnId: string; place: "summary" | number; groups: FigureGroup[]; say: string | null; t: Labels; onEvidence: Props["onEvidence"] }) {
+  const head = `figs-${turnId}-${place}`;
   return (
-    <div className="pics" role="group" aria-labelledby={head} data-testid="figures">
+    <div className="pics" role="group" aria-labelledby={head} data-testid="figures" data-place={place === "summary" ? "summary" : "section"}>
       <p className="label" id={head}>{t.figsTitle}</p>
-      <p className="pics__say">{t.figsSay} {t.figsOf(groups.length, pages)}</p>
+      {say && <p className="pics__say" data-testid="figures-say">{say}</p>}
       <ul className="pics__pages">
         {groups.map((g) => (
           <li key={g.index}>
@@ -386,6 +413,37 @@ function Figures({ turnId, groups, pages, t, onEvidence }: { turnId: string; gro
             </button>
           </li>
         ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Related pictures: the figures of pages that were found and that the answer does not cite, as one strip under
+ * the answer, where the heading says so. At most eight; the strip scrolls sideways inside itself, never the page.
+ * Each picture is a button that opens Evidence on its passage, and says the page it is on.
+ */
+function Related({ turnId, shown, count, t, onEvidence }: { turnId: string; shown: RelatedFigure[]; count: number; t: Labels; onEvidence: Props["onEvidence"] }) {
+  const head = `rel-${turnId}`;
+  return (
+    <div className="rel" role="group" aria-labelledby={head} data-testid="related-figures">
+      <p className="label" id={head}>{t.relTitle}</p>
+      <p className="rel__say">{t.relSay}{count > shown.length ? ` ${t.relMore(shown.length, count)}` : ""}</p>
+      <ul className="rel__strip">
+        {shown.map((r) => {
+          const size = fit(r.figure.width, r.figure.height, RELATED_CAP);
+          const src = figureSrc(r.figure.id);
+          return src ? (
+            <li key={r.figure.id}>
+              <button type="button" className="rel__link" style={{ width: Math.min(RELATED_WIDEST, Math.max(RELATED_NARROWEST, size.width)) }} onClick={(e) => onEvidence(turnId, e.currentTarget, undefined, r.index)} data-testid="related-figure">
+                <img src={src} width={size.width} height={size.height} style={ratio(r.figure)} loading="lazy" decoding="async" alt={t.figAlt(r.place, r.of, t.figKind[r.figure.class])} onError={() => figureFailed(r.figure.id)} />
+                <span className="rel__cap">
+                  <span className="rel__doc">{r.doc}</span> <span className="rel__page">{t.page} {r.page}</span><span className="vh">. {t.figsGo}</span>
+                </span>
+              </button>
+            </li>
+          ) : null;
+        })}
       </ul>
     </div>
   );
