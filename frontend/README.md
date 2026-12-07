@@ -117,6 +117,14 @@ becomes an address.
   that the answer does not cite, under a heading that says so. At most eight, none taller than 120 px,
   each a button to its passage in Evidence; the strip scrolls sideways inside itself. A page is cited
   when any passage of it is, and a figure a cited page has is never in the strip. None found: no strip.
+  Each picture says by itself that it is apart from the answer's sources: the dashed outline Evidence's
+  graph uses for what was found and not cited, and a small tag on the picture, "not cited", which is in
+  its button's name too. A cited page's figures, in the sections, carry neither.
+  **On by default, with a switch:** a page built with `NEXT_PUBLIC_RELATED` set to `0`, `false`, `no` or
+  `off` draws no strip and leaves no text of one; unset, the strip is drawn. No person of the field has
+  looked at the strip, so it can be turned off without a change of code. The figures inside the sections
+  have no setting. The browser tests run with it unset; one test (`tests-e2e/figures.spec.ts`) is for a
+  build with it off, built and run with `NEXT_PUBLIC_RELATED=0`.
 - **The first screen's plate.** `<base>/first-screen.json`, a list of `{digest, width, height}` in order,
   read at run time: the set is changed on the host, with no build. Missing, malformed, or not there within
   two seconds: no plate, and the first screen is as it was.

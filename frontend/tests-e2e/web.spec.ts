@@ -1,6 +1,7 @@
 import { test, expect, Page } from "@playwright/test";
 import { ANSWER, WRITTEN, ask, box, lines, mock, newest, noOverflow, serveFigures } from "./helpers";
 import { isPdf, keepWeb, linkOf, ticketOf, webOn, withoutTicket } from "../lib/web";
+import { relatedOn } from "../lib/figures";
 
 /*
  * The web part (lib/web.ts; drawn on a2/82 to a2/94 of the mock), with the backend mocked in the
@@ -123,6 +124,7 @@ test.describe("a build that asks for the web part", () => {
   });
 
   test("82: with pictures in the answer and related pictures under it, the block stands under them", async ({ page }) => {
+    test.skip(!relatedOn(process.env.NEXT_PUBLIC_RELATED), "built with NEXT_PUBLIC_RELATED off: no strip to stand under");
     const [fid, other] = ["00000000000000000a11", "00000000000000000a12"];
     const evidence = { ...ANSWER, passages: [
       { ...ANSWER.passages[0], figures: [{ id: fid, width: 300, height: 180, class: "B" }] }, ANSWER.passages[1],

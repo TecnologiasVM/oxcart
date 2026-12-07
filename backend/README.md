@@ -865,6 +865,7 @@ only). At build time:
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The human check's public site key |
 | `NEXT_PUBLIC_WEB` | Optional (`1`, `true`, `yes`, `on`): the privacy paragraph names Tavily and "How it works" describes the web search (and the page asks for the web box when the backend serves that). Build with it whenever the backend has a search key: the backend searches whatever the page was built with, and only this makes the page say so |
 | `NEXT_PUBLIC_DEEP` | Optional (`1`, `true`, `yes`, `on`): the page offers the choice between the quick mode and deep research, and the privacy paragraph and "How it works" describe the deep mode. Build with it only when the backend has `DEEP_MODE=on`: without that the backend refuses every deep question |
+| `NEXT_PUBLIC_RELATED` | Optional, on when unset. `0`, `false`, `no` or `off`: the page draws no strip of related pictures (the figures of pages found and not cited, under the answer) and leaves no text of one. No person of the field has looked at the strip, so it can be turned off without a change of code. The figures inside the answer's sections have no setting; the backend takes no part |
 | `EXAMPLES_EVAL_KEY` | Optional, the backend's `EVAL_ACCESS_KEY`: the build then asks the example questions and stores their evidence in `public/stored-examples.json`, which the page shows while the service is asleep. That file holds excerpts of the literature and is not kept in the repository |
 
 **Literature cluster.** `scripts/load_cluster.py` rebuilds the collection on a Weaviate Cloud cluster from an

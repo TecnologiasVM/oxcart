@@ -2,6 +2,7 @@ import { test, expect, Page } from "@playwright/test";
 import {
   ANSWER, FIGURES_HOST, ISSUE, STRUCTURED, WRITTEN, ask, box, lines, mock, newest, noOverflow, panel, seed, seedMany, serveFigures,
 } from "./helpers";
+import { relatedOn } from "../lib/figures";
 
 /*
  * Pictures: the figures of the cited pages, inside the answer (mock pages 70, 72, 73 and 77, since moved from
@@ -10,7 +11,12 @@ import {
  *
  * The site under test must be built with NEXT_PUBLIC_FIGURES_BASE=https://figures.invalid (the CI
  * workflow and playwright.config.ts set it); without it the page draws no picture at all.
+ *
+ * The strip of related pictures is drawn unless the site is built with NEXT_PUBLIC_RELATED off (0, false, no,
+ * off). CI builds with it unset. Built and run with NEXT_PUBLIC_RELATED=0 (a second build), the test of the
+ * off build runs instead of the strip's tests; the figures inside the answer are tested in both.
  */
+const RELATED_BUILD = relatedOn(process.env.NEXT_PUBLIC_RELATED);
 
 const id = (n: number) => n.toString(16).padStart(20, "0");
 const [BIG, WIDE, SMALL, UNCITED, THIRD] = [id(0xa1), id(0xa2), id(0xb3), id(0xc4), id(0xe5)];
@@ -309,7 +315,11 @@ for (const how of ["live", "stored"] as const) {
     await expect(second.getByTestId("figure-group")).toBeFocused();
     // the one uncited page's figure is a related picture, under the answer, and in no cited group
     await expect(figures(page).filter({ hasText: "AN UNCITED DOCUMENT" })).toHaveCount(0);
-    await expect(related(page).getByTestId("related-figure")).toHaveCount(1);
+    await expect(related(page).getByTestId("related-figure")).toHaveCount(RELATED_BUILD ? 1 : 0);
+    // a cited page's figure carries neither the tag nor the dashed outline of what was found and not cited
+    await expect(figures(page).getByTestId("related-tag")).toHaveCount(0);
+    await expect(figures(page).getByText("not cited")).toHaveCount(0);
+    expect(await newest(page).locator("[data-testid=figures] *").evaluateAll((all) => all.filter((el) => /dashed/.test(getComputedStyle(el).borderStyle + getComputedStyle(el).outlineStyle)).length)).toBe(0);
     if (how === "stored") expect(asked).toEqual([]);                                // opened without a search
     for (const width of [360, 820, 1100, 1280, 1440, 1600]) {
       await page.setViewportSize({ width, height: 900 });
@@ -325,6 +335,7 @@ for (const how of ["live", "stored"] as const) {
 // ===================================================================== related pictures: found, not cited
 
 test("related pictures: one strip under the answer of the figures of pages found and not cited, at most eight, each a way to its passage", async ({ page }) => {
+  test.skip(!RELATED_BUILD, "built with NEXT_PUBLIC_RELATED off: the test of the off build runs instead");
   await figuresPage(page, 1440, CITES, RELATED_EVIDENCE);
   await ask(page, "When was the test issue placed on sale?");
   await expect(related(page)).toBeVisible();
@@ -353,6 +364,31 @@ test("related pictures: one strip under the answer of the figures of pages found
   await expect(items.nth(0)).toContainText("AN UNCITED DOCUMENT");
   await expect(items.nth(0)).toContainText("page 1");
   await expect(items.nth(7)).toContainText("A LAST DOCUMENT");
+  // each picture says by itself that it is apart from the answer's sources: a tag on the picture, the first
+  // words of its button's name, and the dashed outline Evidence's graph uses for what was found and not cited
+  await expect(related(page).getByTestId("related-tag")).toHaveCount(8);
+  for (const tag of await related(page).getByTestId("related-tag").all()) await expect(tag).toHaveText("not cited");
+  await expect(related(page).getByRole("button", { name: /^not cited Figure 1 of 6 on this page: a stamp AN UNCITED DOCUMENT page 1 ?\. See the passage$/ })).toHaveCount(1);
+  const frames = await related(page).locator(".rel__pic").evaluateAll((all) => all.map((el) => {
+    const [frame, tag, img] = [el.getBoundingClientRect(), el.querySelector(".rel__tag")!.getBoundingClientRect(), el.querySelector("img")!.getBoundingClientRect()];
+    return { style: getComputedStyle(el).borderTopStyle, onPicture: tag.left >= frame.left && tag.top >= frame.top && tag.right <= frame.right && tag.bottom <= img.bottom, tagHeight: tag.height };
+  }));
+  expect(frames).toHaveLength(8);
+  for (const f of frames) {
+    expect(f.style).toBe("dashed");
+    expect(f.onPicture).toBe(true);
+    expect(f.tagHeight).toBeGreaterThan(0);
+  }
+  const graphStyle = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.className = "dn dn--found";
+    document.querySelector(".ask")!.appendChild(probe);
+    const style = getComputedStyle(probe);
+    const said = `${style.borderTopStyle} ${style.borderTopColor}`;
+    probe.remove();
+    return said;
+  });
+  expect(await related(page).locator(".rel__pic").first().evaluate((el) => `${getComputedStyle(el).borderTopStyle} ${getComputedStyle(el).borderTopColor}`)).toBe(graphStyle);
   // the cited pages' figures stand in the answer, and none of them is in the strip
   const cited = (await pictures(page, "[data-testid=figures]")).map((p) => p.src);
   expect(cited).toHaveLength(3);
@@ -384,9 +420,12 @@ test("related pictures: one strip under the answer of the figures of pages found
   await page.getByTestId("lang-toggle").click();
   await expect(related(page)).toContainText("Imágenes relacionadas");
   await expect(related(page)).toContainText("Se muestran 8 de 11; las demás están con sus pasajes en Evidencia.");
+  for (const tag of await related(page).getByTestId("related-tag").all()) await expect(tag).toHaveText("no citada");
+  await expect(related(page).getByRole("button", { name: /^no citada Figura 1 de 6 de esta página/ })).toHaveCount(1);
 });
 
 test("related pictures: eight or fewer are all shown and nothing is said of others; an older answer draws none", async ({ page }) => {
+  test.skip(!RELATED_BUILD, "built with NEXT_PUBLIC_RELATED off: the test of the off build runs instead");
   await page.setViewportSize({ width: 1440, height: 900 });
   await seed(page, [
     { question: "When was the test issue placed on sale?", written: CITES, evidence: EVIDENCE },
@@ -403,6 +442,39 @@ test("related pictures: eight or fewer are all shown and nothing is said of othe
   await expect(page.getByTestId("turn").first().locator("img")).toHaveCount(0);
 });
 
+test("the strip's build setting: on unless it is one of the off values", () => {
+  for (const raw of [undefined, "", "1", "true", "yes", "on", "anything"]) expect(relatedOn(raw)).toBe(true);
+  for (const raw of ["0", "false", "no", "off", " OFF ", "False"]) expect(relatedOn(raw)).toBe(false);
+});
+
+test("a build with the related pictures off draws no strip and leaves no text of one; the figures in the answer and in Evidence stay", async ({ page }) => {
+  test.skip(RELATED_BUILD, "built with the related pictures on: the strip's tests run instead");
+  await figuresPage(page, 1440, CITES, RELATED_EVIDENCE);
+  await ask(page, "When was the test issue placed on sale?");
+  await expect(newest(page).getByTestId("written-answer")).toBeVisible();
+  // the cited pages' figures stand in the answer as in any build
+  await loaded(page, "[data-testid=figures]");
+  expect(await pictures(page, "[data-testid=figures]")).toHaveLength(3);
+  // no strip, no heading, no line, no tag, and no picture of an uncited page in the turn
+  await expect(page.getByTestId("related-figures")).toHaveCount(0);
+  await expect(page.getByTestId("related-figure")).toHaveCount(0);
+  await expect(page.getByTestId("related-tag")).toHaveCount(0);
+  for (const said of ["Related pictures", "Figures on pages the search found", "not cited", "are shown; the others"]) await expect(newest(page)).not.toContainText(said);
+  expect((await pictures(page, "[data-testid=turn]")).some((p) => MORE.some((m) => p.src.endsWith(`${m}.png`)))).toBe(false);
+  const lastPart = await newest(page).getByTestId("written-answer").evaluate((el) => el.lastElementChild?.className);
+  expect(lastPart).toBe("a__foot");
+  // in Spanish too
+  await page.getByTestId("lang-toggle").click();
+  for (const said of ["Imágenes relacionadas", "no citada"]) await expect(newest(page)).not.toContainText(said);
+  await page.getByTestId("lang-toggle").click();
+  // Evidence keeps the uncited pages' figures with their passages
+  await newest(page).getByTestId("evidence-button").click();
+  await page.getByTestId("tab-found").click();
+  await expect(panel(page).getByTestId("passage-figures").filter({ hasText: "AN UNCITED DOCUMENT" })).not.toHaveCount(0);
+  await expect(panel(page)).toContainText("6 figures");                          // folded with its passage, as in any build
+  await noOverflow(page, "related pictures off");
+});
+
 // ===================================================================== page 73: no figure
 
 test("no figures: a turn whose pages carry none draws nothing and keeps no room", async ({ page }) => {
@@ -413,7 +485,7 @@ test("no figures: a turn whose pages carry none draws nothing and keeps no room"
   await expect(newest(page).getByTestId("written-answer")).toBeVisible();
   await expect(page.getByTestId("figures")).toHaveCount(0);
   await expect(newest(page).locator(".a__body img")).toHaveCount(0);
-  await expect(related(page).getByTestId("related-figure")).toHaveCount(1);
+  await expect(related(page).getByTestId("related-figure")).toHaveCount(RELATED_BUILD ? 1 : 0);
   // no page with a figure at all: the answer ends with its foot, no frame, no room
   await page.unroute("**/api/chat");
   await page.route("**/api/chat", (route) => route.fulfill({ contentType: "application/x-ndjson", body: lines(WRITTEN, ANSWER) }));

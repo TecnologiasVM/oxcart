@@ -175,6 +175,14 @@ export type RelatedFigure = { index: number; doc: string; page: string; figure: 
 export const RELATED_MAX = 8; // the most figures the strip of related pictures shows
 
 /**
+ * Whether a build setting's value leaves the strip of related pictures on. It is on unless the value is one
+ * of 0, false, no, off: unset, it is drawn. No person of the field has looked at the strip, so it can be
+ * turned off without a change of code. The figures inside the answer's sections have no setting.
+ */
+export const relatedOn = (raw: string | undefined) => !["0", "false", "no", "off"].includes((raw ?? "").trim().toLowerCase());
+export const RELATED = relatedOn(process.env.NEXT_PUBLIC_RELATED);
+
+/**
  * The figures of the pages that were found and that the answer does not cite, in the order the passages
  * were found, each figure once and never one a cited page has. `shown` holds the first eight; `count` says
  * how many there are. A page is cited when any passage of it is: its other passages' figures are not here.

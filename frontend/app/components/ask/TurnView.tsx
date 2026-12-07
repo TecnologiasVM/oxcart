@@ -27,7 +27,7 @@ import type { AnswerBlock, AnswerLayout, AnswerSentence, AskMode } from "@/lib/a
 import type { Turn } from "@/lib/conversation";
 import { sourceTitle } from "@/lib/evidence-text";
 import type { FigureGroup, RelatedFigure } from "@/lib/figures";
-import { citedFigures, figureFailed, figureSrc, fit, placeFigures, ratio, relatedFigures, useFigureFailures } from "@/lib/figures";
+import { RELATED, citedFigures, figureFailed, figureSrc, fit, placeFigures, ratio, relatedFigures, useFigureFailures } from "@/lib/figures";
 import type { Labels } from "@/lib/i18n";
 import type { Service } from "./hooks";
 import { WAIT_LINES_AFTER_SECONDS } from "./hooks";
@@ -208,7 +208,7 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
         <Figures turnId={turn.id} place={place} groups={groups} say={place === lead ? `${t.figsSay} ${t.figsOf(figs.groups.length, figs.pages)}` : null} t={t} onEvidence={onEvidence} />
       );
     };
-    const related = newest ? relatedFigures(sources, evidence.passages) : { shown: [], count: 0 };
+    const related = newest && RELATED ? relatedFigures(sources, evidence.passages) : { shown: [], count: 0 };
     return (
       <section className={`a${newest ? "" : " a--old"}`} data-testid="written-answer">
         <p className="label">{t.answerBy}</p>
@@ -377,6 +377,8 @@ export const RELATED_CAP = 120;
 /** A related picture's button is as wide as its picture, between these: the words under it wrap to that width. */
 const RELATED_NARROWEST = 140;
 const RELATED_WIDEST = 240;
+/** The dashed outline around a related picture and the room inside it, both sides: its button is that much wider than the picture. */
+const RELATED_FRAME = 8;
 
 /**
  * The figures of the cited pages that stand at one place of the newest answer: after its summary, or after
@@ -422,6 +424,11 @@ function Figures({ turnId, place, groups, say, t, onEvidence }: { turnId: string
  * Related pictures: the figures of pages that were found and that the answer does not cite, as one strip under
  * the answer, where the heading says so. At most eight; the strip scrolls sideways inside itself, never the page.
  * Each picture is a button that opens Evidence on its passage, and says the page it is on.
+ *
+ * Each picture says by itself that it is apart from the answer's sources: the dashed outline Evidence's graph
+ * uses for what was found and not cited, and a small tag on the picture, "not cited", which is the first words
+ * of its button's name too. A cited page's figures, in the sections, carry neither. A build with
+ * NEXT_PUBLIC_RELATED off (lib/figures.ts) draws no strip.
  */
 function Related({ turnId, shown, count, t, onEvidence }: { turnId: string; shown: RelatedFigure[]; count: number; t: Labels; onEvidence: Props["onEvidence"] }) {
   const head = `rel-${turnId}`;
@@ -435,8 +442,11 @@ function Related({ turnId, shown, count, t, onEvidence }: { turnId: string; show
           const src = figureSrc(r.figure.id);
           return src ? (
             <li key={r.figure.id}>
-              <button type="button" className="rel__link" style={{ width: Math.min(RELATED_WIDEST, Math.max(RELATED_NARROWEST, size.width)) }} onClick={(e) => onEvidence(turnId, e.currentTarget, undefined, r.index)} data-testid="related-figure">
-                <img src={src} width={size.width} height={size.height} style={ratio(r.figure)} loading="lazy" decoding="async" alt={t.figAlt(r.place, r.of, t.figKind[r.figure.class])} onError={() => figureFailed(r.figure.id)} />
+              <button type="button" className="rel__link" style={{ width: Math.min(RELATED_WIDEST, Math.max(RELATED_NARROWEST, size.width + RELATED_FRAME)) }} onClick={(e) => onEvidence(turnId, e.currentTarget, undefined, r.index)} data-testid="related-figure">
+                <span className="rel__pic">
+                  <span className="rel__tag" data-testid="related-tag">{t.relTag}</span>
+                  <img src={src} width={size.width} height={size.height} style={ratio(r.figure)} loading="lazy" decoding="async" alt={t.figAlt(r.place, r.of, t.figKind[r.figure.class])} onError={() => figureFailed(r.figure.id)} />
+                </span>
                 <span className="rel__cap">
                   <span className="rel__doc">{r.doc}</span> <span className="rel__page">{t.page} {r.page}</span><span className="vh">. {t.figsGo}</span>
                 </span>
