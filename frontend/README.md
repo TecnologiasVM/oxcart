@@ -125,6 +125,16 @@ becomes an address.
   looked at the strip, so it can be turned off without a change of code. The figures inside the sections
   have no setting. The browser tests run with it unset; one test (`tests-e2e/figures.spec.ts`) is for a
   build with it off, built and run with `NEXT_PUBLIC_RELATED=0`.
+- **Pictures found by description.** Only when a reply holds `pictures_by_description`, which the backend
+  sends with its `FIGURE_SEARCH` setting on (off by default; `backend/README.md`, "Figures"): a strip of its
+  own under the newest answer, after the related pictures and apart from them. These are not figures of
+  pages the search found: the backend found them by comparing the question with a description that a model
+  wrote of each picture, and the page is given no word of a description. The line under the heading says
+  so, and that no person has checked the descriptions. Each picture stands with its document and its page
+  and nothing else, inside the dashed outline of what is not cited, with the tag "by description", which
+  is the first words of the picture's name too. It is not a button: no passage was found with it. At most
+  eight, none taller than 120 px, each once, never a picture that a passage of the evidence carries. No
+  such key in the reply: no strip and none of its words (`tests-e2e/described.spec.ts`).
 - **The first screen's plate.** `<base>/first-screen.json`, a list of `{digest, width, height}` in order,
   read at run time: the set is changed on the host, with no build. Missing, malformed, or not there within
   two seconds: no plate, and the first screen is as it was.

@@ -49,6 +49,7 @@ backend/
 │   ├── figures.py         the figures a shown passage names, by digest
 │   ├── passage_text.py    a passage's stored text as it is shown
 │   ├── data/figures.tsv   the figures that may be named (8,082 lines: digest, width, height, class; no name)
+│   ├── data/figures-same.tsv   the figures that are the very same picture as another (digest, the first digest of its group)
 │   ├── query_service.py, graph_service.py, mena_service.py, mena_data.py    the explorer's services
 │   └── schemas.py         Pydantic v2 models of the explorer's routes
 ├── tests/                 pytest, with fakes in place of the stores and the model
@@ -130,6 +131,28 @@ in `app/data/figures.tsv` and not in `FIGURES_REMOVED`. A crop's own name is nev
 with no listed figure has no `figures` key. The model is not given the figures. The page builds each picture's
 address from its own build setting `NEXT_PUBLIC_FIGURES_BASE` and the id (`frontend/lib/figures.ts`): the response
 holds no address.
+
+**Pictures found by description** (`FIGURE_SEARCH`, off by default). Each of the 8,082 figures was described
+once, offline, by a model (claude-sonnet-5-5), and a vector was made from each description. The descriptions
+are not stored in the service, not shown and not given to the model that writes; no person has read them.
+`scripts/load_figures.py` can add to the passages' collection one object for each figure: its vector, under a
+second named vector (`figure_record`) and none under the passages' own, and five properties that are not
+searchable: `record_kind` (`figure_record`), `figure_id`, `figure_doc`, `figure_page`, `figure_class`. The
+passage search is the query it was: a figure object has no vector in the passages' index and no searchable
+text, so neither the vector search nor the keyword search can return one, and an object with no document and
+no text would be left out of the passages in any case (`backend/tests/test_figure_search.py` shows it on a
+store holding both kinds).
+
+With the setting on and figures on, the question's vector (the one already made: no added call) is also asked
+of the second vector, for objects of that kind alone, at a similarity of `FIGURE_SEARCH_FLOOR` or more. The
+reply then carries `pictures_by_description`: at most eight of `{"id", "width", "height", "class", "doc_id",
+"page", "score"}`, best first. A picture is left out when its id is not in `app/data/figures.tsv` or is in
+`FIGURES_REMOVED`, when a shown passage carries it already, and when it is the same picture as one already
+kept or carried: `app/data/figures-same.tsv` lists the crops that are the very same pixels. Two different
+crops of one stamp (another scan, another size) are not told apart. With the
+setting off, with no figure object in the store, with no vector for the question, or when that search fails
+or has not answered one second after the cards and the passages, the reply has no such key and is what it
+was. The model that writes is given nothing of these pictures, and the deep mode does not ask for them.
 
 ## The written answer: `POST /api/chat`
 
@@ -756,6 +779,10 @@ unless set.
 | **Figures** | | |
 | `FIGURES_BASE` | | The figures host, `https://...` (`http://127.0.0.1` or `localhost` for tests). Unset, or any other address: figures are off. It must name the same host as the page's `NEXT_PUBLIC_FIGURES_BASE` |
 | `FIGURES_REMOVED` | | Comma-separated ids never named. A removal takes effect with a restart; remove the file from the host too: a conversation kept in a browser keeps the ids it was shown |
+| `FIGURE_SEARCH` | off | Pictures found by description (see "Figures" above): `1`, `true`, `yes` or `on`, with `FIGURES_BASE` set and the figure objects loaded in the store. Off, a reply is what it was |
+| `FIGURE_SEARCH_FLOOR` | `0.50` | The least similarity (1 less the cosine distance, 0 to 1) between the question's vector and a picture's for the picture to be returned. A setting, not a measured threshold |
+| `FIGURE_SEARCH_PICTURES` | `8` | The most pictures of a reply, 1 to 8 |
+| `FIGURE_SEARCH_VECTOR` | `figure_record` | The named vector the figure objects hold |
 | **The web** | | |
 | `ASK_WEB` | on with a search key | The web: one search a question, its pages as sources of the answer. `off` (`0`, `false`, `no`) turns it off whatever keys are set; `on` without a key changes only how an answer says what it covers |
 | `TAVILY_PAID_API_KEY` | | The first search key: advanced searches, used until the service refuses it |
@@ -871,6 +898,14 @@ only). At build time:
 
 **Literature cluster.** `scripts/load_cluster.py` rebuilds the collection on a Weaviate Cloud cluster from an
 export (passages and their stored vectors). The export is not in this repository.
+
+**Figure objects.** `scripts/load_figures.py <data folder>` adds the figure objects to that collection without
+making it again: it adds the five properties and the second named vector when they are missing, then the
+objects, each under an id made from the figure's id, so a second load adds nothing. `--dry-run` reads and
+counts and writes nothing. `--undo` deletes the objects by their ids and checks that the passages are as many
+as before; the properties and the named vector stay in the collection's definition, and
+`scripts/load_cluster.py --replace` is what takes them out. The data folder (ids, document, page, class and
+vectors) is not in this repository.
 
 ## Dependencies
 

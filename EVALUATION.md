@@ -25,7 +25,9 @@ its pages given to the writer as sources beside the cards and the passages, meas
 [The deep mode](#the-deep-mode) is about a second mode a visitor can choose: a plan, more searches, pages
 opened whole, a grader and a longer answer, measured in two runs of twelve questions on 5 December 2026 with
 Claude Haiku 5.5 writing, the second after four changes; two of those changes touch the quick mode and were
-not measured on it. The file
+not measured on it.
+[Pictures found by description](#pictures-found-by-description-not-measured) is about a setting that is off
+by default: no run in this file was made with it on. The file
 ends with other limits, the numbers that have no published record, notes on the data, and the commands that run
 it.
 
@@ -2184,6 +2186,27 @@ the deep writer was not measured: it wrote the answers a model read in private, 
 four changes and five of them once more after, with no judge and no person reading; the three answers to
 one of those questions of which only counts were kept; and the three answers of the look above. No
 judged run was made through the public service.
+
+## Pictures found by description: not measured
+
+The backend has a setting, `FIGURE_SEARCH`, off by default ([backend/README.md](backend/README.md), "Figures").
+With it on, and with one object for each figure loaded beside the passages, a reply can also hold up to eight
+pictures found by comparing the question's vector with a vector made from a description of each picture. The
+page shows them in a strip of their own, apart from the answer and from the related pictures. No run in this
+file was made with the setting on, and nothing of it was measured on the test set.
+
+- **The descriptions.** 8,082 pictures, each described once, offline, by claude-sonnet-5-5. The descriptions
+  are not stored in the service, not shown and not given to the model that writes. No person has read them.
+- **A model's count, not a measure.** On six themes fixed beforehand, asked in English and in Spanish, a model
+  (gpt-6.2-astra) said yes for 88 of the 96 nearest pictures, 62 of 67 different ones. The text of the
+  picture's own page names the theme for 23 of those 67.
+- **The floor.** `FIGURE_SEARCH_FLOOR`, the similarity under which a picture is not returned, is a setting and
+  not a measured threshold.
+- **The same picture twice.** Crops that are the very same pixels are shown once
+  (`backend/app/data/figures-same.tsv`). Two different crops of one stamp are not told apart.
+- **The passages.** The passage search is the query it was, and a figure object cannot come back from it
+  (`backend/tests/test_figure_search.py`, on a store holding both kinds). The count of passages that the eval
+  records (`eval/stores.py`) leaves the figure objects out.
 
 ## Other limits
 

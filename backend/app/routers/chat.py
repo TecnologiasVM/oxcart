@@ -284,7 +284,9 @@ async def chat(payload: ChatRequest, request: Request) -> StreamingResponse:
     writer = answer_model.WritersInOrder(first, state.answer_model, state.premium_allowance.take) if first is not None else None
     searching = getattr(state, "web_search", None)      # the web inside the answer: only when it is on
     deep_first = getattr(state, "deep_first", None) if in_depth else None
-    deps = answer_graph.Deps(retrieve=lambda q, also=None: ask_service.gather(q, state.ask, also),
+    # the deep mode's searches ask for no picture found by description: its evidence carries none
+    steps = ask_service.without_pictures(state.ask) if in_depth else state.ask
+    deps = answer_graph.Deps(retrieve=lambda q, also=None: ask_service.gather(q, steps, also),
                              model=state.answer_model, take=state.answer_allowance.take,
                              evidence_sent=threading.Event(), writer=writer, progress=said,
                              web=searching.question() if searching is not None and not in_depth else None,

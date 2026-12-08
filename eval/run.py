@@ -48,7 +48,7 @@ def run_arms(questions: list[dict], k: int, with_app: bool) -> tuple[dict, dict]
     results: dict[str, dict] = {}
     try:
         coll = client.collections.get(name)
-        count = coll.aggregate.over_all(total_count=True).total_count
+        count = stores.passages(coll)        # passages: figure objects, where there are any, are not counted
         dims = int(target[1:]) if target and target[1:].isdigit() else None
         table = arms.all_arms(alphas=ALPHAS)
         for q in questions:

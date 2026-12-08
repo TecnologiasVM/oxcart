@@ -13,7 +13,16 @@ digest, width, height and class, one line each, no name) and not in ``FIGURES_RE
 ``FIGURES_BASE`` figures are off: nothing is named, and the response is what it was before figures.
 
 Class A is a stamp; class B a cover or a postal marking. The page builds its alt text from the class
-and the figure's place; nothing about a figure is written by a model.
+and the figure's place; nothing that is shown or said about a figure is written by a model.
+
+**Pictures found by description** (settings.FIGURE_SEARCH, off by default; ask_service.py). The store can
+hold one object for each figure: the names below are its kind and its properties. Its vector was made from
+a description a model wrote of the picture, offline; no word of a description is in the store, in this
+service or on the page. ``described`` says which of the store's hits may be shown.
+
+Some crops are the very same picture, pixel for pixel. ``data/figures-same.tsv``
+lists them: a digest and the first digest of its group. Two digests of one group are one picture here. Two
+different crops of one stamp (another scan, another size) are not told apart from two stamps.
 """
 
 from __future__ import annotations
@@ -27,6 +36,11 @@ from pathlib import Path
 from app import settings
 
 SHIPPED = Path(__file__).resolve().parent / "data" / "figures.tsv"
+SAME = Path(__file__).resolve().parent / "data" / "figures-same.tsv"
+# A figure object in the store (scripts/load_figures.py writes these names; a test holds the two files equal).
+# None of its properties is read by the keyword search, and none is a property of a passage.
+KIND_PROPERTY, KIND = "record_kind", "figure_record"
+ID_PROPERTY, DOC_PROPERTY, PAGE_PROPERTY, CLASS_PROPERTY = "figure_id", "figure_doc", "figure_page", "figure_class"
 DIGEST_CHARS = 20
 _DIGEST = re.compile(r"[0-9a-f]{20}")
 # the target of a Markdown image, one level of parentheses allowed inside it (as passage_text reads it)
@@ -58,6 +72,27 @@ def read_list(path: Path) -> dict[str, tuple[int, int, str]]:
 def shipped() -> dict[str, tuple[int, int, str]]:
     """The list the backend ships with, read once."""
     return read_list(SHIPPED)
+
+
+def read_same(path: Path) -> dict[str, str]:
+    """``{digest: the first digest of its group}`` from the list of crops that are the very same picture."""
+    first: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.split("\t")
+        if len(parts) == 2 and _DIGEST.fullmatch(parts[0]) and _DIGEST.fullmatch(parts[1]):
+            first[parts[0]] = parts[1]
+    return first
+
+
+@lru_cache(maxsize=1)
+def same() -> dict[str, str]:
+    """The shipped list of same pictures, read once."""
+    return read_same(SAME)
+
+
+def picture(d: str) -> str:
+    """The picture a digest shows: the first digest of its group of same crops, or the digest itself."""
+    return same().get(d, d)
 
 
 def removed() -> frozenset[str]:
@@ -95,4 +130,30 @@ def of_passage(text: str, known: dict[str, tuple[int, int, str]] | None = None) 
             continue
         width, height, kind = known[d]
         out.append({"id": d, "width": width, "height": height, "class": kind})
+    return out
+
+
+def described(hits: list[dict], taken: list[str], limit: int, known: dict[str, tuple[int, int, str]] | None = None) -> list[dict]:
+    """Of the figure search's hits, best first, the pictures a response may show, at most ``limit``.
+
+    A hit is left out when its digest is not in the list (the shipped one by default) or is in
+    ``FIGURES_REMOVED``, when its picture is one of ``taken`` (the digests the shown passages name), or
+    when its picture was kept already: by ``picture``, so two crops with the very same pixels count once.
+    What is returned of a hit: digest, pixel size and class from the list, and the document, the page and
+    the similarity the store gave. Nothing else of the store's object is returned.
+    """
+    known = shipped() if known is None else known
+    gone = removed()
+    seen = {picture(d) for d in taken}
+    out: list[dict] = []
+    for hit in hits:
+        d = str(hit.get("id") or "").strip().lower()
+        if len(out) >= limit:
+            break
+        if not _DIGEST.fullmatch(d) or d in gone or d not in known or picture(d) in seen:
+            continue
+        seen.add(picture(d))
+        width, height, kind = known[d]
+        out.append({"id": d, "width": width, "height": height, "class": kind,
+                    "doc_id": hit.get("doc_id"), "page": hit.get("page"), "score": hit.get("score")})
     return out

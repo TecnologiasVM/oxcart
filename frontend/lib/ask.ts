@@ -7,8 +7,8 @@
  * page in this browser's local storage (see lib/conversation.ts).
  */
 import { API_BASE, stripVectors } from "./api";
-import type { Figure } from "./figures";
-import { keepFigures } from "./figures";
+import type { DescribedPicture, Figure } from "./figures";
+import { keepDescribed, keepFigures } from "./figures";
 import type { WebTicket } from "./web";
 
 export type Mode = {
@@ -66,6 +66,9 @@ export type AskAnswer = {
   issues: Issue[];
   passages: Passage[];
   searches?: Search[]; // both texts, when the literature was searched in both languages
+  // pictures found by comparing the question with a model's description of each picture; only when the
+  // backend's FIGURE_SEARCH setting is on and some were found. The model that writes is given nothing of them
+  pictures_by_description?: DescribedPicture[];
   timings: Record<string, number>;
 };
 
@@ -300,9 +303,14 @@ function clean(answer: AskAnswer): AskAnswer {
     const kept = keepFigures(figures);
     return kept ? { ...rest, figures: kept } : rest;
   });
-  const { searches, ...rest } = answer;
+  const { searches, pictures_by_description, ...rest } = answer;
   const both = keepSearches(searches);
-  return { ...rest, issues: stripVectors(answer.issues ?? []), passages, ...(both ? { searches: both } : {}) };
+  // the pictures found by description are kept as the figures are: an id, a size, a class, a document and a page
+  const described = keepDescribed(pictures_by_description);
+  return {
+    ...rest, issues: stripVectors(answer.issues ?? []), passages, ...(both ? { searches: both } : {}),
+    ...(described ? { pictures_by_description: described } : {}),
+  };
 }
 
 const CALLOUTS: CalloutKind[] = ["contradiction", "caution", "open_question"];

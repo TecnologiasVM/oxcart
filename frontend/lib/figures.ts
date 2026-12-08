@@ -1,6 +1,7 @@
 /*
  * Pictures from the figures host: the figures of the cited pages, the figures of the pages that were found and
- * not cited, and the first screen's plate.
+ * not cited, the pictures found by description (only when the backend sends some: its FIGURE_SEARCH setting,
+ * off by default), and the first screen's plate.
  *
  * The page builds every picture's address itself, from one build setting and an id:
  *
@@ -22,6 +23,11 @@ import type { AnswerLayout, AnswerSentence, AnswerSource, Passage } from "./ask"
 export type FigureClass = "A" | "B";
 /** A figure as the backend names it: its public id (a digest), its pixel size, its class (A a stamp, B a cover or a postal marking). */
 export type Figure = { id: string; width: number; height: number; class: FigureClass };
+/**
+ * A picture found by description: a figure and the document and page it was cropped from. The backend sends
+ * these only with its FIGURE_SEARCH setting on (backend/app/figures.py). No word of a description comes with it.
+ */
+export type DescribedPicture = Figure & { doc_id: string; page: number | null };
 /** One picture of the first screen's plate. */
 export type PlateItem = { digest: string; width: number; height: number };
 
@@ -207,6 +213,43 @@ export function relatedFigures(sources: AnswerSource[], passages: Passage[]): { 
     });
   });
   return { shown: all.slice(0, RELATED_MAX), count: all.length };
+}
+
+// ---------------------------------------------------------------- pictures found by description
+
+export const DESCRIBED_MAX = 8; // the most pictures the strip of pictures found by description shows
+
+/** What a response keeps of its pictures found by description: the well-formed ones (an id, a size, a class, a document, a page or none), each once. */
+export function keepDescribed(list: unknown): DescribedPicture[] | undefined {
+  if (!Array.isArray(list)) return undefined;
+  const kept: DescribedPicture[] = [];
+  for (const f of list as Partial<DescribedPicture>[]) {
+    if (!f || typeof f.id !== "string" || !ID_RULE.test(f.id) || !side(f.width) || !side(f.height)) continue;
+    if ((f.class !== "A" && f.class !== "B") || typeof f.doc_id !== "string" || !f.doc_id.trim()) continue;
+    if (kept.some((k) => k.id === f.id)) continue;
+    const page = typeof f.page === "number" && Number.isInteger(f.page) && f.page > 0 ? f.page : null;
+    kept.push({ id: f.id, width: f.width, height: f.height, class: f.class, doc_id: f.doc_id.trim(), page });
+  }
+  return kept.length ? kept : undefined;
+}
+
+/**
+ * The pictures found by description that the strip draws, in the order they were found: each once, never one
+ * that a passage of the evidence carries (those stand in the answer, in the related pictures or in Evidence),
+ * never one whose file is known to be missing, at most eight. With pictures off in the build: none.
+ */
+export function describedPictures(list: DescribedPicture[] | undefined, passages: Passage[]): DescribedPicture[] {
+  if (!FIGURES_BASE || !Array.isArray(list)) return [];
+  const taken = new Set<string>();
+  for (const p of passages) for (const f of keepFigures((p as { figures?: unknown }).figures) ?? []) taken.add(f.id);
+  const out: DescribedPicture[] = [];
+  for (const f of keepDescribed(list) ?? []) {
+    if (taken.has(f.id) || failed.has(f.id)) continue;
+    taken.add(f.id);
+    out.push(f);
+    if (out.length === DESCRIBED_MAX) break;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the first screen's plate

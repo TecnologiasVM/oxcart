@@ -51,6 +51,22 @@ def weaviate_target():
     return client, collection, vector, label
 
 
+# The figure objects that scripts/load_figures.py may add to the passages' collection (backend/app/figures.py).
+FIGURE_KIND = ("record_kind", "figure_record")
+
+
+def passages(coll) -> int:
+    """How many passages a collection holds: its objects, less the figure objects (none where the collection
+    has no such property). The count the eval records is a count of passages, with the figures loaded or not."""
+    from weaviate.classes.query import Filter
+
+    total = coll.aggregate.over_all(total_count=True).total_count
+    name, kind = FIGURE_KIND
+    if not any(p.name == name for p in coll.config.get().properties):
+        return total
+    return total - coll.aggregate.over_all(total_count=True, filters=Filter.by_property(name).equal(kind)).total_count
+
+
 def data_file(name: str) -> Path:
     """A test-set file: the working copy under local-data/eval/ when there is one, else the published one in eval/data/.
 
