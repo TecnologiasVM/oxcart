@@ -207,6 +207,29 @@ def figures_base_ok(base: str) -> bool:
     return bool(_FIGURES_BASE.fullmatch(base or ""))
 
 
+# Pictures found by description (ask_service.py, "Pictures found by description"). Off unless FIGURE_SEARCH
+# is on, and only with figures on (FIGURES_BASE). The store then holds, beside the passages, one object for
+# each figure (scripts/load_figures.py): a vector under FIGURE_SEARCH_VECTOR and the figure's digest,
+# document, page and class. With the setting off, or with no such object in the store, a response is what
+# it was.
+# FIGURE_SEARCH_PICTURES: the most pictures of a response, never more than 8.
+# FIGURE_SEARCH_FLOOR: a picture is returned only when its similarity to the question (1 - the cosine
+# distance) is at least this. A setting, not a measured threshold (EVALUATION.md, "Pictures found by
+# description: not measured").
+def _similarity(name: str, default: float) -> float:
+    try:
+        value = float(os.getenv(name, "") or default)
+    except ValueError:
+        return default
+    return value if 0.0 <= value <= 1.0 else default
+
+
+FIGURE_SEARCH: bool = _flag("FIGURE_SEARCH")
+FIGURE_SEARCH_VECTOR: str = _str("FIGURE_SEARCH_VECTOR", "figure_record")
+FIGURE_SEARCH_PICTURES: int = min(8, max(1, _int("FIGURE_SEARCH_PICTURES", 8)))
+FIGURE_SEARCH_FLOOR: float = _similarity("FIGURE_SEARCH_FLOOR", 0.50)
+
+
 # ---------------------------------------------------------------------------
 # The written answer (POST /api/chat)
 # ---------------------------------------------------------------------------

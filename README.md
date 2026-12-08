@@ -504,6 +504,11 @@ Not built. No order and no date.
 - **More of the web.** In the quick mode one search of five results is read for a question, from the search
   service's own pieces of each page. The deep mode opens pages whole. In neither is a page kept after its
   answer, and no picture is read.
+- **Pictures found by description, turned on.** The code is here behind a setting that is off, and nothing of
+  it was measured: each of the 8,082 figures of the literature was described once, offline, by a model, and
+  with the setting on the question page can show pictures found by those descriptions, in a strip of their
+  own. The descriptions are not stored in the service, not shown and not given to the model that writes; no
+  person has read them ([EVALUATION.md](EVALUATION.md#pictures-found-by-description-not-measured)).
 - **A photo of a stamp as the question.**
 - **Reading the source PDFs again.** Not measured: the literature's text was extracted once.
 - **A picture of the stamp on a catalogue answer.** No catalogue card has one today.
@@ -546,7 +551,7 @@ Not built. No order and no date.
 | `frontend/` | The page (Next.js): the question page and the explorer under `/research`. See its [README](frontend/README.md). |
 | `oxcart/` | The modules the backend and the eval share, as a Python package: settings, the catalogue lookup, retrieval. Installed with `python -m pip install -e .`. |
 | `eval/` | The evaluations: retrieval (measures, search arms, the catalogue question generator, pooling, page judging, scoring) and the written answers (`chat_arm.py`, `answer_judge.py`; `deep_table.py` for the deep mode). Results and method in [EVALUATION.md](EVALUATION.md). |
-| `scripts/` | `with-key.sh`: runs one command with keys taken from the machine's secret store, without writing them to a file. `load_cluster.py`: rebuilds the literature collection on a Weaviate Cloud cluster from an export. `servers.py`: starts, checks and stops the backend and the frontend on this machine. |
+| `scripts/` | `with-key.sh`: runs one command with keys taken from the machine's secret store, without writing them to a file. `load_cluster.py`: rebuilds the literature collection on a Weaviate Cloud cluster from an export. `load_figures.py`: adds to that collection, or takes out of it, one object for each figure, for the pictures found by description. `servers.py`: starts, checks and stops the backend and the frontend on this machine. |
 | `neo4j_utils/` | Loading the Mena catalogue into Neo4j, indexes, search, and a Cypher cookbook. |
 | `pipeline/` | Parsing, chunking, enrichment and indexing of the literature; catalogue parsing. `pipeline/first_issue_graph/` holds the First Issue graph build and linker; start with its [README](pipeline/first_issue_graph/README.md); the audit of the First Issue evidence graph is its [EVALUATION.md](pipeline/first_issue_graph/EVALUATION.md). |
 | `notebooks/` | Research notebooks, without outputs, including the earlier Gradio question-answering prototype. |

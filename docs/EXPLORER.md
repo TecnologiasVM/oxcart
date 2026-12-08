@@ -51,6 +51,8 @@ Scanned literature (PDF)                       Mena 2018 catalogue
 - **A quality tier.** The default evidence set is links with score 6 or more and no competing signal: 232 passages.
 - **Two catalogue systems joined.** A Mena number resolves to its Scott equivalent and back.
 - **Figures by page.** Images cropped from the cited pages are attached by document and page, not by similarity.
+  (The question page's pictures found by description, a setting that is off by default, are another path:
+  `backend/README.md`, "Figures".)
 - **Nothing is generated.** The query path makes no language-model call. Its Weaviate search is keyword search
   (BM25) by default, with a hybrid pass added when an OpenAI key is set.
 

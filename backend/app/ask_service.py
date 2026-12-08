@@ -28,6 +28,21 @@ first connection to the embedding service. Both are now opened as the process st
 the background, as the graph link is (graph_link.py); the health route reports where each
 one is.
 
+**Pictures found by description** (only with FIGURE_SEARCH on and figures on; settings.py). Beside the
+passages the store can hold one object for each figure of the literature (scripts/load_figures.py): the
+figure's digest, document, page and class, and one vector, kept under a second name
+(FIGURE_SEARCH_VECTOR). That vector was made, offline, from a description a model wrote of the picture; the
+description itself is not in the store, in this service or in any response. A figure object has no vector
+under the passages' name and no property the keyword search reads, so neither passage search can return
+it (tests/test_figure_search.py proves it on a store holding both kinds). When the setting is on, the
+question's own vector, the one already made, is also compared with the figures' vectors: at most
+FIGURE_SEARCH_PICTURES pictures whose similarity is at least FIGURE_SEARCH_FLOOR come back under
+``pictures_by_description``, each once, and never one that a shown passage already names
+(figures.described). They are no part of the evidence: the model that writes is given nothing of them
+(answer_graph.sources_of reads the cards and the passages only), and nothing about how an answer is written
+changes. With the setting off, without figures, or with no figure object in the store, the response is
+what it was.
+
 The three steps are plain callables kept on ``AskDeps`` so tests replace them with fakes.
 Logs carry error CLASS names only: never a question, a key, an address or a store's message.
 """
@@ -44,7 +59,7 @@ import time
 import unicodedata
 import concurrent.futures
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, is_dataclass, replace
 from typing import Any, Callable, Optional
 
 from app import figures, openai_api, settings
@@ -56,6 +71,14 @@ from oxcart import config, language
 log = logging.getLogger("oxcart.ask")
 
 PASSAGE_PROPERTIES = ["doc_id", "page_number", "chunk_type", "text", "text_original"]
+# What is read of a figure object: its digest, document and page. Its class and size are the shipped list's.
+FIGURE_PROPERTIES = [figures.ID_PROPERTY, figures.DOC_PROPERTY, figures.PAGE_PROPERTY]
+# The figure search asks the store for this many times FIGURE_SEARCH_PICTURES: some of what it returns is
+# the same picture twice, or a picture a shown passage already names.
+PICTURES_ASKED = 3
+# ... and is waited for at most this long after the cards and the passages are in: it never holds a response
+# longer. Not there by then: the response has no such pictures.
+PICTURES_WAIT_SECONDS = 1.0
 
 # Shown on the page as things to try. From the published test set (eval/data).
 EXAMPLES = [
@@ -76,6 +99,8 @@ class AskDeps:
     verify_human: Callable[[str], str]
     # Several texts in one request: [vector or None, ...] in the texts' order. None: ``embed`` once per text.
     embed_all: Optional[Callable[[list], list]] = None
+    # (vector, limit) -> the figure objects nearest to the question, best first. None: no figure search.
+    pictures: Optional[Callable[[list, int], list]] = None
     close: Callable[[], None] = lambda: None
     warm: Callable[[], None] = lambda: None          # start opening, in the background, what the first question needs
     states: Callable[[], dict] = lambda: {"literature": "not started", "embedding": "not started"}   # for the health route
@@ -399,6 +424,11 @@ class Literature(WarmedInBackground):
                 passages = []
                 for o in result.objects:
                     p = o.properties
+                    if not (p.get("doc_id") or p.get("text_original") or p.get("text")):
+                        # not a passage: every passage has a document or a text. A figure object has neither,
+                        # and the store does not return one here (the module's note); this is a second lock.
+                        log.warning("literature search: an object that is not a passage was left out")
+                        continue
                     score = (1.0 - o.metadata.distance) if vector and o.metadata.distance is not None else o.metadata.score
                     passages.append({"id": str(o.uuid) if getattr(o, "uuid", None) else None,
                                      "doc_id": p.get("doc_id"), "page": p.get("page_number"),
@@ -415,6 +445,40 @@ class Literature(WarmedInBackground):
                 self._give_back(generation, failed)         # a failed search retires its own client, no other
         self.state = "unavailable"
         raise Unavailable(last)
+
+    def pictures(self, vector: list, limit: int) -> list:
+        """The figure objects nearest to a question's vector, best first, at most ``limit``: only objects of
+        the figure kind, only by the figures' own vector, only those at least FIGURE_SEARCH_FLOOR similar.
+        Each is {"id": the figure's digest, "doc_id", "page", "score": the similarity}.
+
+        One try. A failure raises Unavailable and changes nothing else: the passages' client is not retired
+        and the literature's state is not touched (a store with no figure object in its schema fails here
+        on every question, and the response is then what it was)."""
+        from weaviate.classes.query import Filter, MetadataQuery
+
+        try:
+            generation, client = self._borrow()
+        except Exception as exc:
+            raise Unavailable(type(exc).__name__) from None
+        try:
+            collection = client.collections.get(config.OXCART_COLLECTION)
+            result = collection.query.near_vector(
+                near_vector=vector, limit=limit, target_vector=settings.FIGURE_SEARCH_VECTOR,
+                distance=round(1.0 - settings.FIGURE_SEARCH_FLOOR, 6),
+                filters=Filter.by_property(figures.KIND_PROPERTY).equal(figures.KIND),
+                return_properties=FIGURE_PROPERTIES, return_metadata=MetadataQuery(distance=True))
+            hits = []
+            for o in result.objects:
+                p = o.properties
+                if o.metadata.distance is None or not p.get(figures.ID_PROPERTY):
+                    continue
+                hits.append({"id": str(p.get(figures.ID_PROPERTY)), "doc_id": p.get(figures.DOC_PROPERTY),
+                             "page": p.get(figures.PAGE_PROPERTY), "score": round(1.0 - float(o.metadata.distance), 4)})
+            return hits
+        except Exception as exc:
+            raise Unavailable(type(exc).__name__) from None
+        finally:
+            self._give_back(generation, False)
 
 
 # --------------------------------------------------------------------------- the answer
@@ -618,6 +682,12 @@ def _other(lang: str) -> str:
     return "en" if lang == "es" else "es"
 
 
+def without_pictures(deps: Any) -> Any:
+    """The same steps with no figure search: for the deep mode, whose evidence is built from several searches
+    and carries no picture found by description. It then asks the store nothing more than it did."""
+    return replace(deps, pictures=None) if is_dataclass(deps) and not isinstance(deps, type) else deps
+
+
 def answer(question: str, deps: AskDeps, also: Optional[dict] = None) -> dict:
     """Run the three steps. Raises Unavailable only when neither store answered in time.
 
@@ -673,13 +743,21 @@ def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional
     # later is dropped. With a second text the literature is searched twice, side by side: the question's
     # search returns what it returned before, the other's as many and the few that can be added (``join``).
     futures = {"catalogue": _CATALOGUE.submit(_timed, "catalogue", lambda: deps.lookup(question, vector))}
+    # the pictures found by description, when the setting is on: the question's own vector, the figures' vector
+    with_pictures = bool(vector) and deps.pictures is not None and settings.FIGURE_SEARCH and figures.on()
+    if with_pictures:
+        futures["pictures"] = _LITERATURE.submit(
+            _timed, "pictures", lambda: deps.pictures(vector, settings.FIGURE_SEARCH_PICTURES * PICTURES_ASKED))
     if also:
         futures["literature"] = _LITERATURE.submit(_timed, "literature", lambda: deps.search(question, vector, keep))
         futures["literature_also"] = _LITERATURE.submit(_timed, "literature", lambda: deps.search(second, vectors[1], keep + extra))
     else:
         futures["literature"] = _LITERATURE.submit(_timed, "literature", lambda: deps.search(question, vector))
     submitted = time.time()
-    concurrent.futures.wait(futures.values(), timeout=settings.ASK_STORE_SECONDS)
+    concurrent.futures.wait([f for name, f in futures.items() if name != "pictures"], timeout=settings.ASK_STORE_SECONDS)
+    if with_pictures:
+        left = settings.ASK_STORE_SECONDS - (time.time() - submitted)
+        concurrent.futures.wait([futures["pictures"]], timeout=max(0.0, min(left, PICTURES_WAIT_SECONDS)))
     found: dict = {}
     for name, future in futures.items():
         if future.done():
@@ -690,6 +768,7 @@ def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional
             timings[f"{name}_ms"] = int((time.time() - submitted) * 1000)
             log.warning("%s deadline", name)
     issues, passages = found["catalogue"], found["literature"]
+    pictures_ms = timings.pop("pictures_ms", None)     # said only in a response that has such pictures
 
     searches = None
     if also:
@@ -739,6 +818,13 @@ def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional
             if named:
                 entry["figures"] = named
         shown.append(entry)
+    described = []
+    if with_pictures and found.get("pictures"):
+        # never a picture a shown passage names already: those stand in the answer or among the related ones
+        taken = [f["id"] for entry in shown for f in entry.get("figures") or []]
+        described = figures.described(found["pictures"], taken, settings.FIGURE_SEARCH_PICTURES)
+        if described:
+            timings["pictures_ms"] = pictures_ms
     timings["total_ms"] = int((time.time() - started) * 1000)
     return {
         "question": question,
@@ -750,6 +836,7 @@ def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional
         "issues": _without_vectors(issues or [])[: settings.ASK_ISSUES],
         "passages": shown,
         **({"searches": searches} if searches else {}),
+        **({"pictures_by_description": described} if described else {}),
         "timings": timings,
     }
 
@@ -768,5 +855,5 @@ def default_deps(link: GraphLink) -> AskDeps:
         embedder.close()
 
     return AskDeps(embed=embedder, embed_all=embedder.all, lookup=make_lookup(link), search=literature.search,
-                   verify_human=public_guard.verify_turnstile, close=close, warm=warm,
+                   pictures=literature.pictures, verify_human=public_guard.verify_turnstile, close=close, warm=warm,
                    states=lambda: {"literature": literature.state, "embedding": embedder.state})

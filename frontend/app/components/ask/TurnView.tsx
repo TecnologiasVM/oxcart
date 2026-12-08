@@ -31,8 +31,8 @@ import { FEEDBACK } from "@/lib/feedback";
 import type { TurnFeedback } from "@/lib/feedback";
 import type { Turn } from "@/lib/conversation";
 import { sourceTitle } from "@/lib/evidence-text";
-import type { FigureGroup, RelatedFigure } from "@/lib/figures";
-import { RELATED, citedFigures, figureFailed, figureSrc, fit, placeFigures, ratio, relatedFigures, useFigureFailures } from "@/lib/figures";
+import type { DescribedPicture, FigureGroup, RelatedFigure } from "@/lib/figures";
+import { RELATED, citedFigures, describedPictures, figureFailed, figureSrc, fit, placeFigures, ratio, relatedFigures, useFigureFailures } from "@/lib/figures";
 import type { Labels } from "@/lib/i18n";
 import type { Service } from "./hooks";
 import { WAIT_LINES_AFTER_SECONDS } from "./hooks";
@@ -216,6 +216,8 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
       );
     };
     const related = newest && RELATED ? relatedFigures(sources, evidence.passages) : { shown: [], count: 0 };
+    // found by description: only when the response holds some (the backend's setting), and never a picture a passage carries
+    const described = newest ? describedPictures(evidence.pictures_by_description, evidence.passages) : [];
     // the marks: under every written answer, the newest and the older ones, live or stored, in a build that offers them
     const marks = FEEDBACK && <Feedback turn={turn} t={t} onFeedback={onFeedback} />;
     return (
@@ -257,6 +259,7 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
               {marks}
             </div>
             {related.shown.length > 0 && <Related turnId={turn.id} shown={related.shown} count={related.count} t={t} onEvidence={onEvidence} />}
+            {described.length > 0 && <Described turnId={turn.id} shown={described} t={t} />}
           </>
         ) : (
           <>
@@ -464,6 +467,46 @@ function Related({ turnId, shown, count, t, onEvidence }: { turnId: string; show
                   <span className="rel__doc">{r.doc}</span> <span className="rel__page">{t.page} {r.page}</span><span className="vh">. {t.figsGo}</span>
                 </span>
               </button>
+            </li>
+          ) : null;
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Pictures found by description: a strip of its own under the answer, after the related pictures and apart from
+ * them. The backend found them by comparing the question with a description that a model wrote of each picture
+ * (its FIGURE_SEARCH setting; off, the response holds none and nothing is drawn). The page is given no word of
+ * a description: each picture stands with the document and the page it was cropped from, and nothing else.
+ *
+ * No passage was found with these pictures, so one is not a button: there is nothing of the evidence to open.
+ * Each carries the dashed outline of what the answer does not cite and its own tag, "by description", which is
+ * the first words of the picture's name too. The line under the heading says what they are and that no person
+ * has checked the descriptions.
+ */
+function Described({ turnId, shown, t }: { turnId: string; shown: DescribedPicture[]; t: Labels }) {
+  const head = `desc-${turnId}`;
+  return (
+    <div className="rel rel--desc" role="group" aria-labelledby={head} data-testid="described-pictures">
+      <p className="label" id={head}>{t.descTitle}</p>
+      <p className="rel__say">{t.descSay}</p>
+      <ul className="rel__strip">
+        {shown.map((f) => {
+          const size = fit(f.width, f.height, RELATED_CAP);
+          const src = figureSrc(f.id);
+          return src ? (
+            <li key={f.id}>
+              <figure className="rel__item" style={{ width: Math.min(RELATED_WIDEST, Math.max(RELATED_NARROWEST, size.width + RELATED_FRAME)) }} data-testid="described-picture">
+                <span className="rel__pic">
+                  <span className="rel__tag" aria-hidden="true" data-testid="described-tag">{t.descTag}</span>
+                  <img src={src} width={size.width} height={size.height} style={ratio(f)} loading="lazy" decoding="async" alt={t.descAlt(t.figKind[f.class])} onError={() => figureFailed(f.id)} />
+                </span>
+                <figcaption className="rel__cap">
+                  <span className="rel__doc">{f.doc_id}</span>{f.page !== null && <> <span className="rel__page">{t.page} {f.page}</span></>}
+                </figcaption>
+              </figure>
             </li>
           ) : null;
         })}

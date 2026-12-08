@@ -4870,6 +4870,24 @@ html:has(main.how) footer.site-foot {
 .rel__link:hover .rel__pic {
   background: var(--well);
 }
+/* a picture found by description (.rel--desc): the same frame and tag, and no button, for it has no passage to open */
+.rel__item {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin: 0;
+  color: var(--color-ink);
+}
+/* the frame is as wide as its item, never narrower than its tag: a narrow picture stands at its left */
+.rel__item .rel__pic {
+  min-width: 100%;
+}
+.rel__item img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: var(--color-paper-3);
+}
 .rel__tag {
   position: absolute;
   top: 0;
