@@ -3,6 +3,7 @@
     python scripts/load_figures.py <data folder> --dry-run            says what would be done; writes nothing
     python scripts/load_figures.py <data folder>                      loads
     python scripts/load_figures.py <data folder> --undo               deletes those objects, by their ids
+    python scripts/load_figures.py <data folder> --index hfresh|flat  the index kind of the figures' vector (below)
 
 The service can then find pictures by description (FIGURE_SEARCH; backend/app/ask_service.py). The data
 folder is not in this repository and is never to be: it is kept in a private place. It holds
@@ -27,8 +28,8 @@ What a load does, in this order, stopping at the first thing that is not as expe
 - counts the collection: its objects that are not figures must be --passages (41,126), and passages plus
   figures must stay under 100,000 objects;
 - adds to the collection what a figure object needs and it does not have yet: five properties that the
-  keyword search does not read, and a second named vector (a flat index, cosine distance). The collection is
-  not made again and no passage is touched;
+  keyword search does not read, and a second named vector (cosine distance, on the index kind of --index).
+  The collection is not made again and no passage is touched;
 - loads the figures: an object's id is made from the figure's digest, so a second load replaces and never
   doubles. An object has a vector under the second name only, none under the passages' name;
 - counts again: the figures are all there, the passages are as many as before, and a search of the
@@ -38,6 +39,13 @@ What a load does, in this order, stopping at the first thing that is not as expe
 again and that no figure of the folder is left. It does not remove the five properties or the second named
 vector from the collection's definition: they stay, empty. The whole collection is made again from its
 export by scripts/load_cluster.py --replace.
+
+The index kind of the second named vector (--index), which is the kind the store allows:
+- hfresh, for the hosted cluster: its plan allows no other kind. A search of an hfresh index is approximate.
+  Its compression is the cluster's own choice, as for the passages' vector (scripts/load_cluster.py);
+- flat, for a store on this machine: a search of a flat index is exact.
+Without --index: hfresh for a cloud cluster, flat with --local. The dry run says which kind it would make. A
+vector that is in the collection already is left as it is, on the kind it has, and that kind is said.
 
 It prints counts, timings and error classes. It never prints the address, the key or a figure's document.
 No embedding is made: nothing is sent to an embedding service.
@@ -66,6 +74,13 @@ NAMESPACE = uuid.UUID("6f1b2f4e-0c1d-5a57-9d0e-8a1f6b3c2d47")
 DIGEST = re.compile(r"[0-9a-f]{20}")
 SHIPPED = Path(__file__).resolve().parents[1] / "backend" / "app" / "data" / "figures.tsv"
 DELETE_AT_ONCE = 500
+# The index kinds of the second named vector: hfresh is the only one the hosted cluster's plan allows.
+INDEX_KINDS = ("hfresh", "flat")
+
+
+def index_for(asked: str | None, local: bool) -> str:
+    """The index kind to make: the one asked for, or hfresh for a cloud cluster and flat for a store on this machine."""
+    return asked or ("flat" if local else "hfresh")
 
 
 def object_id(digest: str) -> str:
@@ -160,7 +175,13 @@ def missing(coll) -> tuple[list, bool]:
     return [name for name in wanted if name not in have], VECTOR_NAME not in (definition.vector_config or {})
 
 
-def add_to_definition(coll, names: list, vector: bool) -> None:
+def index_there(coll) -> str | None:
+    """The index kind of the second named vector as the collection holds it, or None when it has no such vector."""
+    there = (coll.config.get().vector_config or {}).get(VECTOR_NAME)
+    return None if there is None else str(there.vector_index_config.vector_index_type())
+
+
+def add_to_definition(coll, names: list, vector: bool, index: str) -> None:
     from weaviate.classes.config import Configure, DataType, Property, VectorDistances
 
     # not searchable: the keyword search reads no property of a figure object. Kind and digest can be filtered on.
@@ -174,8 +195,10 @@ def add_to_definition(coll, names: list, vector: bool) -> None:
     # the named vector first: were the store to refuse it, nothing would have been added yet. A named vector can
     # be dropped from a definition afterwards (Weaviate 1.40 and newer); a property cannot.
     if vector:
+        # hfresh: no compression is named, so it is the store's own (the hosted cluster's plan sets it)
+        kinds = {"hfresh": Configure.VectorIndex.hfresh, "flat": Configure.VectorIndex.flat}
         coll.config.add_vector(vector_config=Configure.Vectors.self_provided(
-            name=VECTOR_NAME, vector_index_config=Configure.VectorIndex.flat(distance_metric=VectorDistances.COSINE)))
+            name=VECTOR_NAME, vector_index_config=kinds[index](distance_metric=VectorDistances.COSINE)))
     for name in names:
         coll.config.add_property(shapes[name])
 
@@ -189,6 +212,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--undo", action="store_true")
     ap.add_argument("--local", action="store_true")
+    ap.add_argument("--index", choices=INDEX_KINDS, help="the index kind of the figures' vector; without it: hfresh for a cloud cluster, flat with --local")
     ap.add_argument("--no-checksum", action="store_true")
     ap.add_argument("--batch", type=int, default=100)
     args = ap.parse_args()
@@ -259,13 +283,15 @@ def main() -> int:
             print(f"{after} objects after the load: over the {LIMIT} limit")
             return 2
         names, vector = missing(coll)
-        print(f"to add to the collection's definition: properties {names or 'none'}; the named vector {VECTOR_NAME!r}: {'yes' if vector else 'no, it is there'}")
+        index = index_for(args.index, args.local)
+        print(f"to add to the collection's definition: properties {names or 'none'}; the named vector {VECTOR_NAME!r}: "
+              + (f"yes, index kind {index}" if vector else f"no, it is there, index kind {index_there(coll)}"))
         print(f"figures of the folder in the store already: {there}; to load: {len(rows)} (those are replaced); objects after: {after}")
         if args.dry_run:
             print("dry run: nothing was written")
             return 0
 
-        add_to_definition(coll, names, vector)
+        add_to_definition(coll, names, vector, index)
         with coll.batch.fixed_size(batch_size=args.batch, concurrent_requests=2) as batch:
             for i, row in enumerate(rows):
                 batch.add_object(properties=properties_of(row), uuid=ids[i], vector={VECTOR_NAME: unit(vectors[i])})

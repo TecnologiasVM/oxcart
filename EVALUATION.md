@@ -2202,6 +2202,13 @@ file was made with the setting on, and nothing of it was measured on the test se
   picture's own page names the theme for 23 of those 67.
 - **The floor.** `FIGURE_SEARCH_FLOOR`, the similarity under which a picture is not returned, is a setting and
   not a measured threshold.
+- **The index.** On the hosted store the figures' vector is on an hfresh index, the only kind its plan
+  allows, so the figure search there is approximate; the count on the six themes above was made on an exact
+  search. On one machine, with the 8,082 figures loaded once on each kind (hfresh with the compression the
+  hosted collection has), 22 questions asked through the service (the twelve theme questions and ten others)
+  returned the same pictures in the same order on both: all 144 places of the 18 questions that got
+  pictures, and none on either for the other four. A count of two lists of ids, not a measure of whether a
+  picture fits its question, and not made on the hosted store.
 - **The same picture twice.** Crops that are the very same pixels are shown once
   (`backend/app/data/figures-same.tsv`). Two different crops of one stamp are not told apart.
 - **The passages.** The passage search is the query it was, and a figure object cannot come back from it
