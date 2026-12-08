@@ -571,7 +571,7 @@ Two facts about the literature index that anything built on it must respect:
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, copyright [Tecnologías VM](https://tecnologiasvm.com), see [LICENSE](LICENSE).
 
 It includes code from [Dolphin](https://github.com/bytedance/Dolphin) (MIT, Copyright 2025 ByteDance Ltd. and/or its
 affiliates). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the files and the original license.
