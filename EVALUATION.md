@@ -2211,9 +2211,41 @@ file was made with the setting on, and nothing of it was measured on the test se
   picture fits its question, and not made on the hosted store.
 - **The same picture twice.** Crops that are the very same pixels are shown once
   (`backend/app/data/figures-same.tsv`). Two different crops of one stamp are not told apart.
-- **The passages.** The passage search is the query it was, and a figure object cannot come back from it
+- **The passages.** A figure object cannot come back from a passage search
   (`backend/tests/test_figure_search.py`, on a store holding both kinds). The count of passages that the eval
-  records (`eval/stores.py`) leaves the figure objects out.
+  records (`eval/stores.py`) leaves the figure objects out. An earlier text of this point said "the passage
+  search is the query it was". The query is the same, but once the figures are loaded it has to name its
+  vector, and that was not said and not tested: see the next part.
+
+### The hosted service without the literature, 8 December 2026
+
+**From the load of the figure objects on 2026-12-08 at 18:51 UTC until `OXCART_VECTOR_NAME` was set on the
+host, the hosted service answered without the literature's passages.** The first reply seen with passages
+again was asked at 22:02 UTC that day. Between those two times a reply said `literature: unavailable` and
+held no passage: an answer was written from the catalogue's cards and, with the web on, from the web.
+
+- **The cause.** The load gave the collection a second named vector. A store refuses a vector search that
+  names none when a collection has several, and the service named the passages' vector only when
+  `OXCART_VECTOR_NAME` was set. On the host it was not. The keyword search needs no name and was not asked:
+  a question with a vector is searched by vector alone.
+- **Why no test caught it.** The test on a store holding both kinds set the vector's name before it
+  searched, and so did every count made for this work, on one machine and on the hosted store. The case the
+  host ran, two named vectors and no name, was never run. The text of the change said that the passage
+  search was the query it was, and it was read and passed as that.
+- **Why nothing showed it.** The service's health route says whether each client is open; it searches
+  nothing, and it said "connected" all the while. No question was put to the hosted service after the load.
+- **How it was seen.** At 19:09 UTC, in the three replies of a look made for another purpose: each said the
+  literature was unavailable and held no passage.
+- **What is not known.** Whether a visitor asked a question in those hours, and how many. The service
+  writes a line to its log for each search that fails; the host's log of those hours was not read for this
+  account.
+- **What changed.** With no name set, the passage search now finds the passages' vector by itself, and says
+  so in the log when it cannot ([backend/README.md](backend/README.md), "Figures"). The test now runs the
+  host's case, on a store: no name set, the second vector added under a service that is running, and a
+  service started after it. The eval follows the same rule (`eval/stores.py`). On the hosted store, read
+  only, the changed search with no name set returned passages. **The health route is as it was: it still
+  searches nothing.** After a change to a hosted store, only a question put to the service shows that it
+  still finds its passages.
 
 ## Other limits
 

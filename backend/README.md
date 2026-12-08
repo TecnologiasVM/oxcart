@@ -88,7 +88,8 @@ One question in, the evidence out, for any issue. No written answer.
 Steps 2 and 3 run side by side. The answer carries `issues` (three), `passages` (five, or up to seven when the
 literature was searched in both languages, below; text clipped to `ASK_SHOWN_CHARS`, 700 characters), `timings`, and a `mode` block that says what produced each part: `embedding` (`ok`, `failed`,
 `not configured`), `catalogue` (`vector index`, `full-text index`, `unavailable`), `literature` (`vector`,
-`keyword`, `unavailable`). A store that cannot be reached costs its own block only; the question fails (503) when
+`keyword`, `unavailable`) and, only when the search for pictures by description was late, `pictures` (`late`;
+"Figures" below). A store that cannot be reached costs its own block only; the question fails (503) when
 neither answers. A store that has not answered within `ASK_STORE_SECONDS` (12 s) counts as unavailable for that
 question, and the other's evidence is returned: a store that hangs does not hold back the other. The searches run
 on two pools of threads that live as long as the process, one per store (four for the catalogue, eight for the
@@ -137,11 +138,23 @@ once, offline, by a model (claude-sonnet-5-5), and a vector was made from each d
 are not stored in the service, not shown and not given to the model that writes; no person has read them.
 `scripts/load_figures.py` can add to the passages' collection one object for each figure: its vector, under a
 second named vector (`figure_record`) and none under the passages' own, and five properties that are not
-searchable: `record_kind` (`figure_record`), `figure_id`, `figure_doc`, `figure_page`, `figure_class`. The
-passage search is the query it was: a figure object has no vector in the passages' index and no searchable
-text, so neither the vector search nor the keyword search can return one, and an object with no document and
-no text would be left out of the passages in any case (`backend/tests/test_figure_search.py` shows it on a
+searchable: `record_kind` (`figure_record`), `figure_id`, `figure_doc`, `figure_page`, `figure_class`. No
+passage search can return a figure object: it has no vector in the passages' index and no searchable text,
+so neither the vector search nor the keyword search can return one, and an object with no document and no
+text would be left out of the passages in any case (`backend/tests/test_figure_search.py` shows it on a
 store holding both kinds).
+
+**After a load the passage search has to name its vector.** The collection then has two named vectors, and
+the store refuses a vector search that names none. The service names `OXCART_VECTOR_NAME` when it is set.
+When it is not, it reads the collection's definition, once for each client it opens: with one vector it
+names none, as before; with several it takes the one that is not the figures' (`FIGURE_SEARCH_VECTOR`).
+When that cannot be told (three or more named vectors, or two of which neither is the figures'), the log
+says so and no vector is named: nothing is guessed, and the setting is then needed. A search that fails
+opens a new client and reads the definition again, so a second vector loaded while the service runs is
+found by the same question's second try. The same test shows all of this on a store. An earlier text of
+this section said "the passage search is the query it was"; that left out that the query needs a name once
+the figures are loaded, and the service of that time gave one only when the setting was set
+([EVALUATION.md](../EVALUATION.md#the-hosted-service-without-the-literature-8-december-2026)).
 
 The index of that second vector is of the kind the store allows (`scripts/load_figures.py --index`). On the
 hosted store it is hfresh, the only kind its plan allows: **there the figure search is approximate.** On a
@@ -160,9 +173,11 @@ reply then carries `pictures_by_description`: at most eight of `{"id", "width", 
 `FIGURES_REMOVED`, when a shown passage carries it already, and when it is the same picture as one already
 kept or carried: `app/data/figures-same.tsv` lists the crops that are the very same pixels. Two different
 crops of one stamp (another scan, another size) are not told apart. With the
-setting off, with no figure object in the store, with no vector for the question, or when that search fails
-or has not answered one second after the cards and the passages, the reply has no such key and is what it
-was. The model that writes is given nothing of these pictures, and the deep mode does not ask for them.
+setting off, with no figure object in the store, with no vector for the question, or when that search fails,
+the reply has no such key and is what it was. When that search has not answered one second after the cards
+and the passages, the reply has no such key either and says so: its `mode` block holds `pictures`: `late`.
+So a reply with no pictures and no such word got none similar enough, or its search failed; those two are
+not told apart. The model that writes is given nothing of these pictures, and the deep mode does not ask for them.
 
 ## The written answer: `POST /api/chat`
 
@@ -744,7 +759,7 @@ unless set.
 | `WEAVIATE_HOST`, `WEAVIATE_HTTP_PORT`, `WEAVIATE_GRPC_PORT` | `localhost`, `8085`, `50056` | The local Weaviate (the ports of `docker-compose.yml`) |
 | `WEAVIATE_API_KEY` | | The Weaviate key, when the instance needs one |
 | `OXCART_COLLECTION` | `Oxcart` | The literature collection |
-| `OXCART_VECTOR_NAME` | | The vector to search when the collection has several |
+| `OXCART_VECTOR_NAME` | | The passages' vector, by name. Unset: a collection with one vector is searched with no name, and in a collection with several the passage search takes the one that is not `FIGURE_SEARCH_VECTOR`. Set: it decides. Needed only when that cannot be told; the log then says so (see "Figures" above) |
 | `OPENAI_API_KEY` | | The question's embedding. Without it (and without `OPENAI_ANSWER_API_KEY`) the question path uses the full-text index and keyword search |
 | **The question path** | | |
 | `ASK_ISSUES`, `ASK_PASSAGES` | `3`, `5` | Issues and passages returned |

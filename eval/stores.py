@@ -6,7 +6,12 @@ Which Weaviate is used comes from the environment:
     otherwise                 the instance in oxcart/config.py
                               (WEAVIATE_HOST, WEAVIATE_HTTP_PORT, WEAVIATE_GRPC_PORT, WEAVIATE_API_KEY)
     OXCART_COLLECTION         collection name (default "Oxcart")
-    EVAL_VECTOR_NAME          named vector to search (unset = the collection's default vector)
+    EVAL_VECTOR_NAME          the named vector to search. Unset: a collection with one vector is
+                              searched with no name; in a collection with several (the figures
+                              loaded beside the passages, scripts/load_figures.py) the one that is
+                              not the figures' is taken; when that cannot be told, the run stops
+                              and asks for this name. A store refuses a vector search that names
+                              none when the collection has several.
 
 The OpenAI key is never passed to Weaviate from here: the eval makes the question's
 embedding itself (eval/embed.py) and sends the vector.
@@ -48,11 +53,33 @@ def weaviate_target():
             host=config.WEAVIATE_HOST, port=config.WEAVIATE_HTTP_PORT, grpc_port=config.WEAVIATE_GRPC_PORT,
             auth_credentials=auth)
         label = f"{config.WEAVIATE_HOST}:{config.WEAVIATE_HTTP_PORT}"
+    if not vector:
+        try:
+            vector, told = passages_vector(list(client.collections.get(collection).config.get().vector_config or {}))
+        except Exception:
+            vector, told = None, True               # no such collection, or a definition that cannot be read: the caller finds out
+        if not told:
+            client.close()
+            raise SystemExit(f"the collection {collection!r} has several named vectors and which holds the passages "
+                             "cannot be told: set EVAL_VECTOR_NAME")
     return client, collection, vector, label
 
 
 # The figure objects that scripts/load_figures.py may add to the passages' collection (backend/app/figures.py).
 FIGURE_KIND = ("record_kind", "figure_record")
+# ... and the named vector they are kept under (FIGURE_SEARCH_VECTOR's default in backend/app/settings.py).
+FIGURE_VECTOR = "figure_record"
+
+
+def passages_vector(names) -> tuple[str | None, bool]:
+    """(the vector a search of the passages names, or None for no name; whether it could be told). The rule of
+    backend/app/figures.py, kept equal to it by backend/tests/test_figure_search.py: one vector or none with a
+    name, no name; several, the one that is not the figures', when exactly one is left."""
+    names = [str(n) for n in (names or [])]
+    if len(names) <= 1:
+        return None, True
+    others = [n for n in names if n != FIGURE_VECTOR]
+    return (others[0], True) if len(others) == 1 else (None, False)
 
 
 def passages(coll) -> int:

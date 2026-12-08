@@ -3,7 +3,9 @@
 Every digest, document and passage here is made up. The first part runs with fakes: no network, no
 database, no key. The last test needs a Weaviate on this machine and is skipped without one: it builds a
 small collection of its own holding passages and figure objects, with the repository's loader, and shows
-that neither passage search can return a figure object. Run it with
+that neither passage search can return a figure object, with the passages' vector named and with no name
+set (a collection of two named vectors refuses a vector search that names none: the service finds the
+passages' vector by itself, also when the second vector is added under a process that is running). Run it with
 
     OXCART_TEST_WEAVIATE=127.0.0.1:8085:50056 [WEAVIATE_API_KEY=...] python -m pytest backend/tests/test_figure_search.py
 
@@ -129,7 +131,16 @@ def test_a_slow_figure_search_does_not_hold_the_response(monkeypatch, listed):
         waited = time.monotonic() - began
     finally:
         release.set()
-    assert waited < 2 and shape(response) == expected          # the cards and the passages, as without the search
+    # the cards and the passages, as without the search; and the response says that the search was late
+    assert waited < 2 and response["mode"].pop("pictures") == "late" and shape(response) == expected
+    assert "pictures_by_description" not in response and "pictures_ms" not in response["timings"]
+
+
+def test_a_search_that_answers_in_time_with_nothing_is_not_called_late(monkeypatch, listed):
+    for fake in (Fake(hits=[]), Fake(error=ask_service.Unavailable("a made-up failure")), Fake(hits=[hit(D[0])])):
+        assert "pictures" not in ask_service.answer("A made-up question?", fake.deps())["mode"]
+    monkeypatch.setattr(settings, "FIGURE_SEARCH", False)
+    assert "pictures" not in ask_service.answer("A made-up question?", Fake().deps())["mode"]
 
 
 def test_without_figures_or_without_a_vector_the_search_is_not_asked(monkeypatch, listed):
@@ -230,12 +241,25 @@ class Query:
         return types.SimpleNamespace(objects=self.objects)
 
 
-def literature(monkeypatch, objects):
+def literature(monkeypatch, objects, vectors=("default",), unreadable=False):
+    """A Literature on a made-up client whose collection has the named ``vectors``. ``query.read`` counts how
+    often the collection's definition was read; ``query.clients`` how many clients were opened."""
     query = Query(objects)
-    client = types.SimpleNamespace(collections=types.SimpleNamespace(get=lambda name: types.SimpleNamespace(query=query)),
-                                   close=lambda: None)
+    query.read = query.clients = 0
+
+    def definition():
+        query.read += 1
+        if unreadable:
+            raise RuntimeError("a made-up refusal")
+        return types.SimpleNamespace(vector_config={name: object() for name in vectors} or None)
+
+    def connect():
+        query.clients += 1
+        collection = types.SimpleNamespace(query=query, config=types.SimpleNamespace(get=definition))
+        return types.SimpleNamespace(collections=types.SimpleNamespace(get=lambda name: collection), close=lambda: None)
+
     lit = ask_service.Literature()
-    monkeypatch.setattr(lit, "_connect", lambda: client)
+    monkeypatch.setattr(lit, "_connect", connect)
     return lit, query
 
 
@@ -246,15 +270,81 @@ def stored(properties, distance=0.3, score=None):
 def test_the_passage_search_asks_as_before_and_leaves_out_what_is_not_a_passage(monkeypatch):
     objects = [stored({"doc_id": "Made Up Journal 12", "page_number": 4, "chunk_type": "text", "text": "Invented words."}),
                stored({"doc_id": None, "page_number": None, "chunk_type": None, "text": None, "text_original": None})]
+    monkeypatch.setattr(settings, "VECTOR_NAME", "")
     lit, query = literature(monkeypatch, objects)
     for vector in ([0.1, 0.2], None):
         passages = lit.search("made-up words", vector)
         assert [p["doc_id"] for p in passages] == ["Made Up Journal 12"]
     by_vector, by_keyword = query.calls
+    assert by_vector[1]["target_vector"] is None            # one vector in the collection: no name, as before
     # no filter and no property of a figure object: the query is the one it was
     assert set(by_vector[1]) == {"near_vector", "limit", "target_vector", "return_properties", "return_metadata"}
     assert set(by_keyword[1]) == {"query", "limit", "return_properties", "return_metadata"}
     assert by_vector[1]["return_properties"] == by_keyword[1]["return_properties"] == ["doc_id", "page_number", "chunk_type", "text", "text_original"]
+
+
+PASSAGE_OBJECT = {"doc_id": "Made Up Journal 12", "page_number": 4, "chunk_type": "text", "text": "Invented words."}
+# the collection's named vectors -> (the name the passage search gives, whether it could be told)
+VECTORS = [((), None, True), (("default",), None, True), (("figure_record",), None, True),
+           (("default", "figure_record"), "default", True), (("figure_record", "d3072"), "d3072", True),
+           (("one", "two"), None, False), (("one", "two", "figure_record"), None, False)]
+
+
+@pytest.mark.parametrize("vectors,name,told", VECTORS)
+def test_with_no_name_set_the_passage_search_finds_the_passages_vector(monkeypatch, caplog, vectors, name, told):
+    """The host's case on 2026-12-08: two named vectors in the collection and OXCART_VECTOR_NAME not set."""
+    monkeypatch.setattr(settings, "VECTOR_NAME", "")
+    monkeypatch.setattr(settings, "FIGURE_SEARCH_VECTOR", "figure_record")
+    lit, query = literature(monkeypatch, [stored(PASSAGE_OBJECT)], vectors=vectors)
+    with caplog.at_level("WARNING"):
+        for _ in range(3):
+            assert len(lit.search("made-up words", [0.1, 0.2])) == 1
+    assert [kwargs["target_vector"] for _, kwargs in query.calls] == [name] * 3
+    assert query.read == 1 and query.clients == 1           # the definition is read once for a client
+    assert ("cannot be told" in caplog.text) is (not told)  # it says so, and guesses nothing
+    # the rule is one rule: the service's and the eval's
+    assert figures.passages_vector(vectors, "figure_record") == eval_stores.passages_vector(vectors) == (name, told)
+    assert eval_stores.FIGURE_VECTOR == settings.FIGURE_SEARCH_VECTOR
+
+
+def test_a_name_that_is_set_decides_and_nothing_is_read(monkeypatch):
+    monkeypatch.setattr(settings, "VECTOR_NAME", "mine")
+    lit, query = literature(monkeypatch, [stored(PASSAGE_OBJECT)], vectors=("default", "figure_record"))
+    assert len(lit.search("made-up words", [0.1, 0.2])) == 1
+    assert query.calls[0][1]["target_vector"] == "mine" and query.read == 0
+
+
+def test_a_definition_that_cannot_be_read_names_nothing_and_fails_no_search(monkeypatch, caplog):
+    monkeypatch.setattr(settings, "VECTOR_NAME", "")
+    lit, query = literature(monkeypatch, [stored(PASSAGE_OBJECT)], unreadable=True)
+    with caplog.at_level("WARNING"):
+        assert len(lit.search("made-up words", [0.1, 0.2])) == len(lit.search("made-up words", [0.1, 0.2])) == 1
+    assert [kwargs["target_vector"] for _, kwargs in query.calls] == [None, None]
+    assert query.read == 1 and "could not be read (RuntimeError)" in caplog.text and "made-up refusal" not in caplog.text
+
+
+def test_a_search_that_fails_reads_the_definition_again_with_its_next_client(monkeypatch):
+    """A second vector added under a running process: the search that names none is refused, its client is
+    retired, and the same question's second try reads the definition anew and names the passages' vector."""
+    monkeypatch.setattr(settings, "VECTOR_NAME", "")
+    monkeypatch.setattr(settings, "FIGURE_SEARCH_VECTOR", "figure_record")
+    there = ["default"]
+    lit, query = literature(monkeypatch, [stored(PASSAGE_OBJECT)], vectors=there)
+    asked = query.near_vector
+
+    def near_vector(**kwargs):                              # the store's own rule
+        if len(there) > 1 and kwargs["target_vector"] is None:
+            query.calls.append(("refused", kwargs))
+            raise RuntimeError("several vectors and none named")
+        return asked(**kwargs)
+
+    monkeypatch.setattr(query, "near_vector", near_vector)
+    assert len(lit.search("made-up words", [0.1, 0.2])) == 1
+    there.append("figure_record")                           # the loader, while the service runs
+    assert len(lit.search("made-up words", [0.1, 0.2])) == 1 and lit.state == "connected"
+    assert [(what, kwargs["target_vector"]) for what, kwargs in query.calls] == [
+        ("near_vector", None), ("refused", None), ("near_vector", "default")]
+    assert query.clients == 2 and query.read == 2
 
 
 def test_the_figure_search_asks_the_second_vector_with_the_floor(monkeypatch):
@@ -423,6 +513,19 @@ def test_on_a_store_holding_both_kinds_no_passage_search_returns_a_figure(monkey
                                  vector={"default": v})
         assert load.counts(coll) == (300, 0)
 
+        monkeypatch.setattr(config, "OXCART_COLLECTION", name)
+        monkeypatch.setattr(config, "WEAVIATE_HOST", host)
+        monkeypatch.setattr(config, "WEAVIATE_HTTP_PORT", int(port))
+        monkeypatch.setattr(config, "WEAVIATE_GRPC_PORT", int(grpc))
+        monkeypatch.setattr(config, "WEAVIATE_API_KEY", key or None)
+        monkeypatch.setattr(settings, "WEAVIATE_URL", "")
+        monkeypatch.setattr(settings, "FIGURE_SEARCH_VECTOR", load.VECTOR_NAME)
+        # a service that is running before the load, with no vector's name set: one vector, no name needed
+        monkeypatch.setattr(settings, "VECTOR_NAME", "")
+        running = ask_service.Literature()
+        assert len(running.search("anything", passages[0], limit=1000)) == 300
+        assert eval_stores.passages_vector(list(coll.config.get().vector_config)) == (None, True)
+
         # the loader's own steps: the collection is added to, not made again; then the figure objects
         names, vector = load.missing(coll)
         assert len(names) == 5 and vector
@@ -436,15 +539,31 @@ def test_on_a_store_holding_both_kinds_no_passage_search_returns_a_figure(monkey
                 batch.add_object(properties=load.properties_of(row), uuid=load.object_id(row["id"]), vector={load.VECTOR_NAME: passages[i]})
         assert not coll.batch.failed_objects and load.counts(coll) == (420, 120)        # passages = the difference: 300
         assert eval_stores.passages(coll) == 300                                        # what the eval records
+        assert eval_stores.passages_vector(list(coll.config.get().vector_config)) == ("default", True)
 
-        monkeypatch.setattr(config, "OXCART_COLLECTION", name)
-        monkeypatch.setattr(config, "WEAVIATE_HOST", host)
-        monkeypatch.setattr(config, "WEAVIATE_HTTP_PORT", int(port))
-        monkeypatch.setattr(config, "WEAVIATE_GRPC_PORT", int(grpc))
-        monkeypatch.setattr(config, "WEAVIATE_API_KEY", key or None)
-        monkeypatch.setattr(settings, "WEAVIATE_URL", "")
-        monkeypatch.setattr(settings, "VECTOR_NAME", "default")
-        monkeypatch.setattr(settings, "FIGURE_SEARCH_VECTOR", load.VECTOR_NAME)
+        # the store refuses a vector search of two named vectors that names none ...
+        with pytest.raises(Exception, match="(?i)target vector|multiple vectors"):
+            coll.query.near_vector(near_vector=passages[0], limit=1)
+        # ... so the service that was running, which named none, finds the passages' vector within one question
+        try:
+            found = running.search("anything", passages[7], limit=1000)
+            assert len(found) == 300 and found[0]["page"] == 7 and running.state == "connected"
+        finally:
+            running.close()
+
+        # a service started after the load: with no name set (the host's case on 2026-12-08), then with the name
+        for named in ("", "default"):
+            monkeypatch.setattr(settings, "VECTOR_NAME", named)
+            started = ask_service.Literature()
+            try:
+                for i in (0, 119):
+                    found = started.search("anything", passages[i], limit=1000)
+                    assert len(found) == 300 and all(p["doc_id"] and p["text"] for p in found), named
+                    assert found[0]["page"] == i and found[0]["score"] == pytest.approx(1.0, abs=1e-3)
+            finally:
+                started.close()
+
+        monkeypatch.setattr(settings, "VECTOR_NAME", "")
         lit = ask_service.Literature()
         try:
             # by vector: every object the passages' vector can return, asked with vectors that figures hold too
