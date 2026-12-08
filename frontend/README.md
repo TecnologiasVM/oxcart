@@ -135,6 +135,11 @@ becomes an address.
   is the first words of the picture's name too. It is not a button: no passage was found with it. At most
   eight, none taller than 120 px, each once, never a picture that a passage of the evidence carries. No
   such key in the reply: no strip and none of its words (`tests-e2e/described.spec.ts`).
+  **Closed by default:** when an answer is drawn the strip is one line, a button with the heading and how
+  many pictures it holds; the visitor opens it, and then the line and the pictures stand under it. No
+  person has looked at what this search returns, and a question need not ask for a picture to get some:
+  so the pictures are not put under an answer unasked. Closed, they are not in the page, and none is
+  asked of the figures host.
 - **The first screen's plate.** `<base>/first-screen.json`, a list of `{digest, width, height}` in order,
   read at run time: the set is changed on the host, with no build. Missing, malformed, or not there within
   two seconds: no plate, and the first screen is as it was.

@@ -4870,6 +4870,49 @@ html:has(main.how) footer.site-foot {
 .rel__link:hover .rel__pic {
   background: var(--well);
 }
+/* pictures found by description (.rel--desc) are closed when an answer is drawn: one line, a button with the
+   heading and the number of pictures. Opened, the line that says how they were found and the strip stand under it */
+.rel__head {
+  margin: -8px 0;
+}
+.rel__open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+/* the sign that it opens and closes: drawn, not said (the button says it is expanded or not) */
+.rel__sign {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1;
+  color: var(--color-ink-muted);
+}
+.rel__sign::after {
+  content: "+";
+}
+.rel__open[aria-expanded="true"] .rel__sign::after {
+  content: "−";
+}
+.rel__open:hover .label,
+.rel__open:hover .rel__sign {
+  color: var(--color-ink);
+}
+.rel__count {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-muted);
+}
 /* a picture found by description (.rel--desc): the same frame and tag, and no button, for it has no passage to open */
 .rel__item {
   display: grid;

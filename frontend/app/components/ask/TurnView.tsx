@@ -24,6 +24,7 @@
  * In a build that asks for the web part (lib/web.ts), it stands last in the turn, outside the
  * answer's section: under the Evidence row, and under the related pictures when there are any.
  */
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { DEEP, markLabel } from "@/lib/ask";
 import type { AnswerBlock, AnswerLayout, AnswerSentence, AskMode } from "@/lib/ask";
@@ -485,12 +486,32 @@ function Related({ turnId, shown, count, t, onEvidence }: { turnId: string; show
  * Each carries the dashed outline of what the answer does not cite and its own tag, "by description", which is
  * the first words of the picture's name too. The line under the heading says what they are and that no person
  * has checked the descriptions.
+ *
+ * The strip is closed when an answer is drawn: one line, a button with the heading and how many pictures it
+ * holds. No person has looked at what the search returns, and a question need not ask for a picture to get
+ * some, so the visitor opens it. Closed, its pictures are not in the page: none is asked of the figures host.
  */
 function Described({ turnId, shown, t }: { turnId: string; shown: DescribedPicture[]; t: Labels }) {
+  const [open, setOpen] = useState(false);
   const head = `desc-${turnId}`;
+  const body = `desc-body-${turnId}`;
   return (
     <div className="rel rel--desc" role="group" aria-labelledby={head} data-testid="described-pictures">
-      <p className="label" id={head}>{t.descTitle}</p>
+      <p className="rel__head">
+        <button type="button" className="rel__open" aria-expanded={open} aria-controls={open ? body : undefined} onClick={() => setOpen(!open)} data-testid="described-open">
+          <span className="label" id={head}>{t.descTitle}</span>
+          <span className="rel__count" data-testid="described-count">{t.descCount(shown.length)}</span>
+          <span className="rel__sign" aria-hidden="true" />
+        </button>
+      </p>
+      {open && <DescribedStrip id={body} shown={shown} t={t} />}
+    </div>
+  );
+}
+
+function DescribedStrip({ id, shown, t }: { id: string; shown: DescribedPicture[]; t: Labels }) {
+  return (
+    <div id={id}>
       <p className="rel__say">{t.descSay}</p>
       <ul className="rel__strip">
         {shown.map((f) => {
