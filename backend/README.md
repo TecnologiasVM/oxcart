@@ -143,6 +143,16 @@ text, so neither the vector search nor the keyword search can return one, and an
 no text would be left out of the passages in any case (`backend/tests/test_figure_search.py` shows it on a
 store holding both kinds).
 
+The index of that second vector is of the kind the store allows (`scripts/load_figures.py --index`). On the
+hosted store it is hfresh, the only kind its plan allows: **there the figure search is approximate.** On a
+store on one's own machine it can be flat, which is exact. On one machine, on a Weaviate of the hosted
+store's version with the 8,082 figures loaded once on each kind (hfresh with the compression the hosted
+collection has, rq at 1 bit), 22 questions asked through this service (the twelve theme questions of
+[EVALUATION.md](../EVALUATION.md#pictures-found-by-description-not-measured) and ten others) returned the
+same pictures in the same order on both: all 144 places of the 18 questions that got pictures, and no
+picture on either for the other four. That is a count of two lists of ids, not a measure of whether a
+picture fits its question, and it was not made on the hosted store.
+
 With the setting on and figures on, the question's vector (the one already made: no added call) is also asked
 of the second vector, for objects of that kind alone, at a similarity of `FIGURE_SEARCH_FLOOR` or more. The
 reply then carries `pictures_by_description`: at most eight of `{"id", "width", "height", "class", "doc_id",
@@ -901,8 +911,11 @@ export (passages and their stored vectors). The export is not in this repository
 
 **Figure objects.** `scripts/load_figures.py <data folder>` adds the figure objects to that collection without
 making it again: it adds the five properties and the second named vector when they are missing, then the
-objects, each under an id made from the figure's id, so a second load adds nothing. `--dry-run` reads and
-counts and writes nothing. `--undo` deletes the objects by their ids and checks that the passages are as many
+objects, each under an id made from the figure's id, so a second load adds nothing. `--index hfresh` or
+`--index flat` is the index kind of that vector: hfresh for the hosted cluster, whose plan allows no other
+(the default for a cloud cluster; its compression is the cluster's own choice), flat for a store on the
+machine (the default with `--local`). A vector that is in the collection already stays on the kind it has.
+`--dry-run` reads and counts and writes nothing, and says which kind it would make. `--undo` deletes the objects by their ids and checks that the passages are as many
 as before; the properties and the named vector stay in the collection's definition, and
 `scripts/load_cluster.py --replace` is what takes them out. The data folder (ids, document, page, class and
 vectors) is not in this repository.

@@ -35,7 +35,8 @@ figure's digest, document, page and class, and one vector, kept under a second n
 description itself is not in the store, in this service or in any response. A figure object has no vector
 under the passages' name and no property the keyword search reads, so neither passage search can return
 it (tests/test_figure_search.py proves it on a store holding both kinds). When the setting is on, the
-question's own vector, the one already made, is also compared with the figures' vectors: at most
+question's own vector, the one already made, is also compared with the figures' vectors (on the hosted
+store through an hfresh index, the kind its plan allows: an approximate search; on a flat index, exact): at most
 FIGURE_SEARCH_PICTURES pictures whose similarity is at least FIGURE_SEARCH_FLOOR come back under
 ``pictures_by_description``, each once, and never one that a shown passage already names
 (figures.described). They are no part of the evidence: the model that writes is given nothing of them

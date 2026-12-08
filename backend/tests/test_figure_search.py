@@ -312,6 +312,43 @@ def test_the_loader_writes_the_names_this_service_reads():
     assert "figure_page" not in load.properties_of({"id": D[0], "doc": "An Invented Catalogue", "page": None, "class": "B"})
 
 
+def test_the_loader_makes_the_index_kind_the_store_allows():
+    """hfresh for the hosted cluster, whose plan allows no other; flat for a store on the machine; or the kind asked for."""
+    load = loader()
+    assert load.INDEX_KINDS == ("hfresh", "flat")
+    assert load.index_for(None, local=False) == "hfresh" and load.index_for(None, local=True) == "flat"
+    assert load.index_for("flat", local=False) == "flat" and load.index_for("hfresh", local=True) == "hfresh"
+
+    class Definition:
+        """A collection's definition that records what is added to it, in order."""
+        def __init__(self):
+            self.added = []
+
+        def add_vector(self, vector_config):
+            self.added.append(("vector", vector_config.name, vector_config.vectorIndexConfig.vector_index_type().value,
+                               vector_config.vectorIndexConfig._to_dict()))
+
+        def add_property(self, prop):
+            self.added.append(("property", prop.name))
+
+    for kind in load.INDEX_KINDS:
+        coll = types.SimpleNamespace(config=Definition())
+        load.add_to_definition(coll, ["record_kind", "figure_id"], True, kind)
+        # the vector first, on the kind asked for, by cosine distance; for hfresh no compression is named: the store's own
+        assert coll.config.added[0][:3] == ("vector", "figure_record", kind)
+        assert coll.config.added[0][3]["distance"] == "cosine"
+        assert kind != "hfresh" or not {"rq", "bq", "pq", "sq"} & set(coll.config.added[0][3])
+        assert coll.config.added[1:] == [("property", "record_kind"), ("property", "figure_id")]
+    coll = types.SimpleNamespace(config=Definition())
+    load.add_to_definition(coll, ["figure_doc"], False, "hfresh")              # the vector is there: only what is missing
+    assert coll.config.added == [("property", "figure_doc")]
+    # the kind a collection's vector is on, as the collection holds it
+    held = lambda kind: types.SimpleNamespace(config=types.SimpleNamespace(get=lambda: types.SimpleNamespace(vector_config={  # noqa: E731
+        "default": None, "figure_record": types.SimpleNamespace(vector_index_config=types.SimpleNamespace(vector_index_type=lambda: kind))})))
+    assert load.index_there(held("hfresh")) == "hfresh" and load.index_there(held("flat")) == "flat"
+    assert load.index_there(types.SimpleNamespace(config=types.SimpleNamespace(get=lambda: types.SimpleNamespace(vector_config={"default": None})))) is None
+
+
 def test_the_loader_refuses_a_folder_that_is_not_as_it_says(tmp_path):
     load = loader()
 
@@ -346,7 +383,8 @@ STORE = os.getenv("OXCART_TEST_WEAVIATE", "")
 
 
 @pytest.mark.skipif(not re.fullmatch(r"[\w.-]+:\d+:\d+", STORE), reason="needs a Weaviate on this machine: OXCART_TEST_WEAVIATE=host:port:grpc")
-def test_on_a_store_holding_both_kinds_no_passage_search_returns_a_figure(monkeypatch):
+@pytest.mark.parametrize("index", ["flat", "hfresh"])      # the figures' vector on each index kind the loader makes
+def test_on_a_store_holding_both_kinds_no_passage_search_returns_a_figure(monkeypatch, index):
     import random
 
     import weaviate
@@ -388,8 +426,9 @@ def test_on_a_store_holding_both_kinds_no_passage_search_returns_a_figure(monkey
         # the loader's own steps: the collection is added to, not made again; then the figure objects
         names, vector = load.missing(coll)
         assert len(names) == 5 and vector
-        load.add_to_definition(coll, names, vector)
+        load.add_to_definition(coll, names, vector, index)
         assert load.missing(coll) == ([], False) and load.counts(coll) == (300, 0)
+        assert load.index_there(coll) == index
         rows = [{"id": f"{i:020x}", "doc": f"Invented Album {i % 5}", "page": i, "class": "A" if i % 2 else "B"} for i in range(120)]
         with coll.batch.fixed_size(batch_size=100) as batch:
             for i, row in enumerate(rows):
@@ -422,7 +461,10 @@ def test_on_a_store_holding_both_kinds_no_passage_search_returns_a_figure(monkey
             monkeypatch.setattr(settings, "FIGURE_SEARCH_FLOOR", 0.0)
             hits = lit.pictures(passages[5], 500)
             alike = [sum(a * b for a, b in zip(passages[5], passages[i])) for i in range(120)]
-            assert len(hits) == sum(1 for s in alike if s >= 0) < 120          # a floor of 0 is a floor still
+            over = sum(1 for s in alike if s >= 0)
+            assert over < 120                                                  # a floor of 0 is a floor still
+            # a flat index is exact: every figure over the floor. An hfresh index is approximate: none that is not
+            assert len(hits) == over if index == "flat" else 0 < len(hits) <= over
             assert {h["id"] for h in hits} <= {row["id"] for row in rows} and all(h["score"] >= 0 for h in hits)
             assert hits[0] == {"id": rows[5]["id"], "doc_id": rows[5]["doc"], "page": 5, "score": pytest.approx(1.0, abs=1e-3)}
             monkeypatch.setattr(settings, "FIGURE_SEARCH_FLOOR", 0.9)
