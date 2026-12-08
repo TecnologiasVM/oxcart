@@ -34,7 +34,10 @@ figure's digest, document, page and class, and one vector, kept under a second n
 (FIGURE_SEARCH_VECTOR). That vector was made, offline, from a description a model wrote of the picture; the
 description itself is not in the store, in this service or in any response. A figure object has no vector
 under the passages' name and no property the keyword search reads, so neither passage search can return
-it (tests/test_figure_search.py proves it on a store holding both kinds). When the setting is on, the
+it (tests/test_figure_search.py proves it on a store holding both kinds). A collection with two named
+vectors refuses a vector search that names none, so from the load on the passage search has to name the
+passages' vector: OXCART_VECTOR_NAME when it is set, and otherwise the one named vector of the collection
+that is not the figures' (Literature.passages_vector; figures.passages_vector is the rule). When the setting is on, the
 question's own vector, the one already made, is also compared with the figures' vectors (on the hosted
 store through an hfresh index, the kind its plan allows: an approximate search; on a flat index, exact): at most
 FIGURE_SEARCH_PICTURES pictures whose similarity is at least FIGURE_SEARCH_FLOOR come back under
@@ -42,7 +45,8 @@ FIGURE_SEARCH_PICTURES pictures whose similarity is at least FIGURE_SEARCH_FLOOR
 (figures.described). They are no part of the evidence: the model that writes is given nothing of them
 (answer_graph.sources_of reads the cards and the passages only), and nothing about how an answer is written
 changes. With the setting off, without figures, or with no figure object in the store, the response is
-what it was.
+what it was. A figure search that has not answered when its wait runs out (PICTURES_WAIT_SECONDS after the
+cards and the passages) leaves the response without pictures and says so: ``mode.pictures`` is "late".
 
 The three steps are plain callables kept on ``AskDeps`` so tests replace them with fakes.
 Logs carry error CLASS names only: never a question, a key, an address or a store's message.
@@ -312,9 +316,17 @@ class Literature(WarmedInBackground):
     generation, so a failure retires only the client it happened on, never one made since. Any error
     retires the client: the client's errors do not tell a lost connection from a refused query by their
     class (a query error can carry either), so a failure is never taken for a query the store would refuse
-    again on a sound connection."""
+    again on a sound connection.
+
+    **The vector a passage search names.** OXCART_VECTOR_NAME, when it is set: that decides. When it is not,
+    the collection's own definition is read, once for each client: with one vector no name is given, as
+    before; with several, the one that is not the figures' (figures.passages_vector). When that cannot be
+    told, or the definition cannot be read, the log says so and no name is given: nothing is guessed. A
+    search that fails retires its client, so a definition that changed under a running process is read
+    again by the next try."""
 
     def __init__(self) -> None:
+        self._vector: tuple = (0, None)      # (the client's generation, the name read for it)
         self._client = None
         self._generation = 0                 # of the current client
         self._borrowed: dict = {}            # generation -> searches using that client now
@@ -398,6 +410,26 @@ class Literature(WarmedInBackground):
             except Exception:
                 pass
 
+    def passages_vector(self, generation: int, client) -> Optional[str]:
+        """The name a vector search of the passages gives the store, or None for no name (the class's note)."""
+        if settings.VECTOR_NAME:
+            return settings.VECTOR_NAME
+        known, name = self._vector
+        if known == generation:
+            return name
+        try:
+            definition = client.collections.get(config.OXCART_COLLECTION).config.get()
+            names = list(definition.vector_config or {})
+        except Exception as exc:
+            log.warning("literature: the collection's vectors could not be read (%s): no vector is named", type(exc).__name__)
+            names = []
+        name, told = figures.passages_vector(names, settings.FIGURE_SEARCH_VECTOR)
+        if not told:
+            log.warning("literature: the collection has %d named vectors and which holds the passages cannot be told: "
+                        "no vector is named. Set OXCART_VECTOR_NAME", len(names))
+        self._vector = (generation, name)
+        return name
+
     def search(self, question: str, vector: Optional[list], limit: Optional[int] = None) -> list:
         """The nearest passages to one text, best first: at most ``limit`` (ASK_PASSAGES when not given)."""
         from weaviate.classes.query import MetadataQuery
@@ -416,7 +448,7 @@ class Literature(WarmedInBackground):
                 collection = client.collections.get(config.OXCART_COLLECTION)
                 if vector:
                     result = collection.query.near_vector(
-                        near_vector=vector, limit=limit, target_vector=settings.VECTOR_NAME or None,
+                        near_vector=vector, limit=limit, target_vector=self.passages_vector(generation, client),
                         return_properties=PASSAGE_PROPERTIES, return_metadata=MetadataQuery(distance=True))
                 else:
                     result = collection.query.bm25(
@@ -760,16 +792,21 @@ def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional
         left = settings.ASK_STORE_SECONDS - (time.time() - submitted)
         concurrent.futures.wait([futures["pictures"]], timeout=max(0.0, min(left, PICTURES_WAIT_SECONDS)))
     found: dict = {}
+    late: set = set()                           # the searches that had not answered when their wait ran out
     for name, future in futures.items():
         if future.done():
             found[name], timings[f"{name}_ms"] = future.result()
         else:
             future.cancel()                     # not started yet (the pool is busy): it never will be
+            late.add(name)
             found[name] = None
             timings[f"{name}_ms"] = int((time.time() - submitted) * 1000)
             log.warning("%s deadline", name)
     issues, passages = found["catalogue"], found["literature"]
     pictures_ms = timings.pop("pictures_ms", None)     # said only in a response that has such pictures
+    # ... and a search that had not answered when its wait ran out is said too (``mode``), so that a response
+    # with no such picture because none was similar enough can be told from one whose search was late
+    pictures_late = "pictures" in late
 
     searches = None
     if also:
@@ -833,6 +870,7 @@ def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional
             "embedding": embedding_mode,
             "catalogue": "unavailable" if issues is None else ("vector index" if vector else "full-text index"),
             "literature": "unavailable" if passages is None else ("vector" if vector else "keyword"),
+            **({"pictures": "late"} if pictures_late else {}),
         },
         "issues": _without_vectors(issues or [])[: settings.ASK_ISSUES],
         "passages": shown,

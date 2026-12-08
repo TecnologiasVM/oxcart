@@ -42,6 +42,22 @@ SAME = Path(__file__).resolve().parent / "data" / "figures-same.tsv"
 KIND_PROPERTY, KIND = "record_kind", "figure_record"
 ID_PROPERTY, DOC_PROPERTY, PAGE_PROPERTY, CLASS_PROPERTY = "figure_id", "figure_doc", "figure_page", "figure_class"
 DIGEST_CHARS = 20
+
+
+def passages_vector(names, figures_vector: str) -> tuple[str | None, bool]:
+    """Which of a collection's named vectors a passage search is to name when nobody has said:
+    (the name, or None when none is to be named; whether it could be told).
+
+    A collection with one vector, or with none that has a name, needs no name: the store searches the one it
+    has. A collection with several refuses a search that names none. Then the passages' vector is the one
+    that is not the figures' own (``figures_vector``), when exactly one is left; with two or more left, or
+    none, it cannot be told and no name is given: the caller says so and does not guess.
+    (eval/stores.py holds the same rule; a test holds the two equal.)"""
+    names = [str(n) for n in (names or [])]
+    if len(names) <= 1:
+        return None, True
+    others = [n for n in names if n != figures_vector]
+    return (others[0], True) if len(others) == 1 else (None, False)
 _DIGEST = re.compile(r"[0-9a-f]{20}")
 # the target of a Markdown image, one level of parentheses allowed inside it (as passage_text reads it)
 _IMAGE_TARGET = re.compile(r"!\[[^\]\n]*\]\(((?:[^()\n]|\([^()\n]*\))*)\)")

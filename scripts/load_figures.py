@@ -33,7 +33,13 @@ What a load does, in this order, stopping at the first thing that is not as expe
 - loads the figures: an object's id is made from the figure's digest, so a second load replaces and never
   doubles. An object has a vector under the second name only, none under the passages' name;
 - counts again: the figures are all there, the passages are as many as before, and a search of the
-  passages' vector for a figure's own vector returns no figure.
+  passages' vector for a figure's own vector returns no figure. That search names the passages' vector:
+  --passages-vector (default "default", the name scripts/load_cluster.py gives it).
+
+After a load the collection has two named vectors, and a store refuses a vector search that names none.
+The service names the passages' vector by itself (backend/app/ask_service.py), and so does the eval
+(eval/stores.py); anything else that searches this collection by vector has to name one. A service started
+from code older than that needs OXCART_VECTOR_NAME set before the load, or it finds no passage after it.
 
 --undo deletes the objects of the folder's figures by their ids and checks that the passages are --passages
 again and that no figure of the folder is left. It does not remove the five properties or the second named

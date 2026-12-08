@@ -15,6 +15,8 @@ export type Mode = {
   embedding: "ok" | "failed" | "not configured" | string;
   catalogue: "vector index" | "full-text index" | "unavailable" | string;
   literature: "vector" | "keyword" | "unavailable" | string;
+  /** Only when the search for pictures by description had not answered in its wait: the reply then holds none. */
+  pictures?: "late" | string;
 };
 
 export type Passage = {

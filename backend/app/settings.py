@@ -163,8 +163,11 @@ TRUSTED_PROXY_HOPS: int = _int("TRUSTED_PROXY_HOPS", 1)
 VISITOR_ADDRESS_HEADER: str = os.getenv("VISITOR_ADDRESS_HEADER", "").strip().lower()
 
 # The literature store for the question path: a Weaviate Cloud cluster when WEAVIATE_URL
-# is set, the local instance of config.py otherwise. OXCART_VECTOR_NAME names the vector
-# to search when the collection has several.
+# is set, the local instance of config.py otherwise. OXCART_VECTOR_NAME names the passages'
+# vector. Unset, a collection with one vector is searched with no name, and in a collection
+# with several the passage search takes the one that is not the figures' (FIGURE_SEARCH_VECTOR;
+# ask_service.Literature.passages_vector). Set, it decides. It is needed only for a collection
+# with three or more named vectors, or two of which neither is the figures'.
 WEAVIATE_URL: str = os.getenv("WEAVIATE_URL", "")
 VECTOR_NAME: str = os.getenv("OXCART_VECTOR_NAME", "")
 EMBEDDING_MODEL: str = "text-embedding-3-large"

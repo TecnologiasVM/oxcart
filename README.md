@@ -464,6 +464,18 @@ no answer.
     question. No model is trained on the marks: they are a set of marked answers, read by the maintainers,
     for test questions and fixes. Its limits need no secret and do not prove that a person sent a mark
     ([frontend/README.md](frontend/README.md#marks-on-an-answer)).
+  - *Pictures found by description:* each of the 8,082 figures of the literature was described once,
+    offline, by a model, and a vector was made from each description. With the backend's `FIGURE_SEARCH`
+    setting on, as it is on oxcart.chat since 8 December 2026, an answer of the quick mode can carry up to
+    eight pictures found by comparing the question with those vectors. The page shows them in a strip of
+    their own under the answer, apart from the figures of the cited pages, and says how they were found.
+    The strip is closed until the visitor opens it, and no picture of it is loaded before that. The
+    descriptions are not stored in the service, not shown and not given to the model that writes, which is
+    given nothing of these pictures. The stored examples carry none, and the deep mode asks for none. On
+    the hosted store this search is approximate; on 22 questions it returned the pictures of an exact
+    search. None of it was measured: no judged run was made with the setting on, no person has read a
+    description, and no person of the field has looked at the strip
+    ([EVALUATION.md](EVALUATION.md#pictures-found-by-description-not-measured)).
   - *Not in this version:* pictures from the web, and a store that outlives a restart.
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](EVALUATION.md)): 151 questions in Spanish
   and English, and a measured choice of a 41,126-passage subset of the literature index that answers more of them
@@ -504,11 +516,12 @@ Not built. No order and no date.
 - **More of the web.** In the quick mode one search of five results is read for a question, from the search
   service's own pieces of each page. The deep mode opens pages whole. In neither is a page kept after its
   answer, and no picture is read.
-- **Pictures found by description, turned on.** The code is here behind a setting that is off, and nothing of
-  it was measured: each of the 8,082 figures of the literature was described once, offline, by a model, and
-  with the setting on the question page can show pictures found by those descriptions, in a strip of their
-  own. The descriptions are not stored in the service, not shown and not given to the model that writes; no
-  person has read them ([EVALUATION.md](EVALUATION.md#pictures-found-by-description-not-measured)).
+- **Pictures found by description, measured.** The strip is on ("What works today", above) and nothing of it
+  was measured: no judged run was made with the setting on, no person has read the descriptions, and no
+  person of the field has looked at what the search returns. The least similarity at which a picture is
+  shown is a setting, not a measured threshold; two different crops of one stamp are not told apart; the
+  stored examples and the deep mode have no such pictures
+  ([EVALUATION.md](EVALUATION.md#pictures-found-by-description-not-measured)).
 - **A photo of a stamp as the question.**
 - **Reading the source PDFs again.** Not measured: the literature's text was extracted once.
 - **A picture of the stamp on a catalogue answer.** No catalogue card has one today.

@@ -27,7 +27,8 @@ opened whole, a grader and a longer answer, measured in two runs of twelve quest
 Claude Haiku 5.5 writing, the second after four changes; two of those changes touch the quick mode and were
 not measured on it.
 [Pictures found by description](#pictures-found-by-description-not-measured) is about a setting that is off
-by default: no run in this file was made with it on. The file
+by default and on on the hosted service since 8 December 2026: no run in this file was made with it on, and
+the fault that followed the load of its pictures is told there. The file
 ends with other limits, the numbers that have no published record, notes on the data, and the commands that run
 it.
 
@@ -2192,8 +2193,14 @@ judged run was made through the public service.
 The backend has a setting, `FIGURE_SEARCH`, off by default ([backend/README.md](backend/README.md), "Figures").
 With it on, and with one object for each figure loaded beside the passages, a reply can also hold up to eight
 pictures found by comparing the question's vector with a vector made from a description of each picture. The
-page shows them in a strip of their own, apart from the answer and from the related pictures. No run in this
-file was made with the setting on, and nothing of it was measured on the test set.
+page shows them in a strip of their own, apart from the answer and from the related pictures. **On the hosted
+service the figures were loaded and the setting was turned on on 8 December 2026.** No run in this file was
+made with the setting on, nothing of it was measured on the test set, and no person has looked at it: what
+follows are counts and one look.
+
+Where it is true: an answer of the quick mode asked on the page. The stored examples carry no such
+pictures, since they were written before; the deep mode asks for none; and the strip is closed until the
+visitor opens it, with no picture of it loaded before that.
 
 - **The descriptions.** 8,082 pictures, each described once, offline, by claude-sonnet-5-5. The descriptions
   are not stored in the service, not shown and not given to the model that writes. No person has read them.
@@ -2207,13 +2214,59 @@ file was made with the setting on, and nothing of it was measured on the test se
   search. On one machine, with the 8,082 figures loaded once on each kind (hfresh with the compression the
   hosted collection has), 22 questions asked through the service (the twelve theme questions and ten others)
   returned the same pictures in the same order on both: all 144 places of the 18 questions that got
-  pictures, and none on either for the other four. A count of two lists of ids, not a measure of whether a
-  picture fits its question, and not made on the hosted store.
+  pictures, and none on either for the other four. **On the hosted store,** once the figures were loaded,
+  the same 22 questions asked with the service's own search returned the exact search's pictures in the
+  same order: 144 of 144 places, and none for the other four. Both are counts of two lists of ids, not a
+  measure of whether a picture fits its question. An approximate index promises nothing for another
+  question, and a store may rebuild an index: the lists are of that day.
+- **A look through the public service, 8 December 2026.** Three questions, once each, in the quick mode,
+  asked at 22:02 UTC: two of the theme questions (a shark or a fish, in English; a volcano, in Spanish) and
+  one question about a cancellation, in Spanish. Each of the two theme replies held eight pictures: the
+  eight of the exact search's list for that question, in the same order. The third held none, as the exact
+  search's list holds none. Each reply held seven passages of the literature. Each was then drawn by a
+  build of this repository at 1440 and 390 px: closed, the strip was one line with the number of pictures
+  and no picture loaded; opened, it showed the eight. The public page's six stored examples drew with no
+  strip. The service's own time for the picture search in those two replies was 94 and 28 ms; the same two
+  questions asked at 19:09 UTC, during the fault told below, took 55 ms and, once, 981 ms of the one second the service waits for
+  it. That is one asking, not a rate; a search that runs past the second leaves the reply without pictures,
+  and the reply now says so. Counts and captures read by a model: no judge, and no person looked.
 - **The same picture twice.** Crops that are the very same pixels are shown once
   (`backend/app/data/figures-same.tsv`). Two different crops of one stamp are not told apart.
-- **The passages.** The passage search is the query it was, and a figure object cannot come back from it
+- **The passages.** A figure object cannot come back from a passage search
   (`backend/tests/test_figure_search.py`, on a store holding both kinds). The count of passages that the eval
-  records (`eval/stores.py`) leaves the figure objects out.
+  records (`eval/stores.py`) leaves the figure objects out. An earlier text of this point said "the passage
+  search is the query it was". The query is the same, but once the figures are loaded it has to name its
+  vector, and that was not said and not tested: see the next part.
+
+### The hosted service without the literature, 8 December 2026
+
+**From the load of the figure objects on 2026-12-08 at 18:51 UTC until `OXCART_VECTOR_NAME` was set on the
+host, the hosted service answered without the literature's passages.** The first reply seen with passages
+again was asked at 22:02 UTC that day. Between those two times a reply said `literature: unavailable` and
+held no passage: an answer was written from the catalogue's cards and, with the web on, from the web.
+
+- **The cause.** The load gave the collection a second named vector. A store refuses a vector search that
+  names none when a collection has several, and the service named the passages' vector only when
+  `OXCART_VECTOR_NAME` was set. On the host it was not. The keyword search needs no name and was not asked:
+  a question with a vector is searched by vector alone.
+- **Why no test caught it.** The test on a store holding both kinds set the vector's name before it
+  searched, and so did every count made for this work, on one machine and on the hosted store. The case the
+  host ran, two named vectors and no name, was never run. The text of the change said that the passage
+  search was the query it was, and it was read and passed as that.
+- **Why nothing showed it.** The service's health route says whether each client is open; it searches
+  nothing, and it said "connected" all the while. No question was put to the hosted service after the load.
+- **How it was seen.** At 19:09 UTC, in the three replies of a look made for another purpose: each said the
+  literature was unavailable and held no passage.
+- **What is not known.** Whether a visitor asked a question in those hours, and how many. The service
+  writes a line to its log for each search that fails; the host's log of those hours was not read for this
+  account.
+- **What changed.** With no name set, the passage search now finds the passages' vector by itself, and says
+  so in the log when it cannot ([backend/README.md](backend/README.md), "Figures"). The test now runs the
+  host's case, on a store: no name set, the second vector added under a service that is running, and a
+  service started after it. The eval follows the same rule (`eval/stores.py`). On the hosted store, read
+  only, the changed search with no name set returned passages. **The health route is as it was: it still
+  searches nothing.** After a change to a hosted store, only a question put to the service shows that it
+  still finds its passages.
 
 ## Other limits
 
