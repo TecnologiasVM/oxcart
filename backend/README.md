@@ -133,7 +133,8 @@ with no listed figure has no `figures` key. The model is not given the figures. 
 address from its own build setting `NEXT_PUBLIC_FIGURES_BASE` and the id (`frontend/lib/figures.ts`): the response
 holds no address.
 
-**Pictures found by description** (`FIGURE_SEARCH`, off by default). Each of the 8,082 figures was described
+**Pictures found by description** (`FIGURE_SEARCH`, off by default; on on the hosted service since 8 December
+2026). Each of the 8,082 figures was described
 once, offline, by a model (claude-sonnet-5-5), and a vector was made from each description. The descriptions
 are not stored in the service, not shown and not given to the model that writes; no person has read them.
 `scripts/load_figures.py` can add to the passages' collection one object for each figure: its vector, under a
@@ -163,8 +164,9 @@ store's version with the 8,082 figures loaded once on each kind (hfresh with the
 collection has, rq at 1 bit), 22 questions asked through this service (the twelve theme questions of
 [EVALUATION.md](../EVALUATION.md#pictures-found-by-description-not-measured) and ten others) returned the
 same pictures in the same order on both: all 144 places of the 18 questions that got pictures, and no
-picture on either for the other four. That is a count of two lists of ids, not a measure of whether a
-picture fits its question, and it was not made on the hosted store.
+picture on either for the other four. On the hosted store, once the figures were loaded, the same 22
+questions returned the exact search's pictures in the same order, 144 of 144 places. Both are counts of two
+lists of ids, not a measure of whether a picture fits its question.
 
 With the setting on and figures on, the question's vector (the one already made: no added call) is also asked
 of the second vector, for objects of that kind alone, at a similarity of `FIGURE_SEARCH_FLOOR` or more. The
