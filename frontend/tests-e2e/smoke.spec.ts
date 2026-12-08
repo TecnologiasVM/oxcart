@@ -18,6 +18,11 @@ test("the research overview renders with the neutral header", async ({ page }) =
   for (const label of ["Overview", "Explore", "Query", "Mena Catalogue"]) {
     await expect(nav.getByRole("link", { name: label })).toBeVisible();
   }
+  // the research tools' footer says who built the site: the company's name, a link to its site
+  const foot = page.locator("footer.site-foot");
+  await expect(foot).toContainText("Built by Tecnologías VM");
+  await expect(foot.getByRole("link", { name: "Tecnologías VM" })).toHaveAttribute("href", "https://tecnologiasvm.com");
+  await expect(foot.getByRole("link", { name: "Tecnologías VM" })).toHaveAttribute("rel", "noreferrer");
 });
 
 test("the removed society pages are gone", async ({ page }) => {

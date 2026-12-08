@@ -38,8 +38,10 @@ for (const { path, canonical } of PAGES) {
       inLanguage: ["en", "es"],
       isAccessibleForFree: true,
       applicationCategory: "ReferenceApplication",
+      author: { "@type": "Organization", name: "Tecnologías VM", url: "https://tecnologiasvm.com" },
       isBasedOn: { "@type": "SoftwareSourceCode", codeRepository: "https://github.com/TecnologiasVM/oxcart" },
     });
+    expect(Object.keys(data.author).sort()).toEqual(["@type", "name", "url"]);   // the organization's name and its site, nothing else
     expect(typeof data.description).toBe("string");
     // the pipeline's techniques, in their usual names
     const features = (data.featureList as string[]).join(" ");

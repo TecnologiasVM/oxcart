@@ -19,6 +19,9 @@ export const PRIVACY_ID = "privacy-text";
 /** The question box, wherever it stands: on the first screen or at the foot of a thread. */
 export const BOX_ID = "q";
 export const REPO_URL = "https://github.com/TecnologiasVM/oxcart";
+/** The company that built the site: its name is the same in both languages. */
+export const COMPANY = "Tecnologías VM";
+export const COMPANY_URL = "https://tecnologiasvm.com";
 /** The page "How it works" (app/how-it-works), and the evaluation it summarizes. */
 export const HOW_URL = "/how-it-works";
 export const EVAL_URL = `${REPO_URL}/blob/main/EVALUATION.md`;
@@ -389,7 +392,7 @@ export function HeaderNav({ t, lang, setLang, here = false, children }: { t: Lab
   );
 }
 
-/** The site's foot, in the page's language: what the demo is, and the two ways out of the page. */
+/** The site's foot, in the page's language: what the demo is, the two ways out of the page, and who built it. */
 export function SiteFoot({ t, inert = false }: { t: Labels; inert?: boolean }) {
   return (
     <footer className="foot" inert={inert} data-testid="site-foot">
@@ -397,6 +400,7 @@ export function SiteFoot({ t, inert = false }: { t: Labels; inert?: boolean }) {
       <span className="foot__links">
         <a href={HOW_URL}>{t.how}</a>
         <a href={REPO_URL} target="_blank" rel="noreferrer">{t.footSource}</a>
+        <span className="foot__by">{t.footBuilt} <a href={COMPANY_URL} target="_blank" rel="noreferrer">{COMPANY}</a></span>
       </span>
     </footer>
   );

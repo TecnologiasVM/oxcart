@@ -1959,6 +1959,15 @@ button {
   gap: var(--space-4);
   flex-wrap: wrap;
 }
+/* the footer's links and who built the site: apart from each other, each on one line */
+.site-foot__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.site-foot__links > * {
+  white-space: nowrap;
+}
 
 /* ---- Design-system page helpers ---- */
 .section--tight {
@@ -4687,6 +4696,13 @@ html:has(main.how) footer.site-foot {
 }
 .foot a:hover {
   color: var(--color-ink);
+}
+/* "Built by" and the company's name, a link: one item of the foot's links, on one line */
+.foot__by {
+  display: inline-flex;
+  align-items: center;
+  gap: 0 0.6ch;
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------------------

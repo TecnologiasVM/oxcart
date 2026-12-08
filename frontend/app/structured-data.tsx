@@ -1,6 +1,6 @@
 /*
- * The site described for machines (schema.org, JSON-LD): a web application, free, in English and Spanish, and the
- * repository of its source code. One block, the same on both pages.
+ * The site described for machines (schema.org, JSON-LD): a web application, free, in English and Spanish, the
+ * organization that built it, and the repository of its source code. One block, the same on both pages.
  *
  * It is a data block (<script type="application/ld+json">): the browser does not run it, so the site's policy
  * (scripts/headers.mjs) needs no hash for it and gives it none. Its text is this file's constant, made with
@@ -18,6 +18,8 @@ export const STRUCTURED_DATA = {
   inLanguage: ["en", "es"],
   isAccessibleForFree: true,
   applicationCategory: "ReferenceApplication",
+  // who built it: the organization's name and its site, nothing else
+  author: { "@type": "Organization", name: "Tecnologías VM", url: "https://tecnologiasvm.com" },
   // the path of a question, in the usual names of its techniques (the page "How it works" says the same)
   featureList: [
     "Query rewriting: a follow-up question is made to stand alone, and every question is translated into the other of Spanish and English",

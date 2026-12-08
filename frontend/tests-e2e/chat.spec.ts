@@ -103,13 +103,20 @@ test("Privacy is a small link in the box, before the button that sends; it opens
   await page.getByTestId("privacy-close").click();
   await expect(text).toHaveCount(0);
   await expect(link).toBeFocused();
-  // the page's foot is in the page's language, with no company name; "How it works" is the site's own page
+  // the page's foot is in the page's language, with no provider's name; "How it works" is the site's own page
   const footer = page.getByTestId("site-foot");
   await expect(footer).toBeVisible();
   await expect(page.locator("footer.site-foot")).toBeHidden();       // the research tools' footer is not on this page
   await expect(footer).not.toContainText(/OpenAI|Anthropic|Cloudflare/);
   await expect(footer.getByRole("link", { name: "How it works" })).toHaveAttribute("href", "/how-it-works");
   await expect(footer.getByRole("link", { name: "Source · MIT" })).toHaveAttribute("href", "https://github.com/TecnologiasVM/oxcart");
+  // who built it: the company's name, a link to its site, opened as the foot's other outside link is; no sign, year, place or address
+  await expect(footer).toContainText("Built by Tecnologías VM");
+  const built = footer.getByRole("link", { name: "Tecnologías VM" });
+  await expect(built).toHaveAttribute("href", "https://tecnologiasvm.com");
+  await expect(built).toHaveAttribute("target", "_blank");
+  await expect(built).toHaveAttribute("rel", "noreferrer");
+  await expect(footer).not.toContainText(/©|\(c\)|20\d\d|@/i);
   await expect(page.locator("header.masthead").getByRole("link", { name: /How it works|Cómo funciona/ })).toHaveAttribute("href", "/how-it-works");
 });
 
@@ -705,6 +712,8 @@ test("storage blocked or full does not break the page", async ({ page }) => {
   await expect(newest(page).getByTestId("written-answer")).toBeVisible();
   await page.getByTestId("lang-toggle").click();
   await expect(page.getByTestId("site-foot")).toContainText("Código · MIT");
+  await expect(page.getByTestId("site-foot")).toContainText("Hecho por Tecnologías VM");
+  await expect(page.getByTestId("site-foot").getByRole("link", { name: "Tecnologías VM" })).toHaveAttribute("href", "https://tecnologiasvm.com");
 });
 
 test("a follow-up is sent with the turns it follows, and the page says what was searched", async ({ page }) => {
