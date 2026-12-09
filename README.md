@@ -34,22 +34,24 @@ demo's ([Results](#results)).
 ## How a question becomes an answer
 
 Two sources: the Mena catalogue, a graph in Neo4j (819 issues, 2,764 stamps), and 41,126 passages of scanned
-philatelic literature with their vectors in Weaviate, a subset chosen by measurement of 192,680 chunks from
-1,424 documents.
+philatelic literature with their vectors (OpenAI `text-embedding-3-large`) in Weaviate, a subset chosen by
+measurement of 192,680 chunks from 1,424 documents.
 
 The literature is in Spanish and English, and a question's vector brings back passages of its own language
-almost only. So one model call gives every question in the other language too, and the literature is searched
-once with each text: 120 of the 121 catalogue and literature questions then get passages in both languages
-among those shown, against 38 before.
+almost only. So one model call, the query rewriting, gives every question in the other language too, and the
+literature is searched once with each text (multi-query retrieval): the question's own five passages are kept,
+up to two of the other language's are added, and the list is ordered by reciprocal rank fusion (RRF). 120 of
+the 121 catalogue and literature questions then get passages in both languages among those shown, against 38
+before.
 
-A model writes the answer, told to use only that evidence, and types with every sentence the words of the
-card or passage it rests on. Two checks follow. A program looks for each quote in the source it names. Then
-Claude Haiku 5.5 reads every sentence beside its quotes and removes one they do not state in full: a model's
-judgment, not a proof. When that check fails or is late, the answer is shown with the first check alone and
-the page says so. When no writer can write, the page shows the evidence alone.
+A model writes the answer as one reply held to a JSON schema, told to use only that evidence, and types with
+every sentence the words of the card or passage it rests on. Two checks follow. A program looks for each quote
+in the source it names. Then Claude Haiku 5.5 reads every sentence beside its quotes and removes one they do
+not state in full: a model's judgment, not a proof. When that check fails or is late, the answer is shown with
+the first check alone and the page says so. When no writer can write, the page shows the evidence alone.
 
-With a search key, one web search runs beside the stores; a switch asks for deep research, a longer answer
-from more searches. Every step: [backend/README.md](backend/README.md).
+With a search key, one web search (Tavily) runs beside the stores; a switch asks for deep research, a longer
+answer from more searches. Every step: [backend/README.md](backend/README.md).
 
 ```mermaid
 flowchart TB
