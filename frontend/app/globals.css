@@ -4897,23 +4897,30 @@ html:has(main.how) footer.site-foot {
   letter-spacing: 0.02em;
   color: var(--color-ink-muted);
 }
-/* a masonry: CSS columns, two on a phone's width and three or four on a wider screen (as many columns of
-   160 px as there is room for, four at most), never a sideways scroll. The order in the source is the order
-   of similarity: it runs down the first column, then down the next */
+/* a masonry that the page places itself (DescribedColumns in TurnView.tsx): the list is a grid, two columns on
+   a phone's width and up to four on a wider screen (as many columns of 160 px as there is room for), never a
+   sideways scroll. The page gives each picture its column and its place down that column, in rows of 1 px;
+   the order in the source is the order of similarity. Before the page has placed them the list is a plain
+   grid: the pictures in rows, in the order found */
 .rel__cols {
   list-style: none;
   margin: 14px 0 0;
   padding: 0;
-  columns: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 14px;
+  align-items: start;
 }
 @media (min-width: 600px) {
   .rel__cols {
-    columns: 4 160px;
+    grid-template-columns: repeat(auto-fill, minmax(max(160px, (100% - 42px) / 4), 1fr));
   }
 }
+.rel__cols[data-columns] {
+  grid-auto-rows: 1px;
+}
 .rel__cols li {
-  break-inside: avoid;
+  min-width: 0;
   padding: 0 0 14px;
 }
 /* a picture found by description: the same dashed frame, and no button, for it has no passage to open. The

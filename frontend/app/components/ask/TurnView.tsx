@@ -24,7 +24,7 @@
  * In a build that asks for the web part (lib/web.ts), it stands last in the turn, outside the
  * answer's section: under the Evidence row, and under the related pictures when there are any.
  */
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { DEEP, markLabel } from "@/lib/ask";
 import type { AnswerBlock, AnswerLayout, AnswerSentence, AskMode } from "@/lib/ask";
@@ -33,7 +33,7 @@ import type { TurnFeedback } from "@/lib/feedback";
 import type { Turn } from "@/lib/conversation";
 import { sourceTitle } from "@/lib/evidence-text";
 import type { DescribedPicture, FigureGroup, RelatedFigure } from "@/lib/figures";
-import { DESCRIBED_CAP, DESCRIBED_CLOSED, RELATED, citedFigures, describedPictures, figureFailed, figureSrc, fit, placeFigures, ratio, relatedFigures, useFigureFailures } from "@/lib/figures";
+import { DESCRIBED_CAP, DESCRIBED_CLOSED, DESCRIBED_PHONE, RELATED, citedFigures, describedCells, describedColumns, describedPictures, describedPlaces, figureFailed, figureSrc, fit, placeFigures, ratio, relatedFigures, useFigureFailures } from "@/lib/figures";
 import type { Labels } from "@/lib/i18n";
 import type { Service } from "./hooks";
 import { WAIT_LINES_AFTER_SECONDS } from "./hooks";
@@ -492,10 +492,12 @@ function Related({ turnId, shown, count, t, onEvidence }: { turnId: string; show
  * the answer is drawn. The button beside the heading, "Hide" / "Show", closes and opens it in either build;
  * closed, the pictures are not in the page.
  *
- * The pictures stand in columns (a masonry: CSS columns, two on a phone and three or four on a wider screen), in
- * the order of similarity in the page's source: down the first column, then down the next. Each picture's
- * room is kept from the width and height the response gives, so nothing moves when a file arrives; a picture
- * is never drawn wider than its column, taller than DESCRIBED_CAP or larger than its own pixels.
+ * The pictures stand in columns (a masonry: two on a phone and up to four on a wider screen), and the page
+ * places each one itself (DescribedColumns): the order of similarity runs across, the most similar at the top
+ * of the first column, the second at the top of the next, a later one under the shortest column. In the
+ * page's source the order is the order of similarity. Each picture's room is kept from the width and height
+ * the response gives, so nothing moves when a file arrives; a picture is never drawn wider than its column,
+ * taller than DESCRIBED_CAP or larger than its own pixels.
  *
  * Under the pictures, in small text: when more pictures passed than are shown, a line that says so, with no
  * count of them; then the caption that says how they were suggested and that they are no source of the answer.
@@ -520,29 +522,72 @@ function Described({ turnId, shown, more, t }: { turnId: string; shown: Describe
   );
 }
 
+/*
+ * The strip's pictures in their columns, placed by the page and not by a browser's balancing of CSS columns.
+ * The list is one list in the order of similarity (what a screen reader and the keyboard meet); it is a grid,
+ * and each picture is given its column and its place down that column.
+ *
+ * Which column: counted from the width and the height the response gives (describedPlaces, lib/figures.ts),
+ * so the same answer in the same room is placed the same way in every browser. How far down: under the boxes
+ * its column has already, each box measured as it is laid out (a picture's room, kept from the response's
+ * size, and its caption's lines). No file is measured: the places are the same before a file arrives and after.
+ *
+ * It is done before the list is painted and again when the room changes or a caption's lines do (another
+ * width of the window, another language, a font that arrives). The watch is on the caption under the list,
+ * which is as wide as the list and which the placing does not resize, and on each picture's box.
+ * Before the first placing, and in a browser without ResizeObserver, the list is a plain grid: the pictures
+ * in rows, in the order found.
+ */
 function DescribedColumns({ id, shown, more, t }: { id: string; shown: DescribedPicture[]; more: boolean; t: Labels }) {
+  const list = useRef<HTMLUListElement>(null);
+  const caption = useRef<HTMLParagraphElement>(null);
+  const drawn = shown.filter((f) => figureSrc(f.id));
+  const sizes = drawn.map((f) => `${f.id} ${f.width} ${f.height}`).join(",");   // which pictures are drawn, and how large the response says each is
+  useLayoutEffect(() => {
+    const ul = list.current;
+    if (!ul || !sizes) return;
+    const boxes = sizes.split(",").map((one) => one.split(" ")).map(([, width, height]) => ({ width: Number(width), height: Number(height) }));
+    const place = () => {
+      const items = [...ul.children] as HTMLElement[];
+      const room = ul.clientWidth;
+      if (!room || items.length !== boxes.length) return;
+      const { count, width } = describedColumns(room, !window.matchMedia(`(min-width: ${DESCRIBED_PHONE}px)`).matches);
+      ul.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
+      ul.dataset.columns = String(count);                                        // from here on the rows are 1 px (globals.css)
+      const cells = describedCells(describedPlaces(boxes, count, width), items.map((li) => li.getBoundingClientRect().height));
+      cells.forEach((cell, i) => {
+        items[i].style.gridColumn = String(cell.column + 1);
+        items[i].style.gridRow = `${cell.top + 1} / span ${cell.span}`;
+      });
+    };
+    if (typeof ResizeObserver === "undefined") return;                           // nothing to place them again with: the plain grid stays
+    place();
+    const watch = new ResizeObserver(place);
+    if (caption.current) watch.observe(caption.current);
+    for (const li of ul.children) watch.observe(li);
+    return () => watch.disconnect();
+  }, [sizes]);
   return (
     <div id={id}>
-      <ul className="rel__cols" data-testid="described-columns">
-        {shown.map((f) => {
+      <ul className="rel__cols" data-testid="described-columns" ref={list}>
+        {drawn.map((f) => {
           const size = fit(f.width, f.height, DESCRIBED_CAP);
-          const src = figureSrc(f.id);
-          return src ? (
+          return (
             <li key={f.id}>
               <figure className="rel__item" data-testid="described-picture">
                 <span className="rel__pic">
-                  <img src={src} width={size.width} height={size.height} style={ratio(f)} loading="lazy" decoding="async" alt={t.descAlt(t.figKind[f.class])} onError={() => figureFailed(f.id)} />
+                  <img src={figureSrc(f.id) ?? undefined} width={size.width} height={size.height} style={ratio(f)} loading="lazy" decoding="async" alt={t.descAlt(t.figKind[f.class])} onError={() => figureFailed(f.id)} />
                 </span>
                 <figcaption className="rel__cap">
                   <span className="rel__doc">{f.doc_id}</span>{f.page !== null && <> <span className="rel__page">{t.page} {f.page}</span></>}
                 </figcaption>
               </figure>
             </li>
-          ) : null;
+          );
         })}
       </ul>
       {more && <p className="rel__note" data-testid="described-more">{t.descMore(shown.length)}</p>}
-      <p className="rel__note" data-testid="described-caption">{t.descCaption}</p>
+      <p className="rel__note" data-testid="described-caption" ref={caption}>{t.descCaption}</p>
     </div>
   );
 }

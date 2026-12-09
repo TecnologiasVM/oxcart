@@ -37,6 +37,10 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    // Playwright's WebKit, only when asked for (OXCART_TEST_WEBKIT=1) and only for the pictures found by
+    // description, which the page places itself: where they stand must not depend on the browser. CI installs
+    // and runs Chromium alone. The browser has to be installed first: npx playwright install webkit
+    ...(process.env.OXCART_TEST_WEBKIT ? [{ name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: /described\.spec\.ts/ }] : []),
   ],
   webServer: {
     // In CI the tests run against the site that was just built: the dev server fetches the

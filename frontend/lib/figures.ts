@@ -221,6 +221,70 @@ export const DESCRIBED_MAX = 8; // the most pictures the strip of pictures found
 /** A picture found by description is never drawn taller than this, and never wider than its column or its own pixels. */
 export const DESCRIBED_CAP = 320;
 
+/*
+ * The strip's columns. The page places each picture itself: which column it stands in is counted from the
+ * width and the height the response gives. Until version 1.8.1 the list was CSS columns, and where a picture
+ * stood was the browser's balancing of them: on the public page the eight pictures of one answer were seen,
+ * at times, in the first two of four columns, with the other two empty.
+ */
+export const DESCRIBED_COLUMNS = 4;    // the most columns, on a wide screen
+export const DESCRIBED_COLUMN = 160;   // on a screen that is not a phone's, a column is at least this wide
+export const DESCRIBED_GAP = 14;       // between two columns
+export const DESCRIBED_PHONE = 600;    // a screen narrower than this is a phone's: two columns
+const DESCRIBED_FRAME = 8;             // the dashed frame around a picture: 3 px of room and 1 px of line on each side
+const DESCRIBED_UNDER = 47;            // what the page counts under each picture: its frame, one line of caption, the space below
+
+/**
+ * How many columns the strip has in a room `room` px wide, and how wide each is: two on a phone's screen;
+ * on a wider one as many columns of 160 px as there is room for, four at most and one at least.
+ */
+export function describedColumns(room: number, phone: boolean): { count: number; width: number } {
+  const fits = Math.floor((room + DESCRIBED_GAP) / (DESCRIBED_COLUMN + DESCRIBED_GAP));
+  const count = phone ? 2 : Math.min(DESCRIBED_COLUMNS, Math.max(1, fits));
+  return { count, width: Math.max(1, (room - DESCRIBED_GAP * (count - 1)) / count) };
+}
+
+/** How tall a picture is drawn in a column `column` px wide: never wider than the column's room, taller than DESCRIBED_CAP or larger than its own pixels. */
+export function describedHeight(f: { width: number; height: number }, column: number): number {
+  const wide = Math.min(fit(f.width, f.height, DESCRIBED_CAP).width, Math.max(1, column - DESCRIBED_FRAME));
+  return (wide * f.height) / f.width;
+}
+
+/**
+ * The column each picture stands in, in the order found: each goes to the column that is the shortest so far,
+ * the leftmost of them when several are. So the most similar picture is at the top of the first column, the
+ * second at the top of the next, and so across; a later one goes under the shortest. With as many pictures as
+ * columns or more, no column is empty.
+ *
+ * A column's height is counted from what the response gives: each picture's height as drawn at this width of
+ * column, and the same room under each for its frame and its caption. A caption that takes more than one line
+ * is not counted, so the same answer at the same width is placed the same way whatever the fonts do.
+ */
+export function describedPlaces(list: { width: number; height: number }[], count: number, column: number): number[] {
+  const tall = Array.from({ length: Math.max(1, Math.floor(count)) }, () => 0);
+  return list.map((f) => {
+    let shortest = 0;
+    for (let c = 1; c < tall.length; c++) if (tall[c] < tall[shortest]) shortest = c;
+    tall[shortest] += describedHeight(f, column) + DESCRIBED_UNDER;
+    return shortest;
+  });
+}
+
+/**
+ * Where each picture's box stands in its column, in whole px from the top of the list: under the boxes that
+ * column has already. `heights` are the boxes as they are laid out (a picture's room, kept from the size the
+ * response gives, and its caption's lines): never a measure of a file that has arrived.
+ */
+export function describedCells(columns: number[], heights: number[]): { column: number; top: number; span: number }[] {
+  const tall: number[] = [];
+  return columns.map((column, i) => {
+    const span = Math.max(1, Math.ceil(heights[i] ?? 0));
+    const top = tall[column] ?? 0;
+    tall[column] = top + span;
+    return { column, top, span };
+  });
+}
+
 /**
  * Whether a build setting's value makes the strip of pictures found by description closed until the visitor
  * opens it. It is closed only when the value is one of 1, true, yes, on: unset, the strip is open when an
