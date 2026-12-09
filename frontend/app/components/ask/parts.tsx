@@ -353,7 +353,11 @@ export function PrivacyText({ t, onClose, closeRef }: { t: Labels; onClose: () =
 }
 
 /** The full privacy paragraph, as the privacy text shows it; "How it works" shows the same. */
-export const privacyText = (t: Labels) => `${t.privFull}${WEB ? ` ${t.privWeb}` : ""}${DEEP ? ` ${t.privDeep}` : ""}${FIGURES_BASE ? ` ${t.privPictures}` : ""}${FEEDBACK ? ` ${t.privFeedback}` : ""}`;
+export const privacyText = (t: Labels) => privacyParts(t).join(" ");
+
+/** The same paragraph as its parts, in its order: "How it works" shows a paragraph for each. */
+export const privacyParts = (t: Labels) =>
+  [t.privFull, ...(WEB ? [t.privWeb] : []), ...(DEEP ? [t.privDeep] : []), ...(FIGURES_BASE ? [t.privPictures] : []), ...(FEEDBACK ? [t.privFeedback] : [])];
 
 /**
  * The language: a setting, never a page, and in the bar at every width. Two short names in mono type, the

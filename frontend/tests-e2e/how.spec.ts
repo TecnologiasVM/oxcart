@@ -38,6 +38,10 @@ async function open(page: Page, lang: "en" | "es" = "en") {
   return asked;
 }
 
+/** Every fold of the page, opened: "More detail" under a paragraph, and "Versions and tests". */
+const openFolds = (page: Page) => page.locator("main details").evaluateAll((all) => all.forEach((d) => { (d as HTMLDetailsElement).open = true; }));
+const words = (text: string) => (text.trim().match(/\S+/g) ?? []).length;
+
 test("the page reads in English and in Spanish by its own language button, and calls nothing", async ({ page }) => {
   const asked = await open(page);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -75,8 +79,9 @@ test("no horizontal overflow at 360, 820, 1100, 1280, 1440 and 1600 px, in both 
     await open(page, lang);
     for (const width of [360, 820, 1100, 1280, 1440, 1600]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.getByTestId("versions").evaluate((d: HTMLDetailsElement) => { d.open = true; });
       await noOverflow(page, `${lang} at ${width} px`);
+      await openFolds(page);
+      await noOverflow(page, `${lang} at ${width} px, every fold open`);
       // the diagram is drawn at its own width, 320 px
       expect(Math.round((await page.getByTestId("pipeline").boundingBox())!.width), `${lang} at ${width} px`).toBe(320);
     }
@@ -151,11 +156,19 @@ test("the diagram says what the list says, and has a text alternative", async ({
   await expect(checked).toContainText("This second reading is a model's judgment, not a proof.");
   await expect(checked).toContainText("the answer is shown with the first check alone");
   await expect(svg.locator(`g[data-node="s${WEB_BUILD ? 5 : 4}"]`)).toContainText("and must state its sentence");
-  await expect(svg.locator('g[data-node="ans"]')).toContainText("only sentences their quotes state");
+  // the last box says what is shown, and when: no box says "only", since an answer is shown with the first check
+  // alone when the second fails or is late
+  await expect(svg.locator('g[data-node="ans"]')).toContainText("sentences their quotes state;");
+  await expect(svg.locator('g[data-node="ans"]')).toContainText("the first check alone if the second");
+  await expect(svg.locator('g[data-node="ans"]')).toContainText("fails or is late");
+  for (const box of await svg.locator("g[data-node]").all()) expect(await box.textContent()).not.toMatch(/\bonly\b/i);
   await expect(page.getByTestId("how")).not.toContainText(/citations on|a short answer/);
-  await expect(page.locator(".how__lead")).toContainText("query rewriting");
-  await expect(page.locator(".how__lead")).toContainText("multi-query retrieval");
-  await expect(page.locator(".how__lead")).toContainText("reciprocal rank fusion (RRF)");
+  // the lead: what Oxcart is, the two sources, and what a shown sentence rests on; the search's terms are in the steps
+  await expect(page.locator(".how__lead")).toContainText("Every sentence shown rests on a quote that a program found in the source it names; a model then reads whether the quote states the sentence.");
+  await expect(page.locator(".how__lead")).not.toContainText("multi-query retrieval");
+  await expect(steps.nth(1).locator("> p")).toContainText(`Both texts are embedded in one request (OpenAI ${FIGURES.limits.models.embedding}).`);
+  await expect(steps.nth(1).locator("> p")).toContainText("searched once with each text (multi-query retrieval)");
+  await expect(steps.nth(1).locator("> p")).toContainText(`the question's own ${L.passages} passages are kept, up to ${L.passages_other_language} of the other language's are added, and the list is ordered by reciprocal rank fusion (RRF)`);
   // the figure of the two runs: questions with passages in both languages, before and after, from the generated file
   const both = FIGURES.languages;
   await expect(steps.nth(1)).toContainText(`Searched with the question alone, ${both.before!.both} of ${both.after!.of} catalogue and literature questions of the test set got passages in both languages among those shown; searched with both texts, ${both.after!.both}.`);
@@ -167,6 +180,95 @@ test("the diagram says what the list says, and has a text alternative", async ({
   // the catalogue's box and the lead carry the graph's counts
   await expect(svg.locator('g[data-node="cat"]')).toContainText(`${st.graph.issues} issues`);
   await expect(page.locator(".how__lead")).toContainText(`Neo4j (${st.graph.issues} issues, ${new Intl.NumberFormat("en").format(st.graph.stamps)} stamps)`);
+  // no box says "only" in Spanish either ("sola", of the first check, is another word)
+  await page.getByTestId("lang-toggle").click();
+  await expect(page.locator("h1")).toHaveText(H1.es);
+  await expect(svg.locator('g[data-node="ans"]')).toContainText("con la primera comprobación sola");
+  for (const box of await svg.locator("g[data-node]").all()) expect(await box.textContent()).not.toMatch(/\bs[oó]lo\b/i);
+});
+
+test("each step shows a short paragraph and folds its whole account under \"More detail\", in both languages", async ({ page }) => {
+  for (const lang of ["en", "es"] as const) {
+    await open(page, lang);
+    const steps = page.getByTestId("steps").locator("li");
+    const count = await steps.count();
+    expect(count, lang).toBe(WEB_BUILD ? 5 : 4);
+    for (let i = 0; i < count; i++) {
+      const short = steps.nth(i).locator("> p"), fold = steps.nth(i).locator("details");
+      await expect(short, `${lang}: step ${i + 1}`).toHaveCount(1);
+      await expect(short, `${lang}: step ${i + 1}`).toBeVisible();
+      await expect(fold, `${lang}: step ${i + 1}`).toHaveCount(1);
+      await expect(fold, `${lang}: step ${i + 1}`).not.toHaveAttribute("open");
+      await expect(fold.locator("p"), `${lang}: step ${i + 1}`).toBeHidden();
+      // the fold's name, and to a screen reader the step it belongs to
+      await expect(fold.locator("summary"), `${lang}: step ${i + 1}`).toHaveText(new RegExp(`^${HOW[lang].more} \\(`));
+      await expect(fold.locator("summary"), `${lang}: step ${i + 1}`).toContainText((await steps.nth(i).locator("h3").innerText()).replace(/^\d+\s*/, ""));
+      // less is in view than the fold holds
+      expect(words(await short.innerText()), `${lang}: step ${i + 1}`).toBeLessThan(words((await fold.locator("p").textContent())!) / 1.4);
+    }
+  }
+  // the short paragraphs carry the settings' numbers, as the folded ones do (the page is in Spanish now: back to English)
+  await page.getByTestId("lang-toggle").click();
+  await expect(page.locator("h1")).toHaveText(H1.en);
+  const steps = page.getByTestId("steps").locator("li");
+  const L = FIGURES.limits;
+  await expect(steps.nth(1).locator("> p")).toContainText(`up to ${L.issues} issues in the catalogue, a graph in Neo4j`);
+  const last = steps.last();
+  await expect(last.locator("> p")).toContainText("If that call fails or is late, the answer is shown with the first check alone, and “How it was made” says so.");
+  // a fold opens and closes by keyboard, with a visible ring, as "Versions and tests" does
+  const summary = last.locator("summary");
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(last.locator("details")).toHaveAttribute("open");
+  await expect(last.locator("details p")).toBeVisible();
+  await expect(last.locator("details p")).toContainText("First, no model. A sentence, a list item or a table row stays only if every one of its quotes is found");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(summary).toBeFocused();
+  expect(await summary.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
+  await page.keyboard.press("Space");
+  await expect(last.locator("details")).not.toHaveAttribute("open");
+  // on a phone a fold's name is tall enough to press
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test("the deep mode's paragraph and the long items of what keeps it safe show their first part and fold the rest", async ({ page }) => {
+  await open(page);
+  const deep = page.getByTestId("how-deep");
+  if (await deep.count()) {
+    await expect(deep.locator("> p")).toHaveText(`${HOW.en.deepLead}${HOW.en.deepShort}`);
+    await expect(deep.locator("details")).not.toHaveAttribute("open");
+    await expect(deep.locator("details p")).toBeHidden();
+    await expect(deep.locator("details p")).toHaveText(`${HOW.en.deepLead}${HOW.en.deepText}`);
+  }
+  const use = page.locator("ul.safe li").filter({ hasText: HOW.en.use.lead });
+  const L = FIGURES.limits;
+  // every limit on use is in view; what the counters are, and the web search's keys, are in the fold
+  expect(await use.innerText()).toContain(`${L.per_minute} questions a minute and ${L.per_day} a day for a visitor; ${L.model_calls_a_day} model calls a day in all`);
+  expect(await use.innerText()).toContain(`${L.question_chars} characters a question.`);
+  expect(await use.innerText()).not.toContain("These are counters of one process");
+  await expect(use.locator("details p")).toContainText("These are counters of one process, in memory: a restart sets them to zero.");
+  await use.locator("summary").click();
+  await expect(use.locator("details p")).toBeVisible();
+  // the items that are short stay whole: no fold in them
+  for (const lead of [HOW.en.readOnly.lead, HOW.en.scope.lead, HOW.en.disk.lead]) {
+    await expect(page.locator("ul.safe li").filter({ hasText: lead }).locator("details"), lead).toHaveCount(0);
+  }
+  // the limits are a paragraph each, all in view
+  for (const p of await page.getByTestId("limits").locator("p").all()) await expect(p).toBeVisible();
+  await expect(page.getByTestId("limits").locator("details")).toHaveCount(0);
+});
+
+test("\"What is sent, and where\" is the question page's privacy text, a paragraph for each of its parts", async ({ page }) => {
+  await open(page);
+  const parts = await page.getByTestId("how-privacy").locator("p").allInnerTexts();
+  expect(parts.length).toBeGreaterThanOrEqual(WEB_BUILD ? 2 : 1);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mock(page);
+  await page.goto("/");
+  await page.getByTestId("privacy-link").click();
+  await expect(page.getByTestId("privacy-full")).toHaveText(parts.join(" "));
 });
 
 test("the fold \"Versions and tests\" is closed, and opens and closes by keyboard with a visible ring", async ({ page }) => {
@@ -249,7 +351,8 @@ test("the figures are the generated file's: the results, the sealed set first am
   const j = FIGURES.judges.answers;
   await expect(page.getByTestId("how")).toContainText(`a second judge, ${modelName(j.second)}, on ${j.answers} literature answers: the same mark on ${j.same_mark}`);
   await expect(page.getByTestId("how")).not.toContainText("one judge and one pass");
-  // nothing on the page calls the grades a person's
+  // nothing on the page calls the grades a person's, in view or in a fold
+  await openFolds(page);
   const text = (await page.getByTestId("how").innerText()).replace(/a human check \(Cloudflare Turnstile\)/g, "");
   expect(text).not.toMatch(/human|validat/i);
   // the traced question: whatever rows and sentences the file holds, with their source marks
@@ -347,8 +450,11 @@ test("the spend limit is named without its amount or its month, in both language
     const line = page.locator("ul.safe li").filter({ hasText: HOW[lang].spend.lead });
     await expect(line, lang).toHaveCount(FIGURES.spend_limit ? 1 : 0);
     if (!FIGURES.spend_limit) continue;
-    await expect(line, lang).toContainText(HOW[lang].spend.text);
-    const text = await line.innerText();
+    // its first sentence in view, the rest in its fold
+    expect(await line.innerText(), lang).toContain(HOW[lang].spend.text);
+    expect(await line.innerText(), lang).not.toContain(HOW[lang].spend.more);
+    await expect(line.locator("details p"), lang).toHaveText(HOW[lang].spend.more);
+    const text = (await line.textContent())!;
     expect(text, lang).not.toMatch(/\d/);
     expect(text, lang).not.toMatch(/USD/i);
     expect(text, lang).not.toMatch(/November|noviembre/i);

@@ -5710,6 +5710,12 @@ button.wmark:hover {
   border-left: 3px solid var(--color-ink);
   padding-left: 12px;
 }
+.limits > p {
+  margin: 0 0 12px;
+}
+.limits > p:last-of-type {
+  margin-bottom: 0;
+}
 .costs {
   list-style: none;
   margin: 0;
@@ -5789,6 +5795,22 @@ button.wmark:hover {
 }
 .how__fold[open] summary::before {
   content: "−";
+}
+/* a fold inside a section ("More detail"): the whole account of the paragraph before it, set in from the mark */
+.how__fold--more {
+  margin-top: 0;
+  border-top: 0;
+}
+.how__fold--more summary {
+  padding: 10px 0;
+  font-size: 16px;
+}
+.how__fold--more > p {
+  margin: 0 0 8px;
+  padding-left: 1.2em;
+}
+.how__fold--more > p + p {
+  margin-top: 12px;
 }
 .how__stack {
   margin: 4px 0 16px;
@@ -5873,7 +5895,9 @@ button.wmark:hover {
     padding-top: 4px;
     min-width: 0;
   }
-  .how__body > p {
+  .how__body > p,
+  .how__body > .limits,
+  .how__body > .how__paras {
     max-width: 42em;
   }
 }

@@ -10,6 +10,10 @@
  * lib/how-figures.json (scripts/how-figures.mjs), formatted for the page's language; the words are in
  * lib/how-i18n.ts. Every text is rendered as text, never as markup.
  *
+ * Less is in view than the page holds: each step shows a short paragraph and folds its whole account under
+ * "More detail", as "Versions and tests" is folded; so do the deep mode's paragraph and the long items of what
+ * keeps the page safe. A fold is a <details>: closed as the page opens, opened by a click or by the keyboard.
+ *
  * The web search is described only in a build that says the backend searches the web (NEXT_PUBLIC_WEB,
  * lib/web.ts), the same setting the question page's privacy text reads. It is described as the backend serves it
  * by default: one search beside the stores, its pages as sources of the answer (backend: app/web_search.py).
@@ -24,7 +28,7 @@ import { LABELS } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n";
 import { DEEP } from "@/lib/ask";
 import { WEB } from "@/lib/web";
-import { EVAL_URL, HeaderNav, LANG_KEY, privacyText, REPO_URL, SiteFoot } from "../ask/parts";
+import { EVAL_URL, HeaderNav, LANG_KEY, privacyParts, REPO_URL, SiteFoot } from "../ask/parts";
 import Pipeline from "./Pipeline";
 
 const F = FIGURES;
@@ -83,6 +87,7 @@ export default function HowItWorks() {
     writer,
     first,
     effort: demo ? demo.first_writer.effort : null,
+    embedding: F.limits.models.embedding,
     numbers: f.n(S.literature.dimensions),
     issues: f.n(F.limits.issues),
     passages: f.n(F.limits.passages),
@@ -173,14 +178,15 @@ export default function HowItWorks() {
 
   // ---------------------------------------------------------------- 8. safe in public
   const L = F.limits;
-  const safe: { lead: string; text: string }[] = [];
+  // `more`: the rest of a long item, folded; its first sentence is `text`
+  const safe: { lead: string; text: string; more?: string }[] = [];
   // the limit is named, not its amount: the page says it is set and kept low, and what happens when it is reached
-  if (F.spend_limit) safe.push({ lead: w.spend.lead, text: w.spend.text });
+  if (F.spend_limit) safe.push({ lead: w.spend.lead, text: w.spend.text, more: w.spend.more });
   safe.push(
     {
       lead: w.use.lead,
-      text: w.use.text(f.n(L.per_minute), f.n(L.per_day), f.n(L.model_calls_a_day), f.n(Math.floor(L.model_calls_a_day / 3)), f.n(L.question_chars))
-        + (WEB ? w.useWeb(f.n(L.web.credits_a_day), f.n(L.web_searches_a_month)) : ""),
+      text: w.use.text(f.n(L.per_minute), f.n(L.per_day), f.n(L.model_calls_a_day), f.n(Math.floor(L.model_calls_a_day / 3)), f.n(L.question_chars)),
+      more: w.use.more + (WEB ? w.useWeb(f.n(L.web.credits_a_day), f.n(L.web_searches_a_month)) : ""),
     },
     { lead: w.readOnly.lead, text: w.readOnly.text },
     { lead: w.scope.lead, text: w.scope.text(f.of(run.out_of_scope.no_answer, run.out_of_scope.of)) },
@@ -209,7 +215,7 @@ export default function HowItWorks() {
           <div className="how__top">
             <div className="how__intro">
               <h1>{w.title}</h1>
-              <p className="how__lead">{w.lead({ issues: f.n(S.graph.issues), stamps: f.n(S.graph.stamps), passages: f.n(S.literature.objects), embedding: F.limits.models.embedding, writer, first })}</p>
+              <p className="how__lead">{w.lead({ issues: f.n(S.graph.issues), stamps: f.n(S.graph.stamps), passages: f.n(S.literature.objects) })}</p>
             </div>
             <section className="how__pipe" aria-labelledby="h-pipe">
               <h2 id="h-pipe">{w.pipeH(steps)}</h2>
@@ -222,7 +228,10 @@ export default function HowItWorks() {
                   {stepKeys.map((key, i) => (
                     <li key={key}>
                       <h3><span className="pipe__n" aria-hidden="true">{f.n(i + 1)}</span>{w.steps[key].h}</h3>
-                      <p>{w.steps[key].text(stepArgs)}</p>
+                      <p>{w.steps[key].short(stepArgs)}</p>
+                      <More label={w.more} of={w.steps[key].h}>
+                        <p>{w.steps[key].text(stepArgs)}</p>
+                      </More>
                     </li>
                   ))}
                 </ol>
@@ -287,6 +296,10 @@ export default function HowItWorks() {
               {demo && measured && (
                 <p data-testid="demo-writer">
                   {w.demoWriter({ model: modelName(demo.first_writer.model), effort: demo.first_writer.effort, writers: f.n(demo.chosen.writers), questions: f.n(demo.chosen.questions), all: f.n(run.questions.all), measured })}
+                </p>
+              )}
+              {demo && measured && (
+                <p data-testid="demo-look">
                   {w.demoLook({ model: modelName(demo.first_writer.model), questions: f.n(demo.look.questions), written: f.n(demo.look.written), removed: f.n(demo.look.removed), units: f.n(demo.look.units), min: f.seconds(demo.look.answer_seconds[0]), max: f.seconds(demo.look.answer_seconds[1]) })}
                 </p>
               )}
@@ -298,17 +311,26 @@ export default function HowItWorks() {
                   </li>
                 ))}
               </ul>
-              <p className="limits" data-testid="limits">
-                <b>{w.limitsLead}</b> {sealedText}{w.limitsRest(f.n(F.points_a_question[0]), f.n(F.points_a_question[1]))}{WEB ? w.limitsWeb + (F.web_run ? w.webRun(modelName(F.web_run.writer), f.n(F.web_run.answers_citing), f.n(F.web_run.answers), f.n(F.web_run.judged_yes), f.n(F.web_run.judged)) : "") : ""}
-              </p>
-              {DEEP && <p className="limits" data-testid="how-deep"><b>{w.deepLead}</b>{w.deepText}</p>}
+              {/* the limits, every one in view: a paragraph each, the words as they were in one */}
+              <div className="limits" data-testid="limits">
+                <p><b>{w.limitsLead}</b> {sealedText}</p>
+                <p>{w.limitsRest(f.n(F.points_a_question[0]), f.n(F.points_a_question[1]))}</p>
+                {WEB && <p>{w.limitsWeb}</p>}
+                {WEB && F.web_run && <p>{w.webRun(modelName(F.web_run.writer), f.n(F.web_run.answers_citing), f.n(F.web_run.answers), f.n(F.web_run.judged_yes), f.n(F.web_run.judged))}</p>}
+              </div>
+              {DEEP && (
+                <div className="limits" data-testid="how-deep">
+                  <p><b>{w.deepLead}</b>{w.deepShort}</p>
+                  <More label={w.more} of={w.deepLead}>
+                    <p><b>{w.deepLead}</b>{w.deepText}</p>
+                  </More>
+                </div>
+              )}
             </Section>
 
             <Section id="h-jud" title={w.judH}>
-              <p>
-                {w.judges(J.pages.first, J.pages.second, f.n(J.pages.sample), f.n(J.pages.same_grade), f.n(J.pages.same_answers_or_not))}
-                {w.judgesAnswers(modelName(J.answers.second), f.n(J.answers.answers), f.n(J.answers.same_mark), f.two(J.answers.kappa))}
-              </p>
+              <p>{w.judges(J.pages.first, J.pages.second, f.n(J.pages.sample), f.n(J.pages.same_grade), f.n(J.pages.same_answers_or_not))}</p>
+              <p>{w.judgesAnswers(modelName(J.answers.second), f.n(J.answers.answers), f.n(J.answers.same_mark), f.two(J.answers.kappa))}</p>
             </Section>
 
             <Section id="h-tried" title={w.triedH}>
@@ -339,11 +361,21 @@ export default function HowItWorks() {
             <Section id="h-safe" title={w.safeH}>
               <ul className="safe">
                 {safe.map((s, i) => (
-                  <li key={i}><b>{s.lead}</b> {s.text}</li>
+                  <li key={i}>
+                    <b>{s.lead}</b> {s.text}
+                    {s.more && (
+                      <More label={w.more} of={s.lead}>
+                        <p>{s.more}</p>
+                      </More>
+                    )}
+                  </li>
                 ))}
               </ul>
               <h3 id="h-priv" className="how__h3">{w.privH}</h3>
-              <p data-testid="how-privacy">{privacyText(t)}</p>
+              {/* the privacy text's parts, a paragraph each: together they are the question page's privacy text */}
+              <div className="how__paras" data-testid="how-privacy">
+                {privacyParts(t).map((part, i) => <p key={i}>{part}</p>)}
+              </div>
             </Section>
 
             <Section id="h-more" title={w.moreH}>
@@ -376,6 +408,16 @@ function Section({ id, title, children }: { id: string; title: string; children:
       <h2 id={id}>{title}</h2>
       <div className="how__body">{children}</div>
     </section>
+  );
+}
+
+/** A fold inside a section: the whole account of the paragraph before it. `of` names it to a screen reader. */
+function More({ label, of, children }: { label: string; of: string; children: ReactNode }) {
+  return (
+    <details className="how__fold how__fold--more">
+      <summary>{label}<span className="vh"> ({of.replace(/[:.]$/, "")})</span></summary>
+      {children}
+    </details>
   );
 }
 
