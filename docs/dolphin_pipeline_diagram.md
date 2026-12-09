@@ -1,5 +1,9 @@
 # Diagrama del Pipeline Dolphin Parser
 
+> Historical notes of the 2025 pipeline, not a description of what is served. Their figures were not measured
+> in this repository's evaluation; what is served, and what was measured, is in the [README](../README.md) and
+> [EVALUATION.md](../EVALUATION.md).
+
 ```mermaid
 flowchart TD
     A[📄 PDF Input<br/>OXCART02.pdf] --> B[🐬 DOLPHIN Model]

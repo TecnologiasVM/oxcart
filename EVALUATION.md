@@ -29,8 +29,8 @@ not measured on it.
 [Pictures found by description](#pictures-found-by-description-not-measured) is about a setting that is off
 by default and on on the hosted service since 8 December 2026: no run in this file was made with it on, and
 the fault that followed the load of its pictures is told there. The file
-ends with other limits, the numbers that have no published record, notes on the data, and the commands that run
-it.
+ends with what is not built ([Future work](#future-work)), other limits, the numbers that have no published
+record, notes on the data, and the commands that run it.
 
 The earlier audit of the First Issue evidence graph (coverage and precision of the rule-based linker) is a
 separate document: [pipeline/first_issue_graph/EVALUATION.md](pipeline/first_issue_graph/EVALUATION.md).
@@ -1628,8 +1628,8 @@ and 17 of 19 literature answers.
   (21 in the first run); in the catalogue 79, the same answer marked as not giving it in both runs
   (`cat-022-es`). The reference answers are short, so an answer that says more of what the sources hold is
   not marked higher for it.
-- **What the fuller answers cost in sentences stated by their sources.** The judge read 675 shown sentences
-  and marked 662 as stated by the sources they cite and 13 as stated in part, none as not stated: 98.1 in
+- **What the fuller answers cost in sentences stated by their sources.** The judge read the 675 shown
+  sentences of the catalogue and literature answers and marked 662 as stated by the sources they cite and 13 as stated in part, none as not stated: 98.1 in
   100, where the short answers had 98.5 (4 of 266 in part). The 13 are in ten answers: one in each of five
   catalogue answers (`cat-004-en`, `cat-014-en`, `cat-014-es`, `cat-034-es`, `cat-039-es`), and eight in five
   literature answers (`lit-008-en` three, `lit-026-es` two, `lit-012-en`, `lit-019-en`, `lit-033-es` one
@@ -1637,18 +1637,23 @@ and 17 of 19 literature answers.
   36 had; version 1.2.0 had 65 and 24. Every one of the 1,248 quotes was found in its source. The second
   check read 732 units and removed 18 (2.5 in 100; 2.1 in the first run), each stated only in part by its
   quotes and one of them about another thing: 2 in catalogue answers, 14 in twelve literature answers, 2 in
-  follow-ups. No answer was left with no sentence.
+  follow-ups, 16 answers in all. No answer was left with no sentence, and the second check's call failed
+  in none.
 - **What they cost in time.** The writing call takes 10.54 s at the median and 29.68 s at the 95th
   percentile, where the short answers took 2.84 s and 13.06 s; 8 of the 151 took more than 30 seconds, 2
   more than 45, and the longest 55.4 of the 60 it is allowed. The second check reads more units and takes
   3.61 s and 9.92 s (1.56 s and 6.07 s). The checked answer is on the page after 16.62 s at the median and
-  42.96 s at the 95th percentile, on the development machine, where the short answers came after 6.97 s and
-  21.73 s and version 1.2.0's after 7.59 s and 18.85 s. The evidence comes as before, after 2.92 s.
+  42.96 s at the 95th percentile, of the 151 questions, on the development machine, where the short answers
+  came after 6.97 s and 21.73 s and version 1.2.0's after 7.59 s and 18.85 s. The evidence comes as before,
+  after 2.92 s; the query rewriting takes 1.04 s at the median, before the search, and costs 0.00018 USD.
+  Through the public service, version 1.0 showed the evidence after 1.04 s at the median (the run `hosted-y`,
+  [above](#as-served-two-runs-of-the-whole-set-with-the-web-setting-on)); this version has not been measured
+  there.
 - **What they cost in money.** A question costs 0.0100 USD on average, 0.00878 at the median, 0.0192 at the
-  95th percentile and 0.0347 at most: 1.75 times the first run's 0.00572 and 5.3 times version 1.2.0's
-  0.00188. The writing call is 0.00899 USD on average (0.00513; 0.00103): 930 output tokens on average
+  95th percentile and 0.0347 at most (0.01918 and 0.03469 before rounding): 1.75 times the first run's 0.00572 and 5.3 times version 1.2.0's
+  0.00188. The writing call is 0.00899 USD on average (0.00513; 0.00103) and 0.00788 at the median: 930 output tokens on average
   where there were 216, of them 303 of reasoning where there were 20 (253 at the median, 898 at most). The
-  second check is 0.00104 USD on average (0.00051; 0.00082). Nothing was read from or written to a prompt
+  second check is 0.00104 USD on average (0.00051; 0.00082) and 0.00081 at the median. Nothing was read from or written to a prompt
   cache. The run cost 1.60 USD: 1.44 USD at OpenAI for the writing and 0.16 USD of Claude Haiku 5.5. The
   look before it cost 0.20 USD in the counts its calls returned; the three calls that were not written in
   60 seconds returned none, and a late call can still be billed.
@@ -1676,7 +1681,9 @@ made-up provider, and was seen with the real one only in the look, where it wrot
 first writer that was late. The slowest reply took 55.4 seconds: on a slower day at the provider the longest
 answers would be late and Claude Haiku 5.5 would write them, shorter. The waits were measured on a
 development machine; a wait of up to 110 seconds between the evidence and the answer was not tried on the
-host. The sealed set was not run, and through the public service this was not measured.
+host. The sealed set was not run, and through the public service this was not measured. A web page
+changes from one day to the next and no person has checked it, and no reference answer was written with the
+web in mind; this run was made without the web.
 
 ### The hosted demo's first writer: chosen by reading, not measured
 
@@ -2331,6 +2338,59 @@ held no passage: an answer was written from the catalogue's cards and, with the 
   searches nothing.** After a change to a hosted store, only a question put to the service shows that it
   still finds its passages.
 
+## Future work
+
+Not built. No order and no date.
+
+- **The literature answers.** What was measured ([above](#what-was-tried-to-raise-the-literature-answers)):
+  - *The right pages and more of their text, together, move them.* Given passages of pages known to answer, at up
+    to 4,000 characters each, the writer gives what is asked for 21 to 27 of 41 questions, against 14 to 19 as
+    served. No search can know those pages; the figure says what better evidence would be worth.
+  - *Either one alone does not.* More text of the passages the search finds (2,000 or 4,000 characters) changes
+    nothing, and the right pages at 700 characters give about three more answers in full.
+  - *A stronger writer* on the same evidence agrees in full more often (15 or 16 of 41 against 10 to 12) at about
+    fifteen times the cost of a question, and gives what is asked about as often.
+  - *A step that grades the evidence and may search once more* came nearest among what could be served (about
+    three more answers in full) for 60% more cost and a later first line on the page. It was not kept.
+  - *Showing more of a passage than 700 characters* on the page is a decision about the publications, not a
+    technical one. Since version 1.2 the writer reads up to 3,500 characters of the first three passages and
+    1,200 of the others; the page still shows 700 of each, so a quote can come from a part of a passage that
+    the page does not show. The quote itself is shown, and the passage says how much of it was read.
+- **A review of the grades by a person.** The gold of the literature questions and the grades of the written
+  answers are a model's.
+- **The hosted demo's first writer, measured.** It was chosen by reading and was not measured on the 151
+  questions, with the web or in the deep mode
+  ([above](#the-hosted-demos-first-writer-chosen-by-reading-not-measured)).
+- **More of the web.** In the quick mode one search of five results is read for a question, from the search
+  service's own pieces of each page. The deep mode opens pages whole. In neither is a page kept after its
+  answer, and no picture is read.
+- **Pictures found by description, measured.** The strip is on ([frontend/README.md](frontend/README.md#pictures)) and nothing of it
+  was measured: no judged run was made with the setting on, no person has read the descriptions, and no
+  person of the field has looked at what the search returns. That it is open under an answer is a choice,
+  not a result. The least similarity at which a picture is
+  shown is a setting, not a measured threshold; two different crops of one stamp are not told apart; the
+  stored examples and the deep mode have no such pictures
+  ([above](#pictures-found-by-description-not-measured)).
+- **A photo of a stamp as the question.**
+- **Reading the source PDFs again.** Not measured: the literature's text was extracted once.
+- **A picture of the stamp on a catalogue answer.** No catalogue card has one today.
+- **Spanish answers that keep English words.** A Spanish answer at times keeps a date or a name in the English of
+  the passage it cites, and a few catalogue acts keep an English body's name inside their number.
+- **The explorer beyond the First Issue.** The question page takes any Costa Rican stamp question; the explorer's
+  graph views cover the 1863 First Issue only.
+- **Timeouts inside the store clients, and a bound on concurrent chats.** A question's deadline stops waiting for
+  a store, not a call already under way: the vector store's client has its own timeouts, the graph's driver has
+  none set, and the catalogue has four threads and the literature eight.
+- **The second search key's usage read off the answer's path.** Today it can hold back the answer that makes
+  it, when the stores were faster.
+- **Judging the exact evidence the writer received, and the excerpts shown.** The answer judge reads a card's
+  whole record, where the writer reads selected lines; a page's grade counts for any passage of that page, where
+  the page shows 700 characters of it.
+- **A run manifest, with retries, for every published run:** the commit, the settings, the collection, and each
+  question's attempts and failures.
+- **A small redistributable fixture** to run the whole path end to end from this repository.
+- **A set of questions written by collectors.**
+
 ## Other limits
 
 - The pool that produced the gold was built from keyword, vector and hybrid search, so those arms are favoured
@@ -2390,8 +2450,10 @@ reported as measured; nothing here lets a reader recount them.
   ([The deep mode](#a-look-through-the-public-service-a-look-not-a-measurement)), and of the five readings
   of one question in private ([the same section](#one-question-asked-five-times-in-private)).
 - The cost of all question embeddings, under 0.01 USD ([Data notes](#data-notes)).
-- In the README: the corpus counts (1,424 documents, their years; 653 passages from 296 documents for the First
-  Issue), the store-dependent tests that passed on 2026-11-18, and the half minute the demo takes to wake.
+- The corpus counts ([Data notes](#data-notes): the graph's issues and stamps, the 1,424 documents and their
+  years; in [docs/EXPLORER.md](docs/EXPLORER.md), 653 passages from 296 documents for the First Issue), the
+  store-dependent tests that passed on 2026-11-18 ([backend/README.md](backend/README.md#run-it)), and the
+  half minute the demo takes to wake ([docs/OPERATIONS.md](docs/OPERATIONS.md)).
 
 ## Data notes
 
@@ -2402,6 +2464,15 @@ reported as measured; nothing here lets a reader recount them.
   passed to the vector store. All question embeddings for this evaluation cost under 0.01 USD.
 - The literature, its extracted text, the export of the collection and the scripts that build the candidate
   collections are not in this repository.
+- Two facts about the literature index that anything built on it must respect: the prefix of every stored
+  vector (the first note here), and that many passages are stored several times as growing prefixes of one
+  another ([How small can the literature collection be](#how-small-can-the-literature-collection-be)).
+- **The corpus.** The Mena catalogue is held as a graph in Neo4j: 819 issues and 2,764 stamps. The full
+  literature index holds 192,680 text chunks from 1,424 documents (journals, monographs, bulletins,
+  catalogues); the documents were published from 1952 to 2025 and cover stamps from 1863 to 2025
+  ([docs/PHILATELIC_LITERATURE.md](docs/PHILATELIC_LITERATURE.md)). The collection that is served is the
+  41,126-passage subset chosen above
+  ([How small can the literature collection be](#how-small-can-the-literature-collection-be)).
 
 ## Run it
 

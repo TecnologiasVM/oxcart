@@ -1,5 +1,9 @@
 # Cambios Aplicados - dolphin_parser.ipynb
 
+> Historical notes of the 2025 pipeline, not a description of what is served. Their figures were not measured
+> in this repository's evaluation; what is served, and what was measured, is in the [README](../README.md) and
+> [EVALUATION.md](../EVALUATION.md).
+
 ## Resumen de Mejoras Implementadas ✅
 
 ### **Fecha**: 2025-08-22

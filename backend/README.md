@@ -60,6 +60,57 @@ backend/
 
 ## Run it
 
+### The whole app on one machine
+
+You need Python 3.10+, Node.js 20+, a Neo4j database holding the graph, and a Weaviate instance holding the `Oxcart`
+collection (Weaviate 1.32.4 locally, which `docker-compose.yml` starts; 1.40.5 hosted). The data itself is not
+distributed ([README](../README.md#run-it-and-test-it)).
+
+```bash
+git clone https://github.com/TecnologiasVM/oxcart.git
+cd oxcart
+
+# 1. configuration: copy the template and fill in the Neo4j and Weaviate settings
+cp .env.example .env
+
+# 2. backend dependencies, in a virtual environment
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+python -m pip install -r backend/requirements.txt
+python -m pip install -e .           # the shared modules, as the oxcart package
+
+# 3. frontend dependencies
+cd frontend && npm ci && cd ..
+
+# 4. start both servers, check them, stop them
+python scripts/servers.py start
+python scripts/servers.py status
+python scripts/servers.py stop
+```
+
+Open <http://localhost:3000> for the question page, and <http://localhost:3000/research> for the First Issue
+explorer. `GET /api/health` reports whether Neo4j and Weaviate are reachable.
+
+Tests:
+
+```bash
+# what the workflow runs on every pull request: no database and no key needed
+python -m pip install pytest
+python -m pytest eval/tests oxcart/tests pipeline/first_issue_graph/tests backend/tests
+cd frontend && npx playwright install chromium
+npx playwright test                                                # the browser tests; the backend is mocked
+
+# these need the stores
+npx playwright test --config=playwright.shadow.config.ts           # the explorer's suite, needs both servers running
+cd ../backend && python test_mena_backend.py                       # needs Neo4j (and Weaviate for evidence)
+```
+
+The two that need the stores last ran on 2026-11-18, on a clean Linux machine against the stores, and passed; they
+have not run since. `servers.py` was tested on Linux. It is written to work on Windows and macOS and has not been
+run there yet.
+
+### The backend alone
+
 With the project's virtual environment active and the `oxcart` package installed, from `backend`:
 
 ```bash
@@ -230,14 +281,17 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
   Every sentence, list item and table row has `cites`, one or more of `{"src", "quote"}`: `src` is a source's id
   (`C1` the first card, `L3` the third passage; `W` is kept for a web page and no source has it yet) and `quote`
   is the words of that source the sentence rests on, typed by the model. Anthropic's API refuses its citations
-  feature together with a reply held to a shape, so the quotes are checked here instead, and the same format can
+  feature together with a reply held to a shape, and that feature is one provider's, so the quotes are checked here instead, and the same format can
   be asked of another writer: `answer_format.Writer` is the interface (a question, its language and the sources
   in; the reply's data and its token counts out) and `answer_graph.Deps.writer` takes one. Two classes stand
   behind it: `answer_model.ClaudeModel` (its model read from `ANSWER_MODEL`) and `answer_model.OpenAIWriter`
   (its model read from `PREMIUM_MODEL`; no model id is written in the code).
 - **Two writers in order** (`answer_model.WritersInOrder`; only with `OPENAI_ANSWER_API_KEY`, `PREMIUM_MODEL`
-  and the structured format, otherwise `ClaudeModel` writes alone and nothing below applies). Only the call
+  and the structured format, otherwise `ClaudeModel` writes alone, as in version 1.2.0, and nothing below applies). Only the call
   that writes moves: query rewriting, the second check and the web box's call are `ClaudeModel`'s, unchanged.
+  - *Why two writers in order:* in one run of the test questions the first writer's answers agreed more often
+    with their references and lost almost no sentence to the checks, at five times the cost of a question
+    ([EVALUATION.md](../EVALUATION.md#two-writers-an-openai-model-first)).
   - *The first writer* is one request to OpenAI's Responses API (`POST /v1/responses`, sent with `httpx` as
     the embedding is; no SDK): the same sources as one text between marks, the reply held to the same
     `ANSWER_SCHEMA` (`text.format`, a strict JSON schema), `text.verbosity` from `PREMIUM_VERBOSITY`,
@@ -390,7 +444,9 @@ the same evidence followed by an answer whose sentences cite it. The steps are a
   never in the instructions; the instructions say that text inside a source is not to be followed; the model
   has no tools. The earlier turns are treated the same way.
 - **Not built, in the quick mode.** No step grades the evidence, none retrieves a second time, and there is no
-  scope router. The deep mode (below) plans, grades and can search once more.
+  scope router; a rule in the model's instructions stands in for the last. What was measured for them is in
+  [EVALUATION.md](../EVALUATION.md#what-was-tried-to-raise-the-literature-answers). The deep mode (below)
+  plans, grades and can search once more.
 
 The response is lines of JSON (`application/x-ndjson`; since the deep mode, also lines of progress and
 heartbeats: "The lines of a response, in both modes", below): `{"type": "evidence", "rewritten": .., "evidence": {..}}`
@@ -467,7 +523,7 @@ passages (`app/web_search.py`; the graph's node `web_pages`, between `retrieve` 
   `WEB_BOX`, the web is inside the answer (`settings.WEB_IN_ANSWER`). The rewriting call then returns one
   more field, `in_scope`: `false` means no search for that question; `true`, or a call that failed, means
   one. That field is the model's judgment, and only decides the search: the writer still decides whether an
-  answer is written.
+  answer is written. A question that both call outside the scope gets no search and no answer.
 - **Beside the stores.** The search starts when the rewriting step ends, on its own thread, and the stores are
   not held up by it: the evidence is sent to the page as before. The writer waits for the search only when it
   is slower than the stores, `WEB_ANSWER_SEARCH_TIMEOUT_SECONDS` (8) at most; past that, or when the search
@@ -534,9 +590,9 @@ is the default and writes what it wrote before. The deep path is more nodes of t
 | Step | What it does | Model |
 |---|---|---|
 | `contextualize` | As for any question | one call |
-| `plan` | A plan held to a shape: 3 to 6 facets of the question (a name, and the facet as a question in Spanish and in English), other names of the subject, and web queries in Spanish and English. It reads the question that stands alone and nothing else. With no usable plan, or for a question the rewriting step calls out of scope, the question is searched alone | one call |
+| `plan` | A plan held to a shape: 3 to 6 facets of the question (a name, and the facet as a question in Spanish and in English), other names of the subject, and web queries in Spanish and English. It reads the question that stands alone and nothing else. With no usable plan, or for a question the rewriting step calls out of scope, the question is searched alone | one call (Claude Haiku 5.5) |
 | `deep_search` | One round: the question and every facet searched in both stores (each in both languages, as the question path does) and the plan's web queries sent, all in parallel; then the best web pages opened whole through the search service's extract route | none |
-| `deep_grade` | A grader reads each new source that the facets' searches and the web added (a card, a passage, a web page: at most `DEEP_GRADED` in all, and `DEEP_GRADE_CHARS` characters of each) and says which are off the question, which repeat an earlier one, and which facet each serves. It removes; it does not choose. It is never given the cards and the passages of the question's own search (the floor, below). If its reply cannot be used every source stays | one call |
+| `deep_grade` | A grader reads each new source that the facets' searches and the web added (a card, a passage, a web page: at most `DEEP_GRADED` in all, and `DEEP_GRADE_CHARS` characters of each) and says which are off the question, which repeat an earlier one, and which facet each serves. It removes; it does not choose. It is never given the cards and the passages of the question's own search (the floor, below). If its reply cannot be used every source stays | one call (Claude Haiku 5.5) |
 | `deep_search`, `deep_grade` again | At most one more round (`DEEP_MORE_ROUNDS`), only for the facets left with nothing, searched with the subject's other names | at most one call |
 | `deep_select` | The `DEEP_TO_WRITER` sources for the writer: first the floor, whole; then, in the room that is left, the sources the grader kept, a web page and a card or a passage in turns, each kind going round the facets. The evidence line is sent here | none |
 | `write`, `check`, `verify` | As for any question, with the deep writer's settings and instructions | two calls |

@@ -521,8 +521,8 @@ Chunk ID: scott_2024_cr_p12_c003
 ## 📚 For More Information
 
 - **Main README**: [README.md](../README.md)
-- **How a question is answered**: See [README.md § A question, step by step](../README.md#a-question-step-by-step)
-- **Running it**: See [README.md § Run it locally](../README.md#run-it-locally)
+- **How a question is answered**: See [README.md § How a question becomes an answer](../README.md#how-a-question-becomes-an-answer)
+- **Running it**: See [backend/README.md § Run it](../backend/README.md#run-it)
 
 ---
 
