@@ -70,11 +70,14 @@ answer from more searches. Every step: [backend/README.md](backend/README.md).
 flowchart TB
     subgraph find[" "]
         direction LR
-        Q(["Question"]) --> R["Query rewriting"] --> S["Search:<br/>catalogue, and<br/>literature in<br/>both languages"] --> E(["Evidence"])
+        Q(["<b>Question</b><br/>in Spanish<br/>or English"]) --> R["<b>Query rewriting</b><br/>by Claude<br/>Haiku 5.5"]
+        R --> C["<b>Catalogue</b><br/>graph in Neo4j"] --> E(["<b>Evidence</b><br/>cards and<br/>passages,<br/>shown first"])
+        R --> L["<b>Literature</b><br/>in Weaviate,<br/>both languages,<br/>ordered by RRF"] --> E
     end
     subgraph write[" "]
         direction LR
-        X["Web search"] -.-> W["Written<br/>with quotes"] --> K["Checked twice"] --> A(["Answer"])
+        X["<b>Web search</b><br/>by Tavily"] -.-> W["<b>Written<br/>with quotes</b><br/>OpenAI model,<br/>else Haiku 5.5"]
+        W --> K1["<b>First check</b><br/>by a program:<br/>is each quote<br/>in its source?"] --> K2["<b>Second check</b><br/>by Haiku 5.5:<br/>do quotes state<br/>the sentence?"] --> A(["<b>Answer</b>"])
     end
     find --> write
     style X stroke-dasharray: 5 5
