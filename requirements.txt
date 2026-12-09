@@ -1,5 +1,10 @@
 # OXCART RAG - Requirements
 # Advanced Philatelic Document Analysis System
+#
+# This file serves the parsing pipeline only: the Dolphin document parser (third_party/dolphin/, where this
+# file started) and the notebooks and pipeline/ modules that parse and index the literature.
+# The app does not use it: the backend and the tests install backend/requirements.txt
+# (see backend/README.md), and the page installs from frontend/package.json.
 # Installation: pip install -r requirements.txt
 
 # ====== CORE DEPENDENCIES (Required) ======
@@ -65,7 +70,7 @@ weaviate-client
 #    pip install -r requirements.txt
 #
 # 3. For Weaviate integration:
-#    - Start Weaviate with Docker: docker-compose up -f weaviate_docker_compose.yml
+#    - Start Weaviate with Docker: docker compose up -d (docker-compose.yml, at the repository root)
 #    - Set OPENAI_API_KEY environment variable if using OpenAI embeddings
 #
 # 4. For GPU acceleration:

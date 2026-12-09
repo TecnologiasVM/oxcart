@@ -1,5 +1,9 @@
 # Resultados de Mejoras Implementadas - Pipeline LIVE
 
+> Historical notes of the 2025 pipeline, not a description of what is served. Their figures were not measured
+> in this repository's evaluation; what is served, and what was measured, is in the [README](../README.md) and
+> [EVALUATION.md](../EVALUATION.md).
+
 ## Resumen de Mejoras Aplicadas ✅
 
 ### **Parámetros Optimizados:**

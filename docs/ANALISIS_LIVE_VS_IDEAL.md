@@ -1,5 +1,9 @@
 # Análisis Comparativo: Pipeline LIVE vs Modelo Ideal
 
+> Historical notes of the 2025 pipeline, not a description of what is served. Their figures were not measured
+> in this repository's evaluation; what is served, and what was measured, is in the [README](../README.md) and
+> [EVALUATION.md](../EVALUATION.md).
+
 ## Resumen Ejecutivo ✅
 
 El análisis comparativo entre el **pipeline LIVE** (`create_live_philatelic_data`) y el **modelo ideal** revela que el sistema implementado tiene un **desempeño BUENO** con un **score de similitud de 0.689**.
