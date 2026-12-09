@@ -27,7 +27,20 @@ demo's ([Results](#results)).
 
 <p align="center">
   <img src="https://figures.oxcart.chat/readme/oxcart-1.6-stored-answer-evidence.png" width="100%" alt="A stored answer on a desktop with Evidence beside it: each sentence followed by the marks of its sources, and the graph of what the answer cites">
-  <br><em>A stored answer with Evidence beside it: the graph shows what it cites and what was found but not cited. <a href="frontend/README.md#pictures-of-the-page">More pictures.</a></em>
+  <br><em>A stored answer, opened without a search, and its Evidence: what it cites, and what was found but not cited.</em>
+</p>
+
+<p align="center">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-first-screen.png" width="100%" alt="The first screen on a desktop: the question box, stored example questions, and a plate of stamps cropped from the scanned literature">
+  <br><em>The first screen: the question box, stored examples, and stamps from the literature the demo searches.</em>
+</p>
+
+<p align="center">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-first-screen-es.png" width="32%" alt="The first screen on a phone, in Spanish">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-stored-answer-es.png" width="32%" alt="A stored answer on a phone, in Spanish">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-evidence-es.png" width="32%" alt="Evidence on a phone, in Spanish, in the thread's place">
+  <br><em>On a phone, in Spanish: the first screen, a stored answer opened without a search, and its evidence.</em>
+  <br><a href="frontend/README.md#pictures-of-the-page">How the pictures were captured.</a>
 </p>
 
 <a name="a-question-step-by-step"></a>
