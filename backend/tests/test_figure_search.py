@@ -179,15 +179,57 @@ def test_the_pictures_of_a_response(monkeypatch, listed):
     assert "pictures_ms" in response["timings"]
     # a picture is the digest and the list's facts: no file name, no word of a description
     assert set().union(*map(set, response["pictures_by_description"])) == {"id", "width", "height", "class", "doc_id", "page", "score"}
+    # three shown of nine hits, and none of the others passed: the response does not say that more were found
+    assert "pictures_by_description_more" not in response
 
 
 def test_never_more_than_eight(monkeypatch, listed):
     fake = Fake(hits=[hit(d) for d in D[10:30]])
-    assert len(ask_service.answer("A made-up question?", fake.deps())["pictures_by_description"]) == 8
+    response = ask_service.answer("A made-up question?", fake.deps())
+    assert len(response["pictures_by_description"]) == 8 and response["pictures_by_description_more"] is True
     monkeypatch.setattr(settings, "FIGURE_SEARCH_PICTURES", 3)
     response = ask_service.answer("A made-up question?", fake.deps())
     assert [p["id"] for p in response["pictures_by_description"]] == D[10:13]
+    assert response["pictures_by_description_more"] is True
     assert fake.asked[-1][1] == 3 * ask_service.PICTURES_ASKED
+
+
+def test_more_were_found_is_said_only_when_one_more_hit_passed(monkeypatch, listed):
+    """The word is read from the hits the one search returned: after the eight, one more that would have been
+    shown. A hit that would have been left out anyway (the same picture again, a picture a shown passage
+    names, one not in the list, one removed) is not "more". No count, and never a second search."""
+    def response_of(hits):
+        fake = Fake(hits=hits)
+        response = ask_service.answer("A made-up question?", fake.deps())
+        assert len(fake.asked) == 1 and fake.asked[0][1] == 8 * ask_service.PICTURES_ASKED     # one search, of the size it had
+        return response
+
+    eight = [hit(d) for d in D[10:18]]
+    exact = response_of(eight)                                   # eight hits, eight shown: nothing was left
+    assert len(exact["pictures_by_description"]) == 8 and "pictures_by_description_more" not in exact
+    monkeypatch.setattr(settings, "FIGURES_REMOVED", D[20])
+    left_out = [hit(D[10]),                                      # the same digest again
+                hit(figures.digest(NAMED)),                      # a picture the shown passage names
+                hit(D[5]),                                       # a crop with the same pixels as that one
+                hit("e" * 20),                                   # not in the list
+                hit(D[20]),                                      # removed
+                hit("not a digest")]
+    none_more = response_of(eight + left_out)
+    assert len(none_more["pictures_by_description"]) == 8 and "pictures_by_description_more" not in none_more
+    one_more = response_of(eight + left_out + [hit(D[19])])      # ... and then one that passes
+    assert [p["id"] for p in one_more["pictures_by_description"]] == D[10:18]
+    assert one_more["pictures_by_description_more"] is True
+    assert set(one_more) - set(exact) == {"pictures_by_description_more"}     # one word, and no count beside it
+    # fewer than eight shown: no room was missing, so nothing is said, whatever was left out
+    few = response_of([hit(d) for d in D[10:15]] + left_out)
+    assert len(few["pictures_by_description"]) == 5 and "pictures_by_description_more" not in few
+    # no picture at all: no word either
+    none = response_of(left_out[1:])
+    assert "pictures_by_description" not in none and "pictures_by_description_more" not in none
+    # the rule itself: the pictures and the word
+    kept, more = figures.described(eight + [hit(D[19])], [], 8)
+    assert [p["id"] for p in kept] == D[10:18] and more is True
+    assert figures.described(eight, [], 8)[1] is False and figures.described([], [], 8) == ([], False)
 
 
 def test_the_settings_bounds(monkeypatch):

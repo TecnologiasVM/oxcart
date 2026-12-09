@@ -174,7 +174,19 @@ reply then carries `pictures_by_description`: at most eight of `{"id", "width", 
 "page", "score"}`, best first. A picture is left out when its id is not in `app/data/figures.tsv` or is in
 `FIGURES_REMOVED`, when a shown passage carries it already, and when it is the same picture as one already
 kept or carried: `app/data/figures-same.tsv` lists the crops that are the very same pixels. Two different
-crops of one stamp (another scan, another size) are not told apart. With the
+crops of one stamp (another scan, another size) are not told apart.
+
+**More than are shown.** The search asks the store for 24 candidates for the eight pictures of a reply (three
+times `FIGURE_SEARCH_PICTURES`: some come back twice or are carried by a passage). When, after the pictures
+shown, one more of the candidates returned passes the same leaving-out, the reply also holds
+`pictures_by_description_more`: `true`. It is read from what that one search returned: no other search and
+no larger one is made for it. It carries no count, and none can be given: what the store holds past the
+candidates asked for is not known. Without the word, none of the candidates returned was left over; when the
+store returned all 24, it may still hold others. On the hosted store the search is approximate, so the
+pictures shown are the most similar of what it returned. The page then says that more similar pictures were
+found and are not shown (`frontend/README.md`, "Pictures").
+
+With the
 setting off, with no figure object in the store, with no vector for the question, or when that search fails,
 the reply has no such key and is what it was. When that search has not answered one second after the cards
 and the passages, the reply has no such key either and says so: its `mode` block holds `pictures`: `late`.
@@ -920,6 +932,7 @@ only). At build time:
 | `NEXT_PUBLIC_WEB` | Optional (`1`, `true`, `yes`, `on`): the privacy paragraph names Tavily and "How it works" describes the web search (and the page asks for the web box when the backend serves that). Build with it whenever the backend has a search key: the backend searches whatever the page was built with, and only this makes the page say so |
 | `NEXT_PUBLIC_DEEP` | Optional (`1`, `true`, `yes`, `on`): the page offers the choice between the quick mode and deep research, and the privacy paragraph and "How it works" describe the deep mode. Build with it only when the backend has `DEEP_MODE=on`: without that the backend refuses every deep question |
 | `NEXT_PUBLIC_RELATED` | Optional, on when unset. `0`, `false`, `no` or `off`: the page draws no strip of related pictures (the figures of pages found and not cited, under the answer) and leaves no text of one. No person of the field has looked at the strip, so it can be turned off without a change of code. The figures inside the answer's sections have no setting; the backend takes no part |
+| `NEXT_PUBLIC_DESCRIBED_CLOSED` | Optional, off when unset. `1`, `true`, `yes` or `on`: the pictures found by description are closed until the visitor opens them ("Show"), and none is asked of the figures host before that. Unset, they are open when an answer is drawn, with a button that hides them. Open is the maintainers' choice, not a measure, so it can be closed without a change of code; the backend takes no part |
 | `NEXT_PUBLIC_FEEDBACK` | Optional (`1`, `true`, `yes`, `on`): the page offers thumbs up and thumbs down under an answer. A mark goes to a function of the page's host (`frontend/functions/feedback.ts`), which stores it in a database bound to the host's project; the backend takes no part and keeps nothing. Build with it only once that database is bound (`docs/OPERATIONS.md`, "Marks on answers") |
 | `EXAMPLES_EVAL_KEY` | Optional, the backend's `EVAL_ACCESS_KEY`: the build then asks the example questions and stores their evidence in `public/stored-examples.json`, which the page shows while the service is asleep. That file holds excerpts of the literature and is not kept in the repository |
 

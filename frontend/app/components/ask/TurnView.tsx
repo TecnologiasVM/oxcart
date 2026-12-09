@@ -33,7 +33,7 @@ import type { TurnFeedback } from "@/lib/feedback";
 import type { Turn } from "@/lib/conversation";
 import { sourceTitle } from "@/lib/evidence-text";
 import type { DescribedPicture, FigureGroup, RelatedFigure } from "@/lib/figures";
-import { RELATED, citedFigures, describedPictures, figureFailed, figureSrc, fit, placeFigures, ratio, relatedFigures, useFigureFailures } from "@/lib/figures";
+import { DESCRIBED_CAP, DESCRIBED_CLOSED, RELATED, citedFigures, describedPictures, figureFailed, figureSrc, fit, placeFigures, ratio, relatedFigures, useFigureFailures } from "@/lib/figures";
 import type { Labels } from "@/lib/i18n";
 import type { Service } from "./hooks";
 import { WAIT_LINES_AFTER_SECONDS } from "./hooks";
@@ -218,7 +218,7 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
     };
     const related = newest && RELATED ? relatedFigures(sources, evidence.passages) : { shown: [], count: 0 };
     // found by description: only when the response holds some (the backend's setting), and never a picture a passage carries
-    const described = newest ? describedPictures(evidence.pictures_by_description, evidence.passages) : [];
+    const described = newest ? describedPictures(evidence.pictures_by_description, evidence.passages, evidence.pictures_by_description_more === true) : { shown: [], more: false };
     // the marks: under every written answer, the newest and the older ones, live or stored, in a build that offers them
     const marks = FEEDBACK && <Feedback turn={turn} t={t} onFeedback={onFeedback} />;
     return (
@@ -260,7 +260,7 @@ function Answered({ turn, t, newest, open, storedNote, busy, onEvidence, onAskNo
               {marks}
             </div>
             {related.shown.length > 0 && <Related turnId={turn.id} shown={related.shown} count={related.count} t={t} onEvidence={onEvidence} />}
-            {described.length > 0 && <Described turnId={turn.id} shown={described} t={t} />}
+            {described.shown.length > 0 && <Described turnId={turn.id} shown={described.shown} more={described.more} t={t} />}
           </>
         ) : (
           <>
@@ -477,51 +477,60 @@ function Related({ turnId, shown, count, t, onEvidence }: { turnId: string; show
 }
 
 /**
- * Pictures found by description: a strip of its own under the answer, after the related pictures and apart from
+ * Pictures found by description: a part of its own under the answer, after the related pictures and apart from
  * them. The backend found them by comparing the question with a description that a model wrote of each picture
  * (its FIGURE_SEARCH setting; off, the response holds none and nothing is drawn). The page is given no word of
  * a description: each picture stands with the document and the page it was cropped from, and nothing else.
  *
  * No passage was found with these pictures, so one is not a button: there is nothing of the evidence to open.
- * Each carries the dashed outline of what the answer does not cite and its own tag, "by description", which is
- * the first words of the picture's name too. The line under the heading says what they are and that no person
- * has checked the descriptions.
+ * Each stands inside the dashed outline of what the answer does not cite. Its name for a screen reader begins
+ * with "by description"; no tag is drawn on it: the heading and the caption say what these pictures are.
  *
- * The strip is closed when an answer is drawn: one line, a button with the heading and how many pictures it
- * holds. No person has looked at what the search returns, and a question need not ask for a picture to get
- * some, so the visitor opens it. Closed, its pictures are not in the page: none is asked of the figures host.
+ * Open when an answer is drawn, unless the build says closed (NEXT_PUBLIC_DESCRIBED_CLOSED, lib/figures.ts):
+ * that is the maintainers' choice, not a measure. Open, its pictures are in the page and the browser asks the
+ * figures host for them with no click, when its lazy loading decides (loading="lazy"): that can be as soon as
+ * the answer is drawn. The button beside the heading, "Hide" / "Show", closes and opens it in either build;
+ * closed, the pictures are not in the page.
+ *
+ * The pictures stand in columns (a masonry: CSS columns, two on a phone and three or four on a wider screen), in
+ * the order of similarity in the page's source: down the first column, then down the next. Each picture's
+ * room is kept from the width and height the response gives, so nothing moves when a file arrives; a picture
+ * is never drawn wider than its column, taller than DESCRIBED_CAP or larger than its own pixels.
+ *
+ * Under the pictures, in small text: when more pictures passed than are shown, a line that says so, with no
+ * count of them; then the caption that says how they were suggested and that they are no source of the answer.
  */
-function Described({ turnId, shown, t }: { turnId: string; shown: DescribedPicture[]; t: Labels }) {
-  const [open, setOpen] = useState(false);
+function Described({ turnId, shown, more, t }: { turnId: string; shown: DescribedPicture[]; more: boolean; t: Labels }) {
+  const [open, setOpen] = useState(!DESCRIBED_CLOSED);
   const head = `desc-${turnId}`;
   const body = `desc-body-${turnId}`;
   return (
     <div className="rel rel--desc" role="group" aria-labelledby={head} data-testid="described-pictures">
-      <p className="rel__head">
-        <button type="button" className="rel__open" aria-expanded={open} aria-controls={open ? body : undefined} onClick={() => setOpen(!open)} data-testid="described-open">
-          <span className="label" id={head}>{t.descTitle}</span>
+      <div className="rel__head">
+        <p className="rel__what">
+          <span className="label" id={head}>{t.descTitle}</span>{" "}
           <span className="rel__count" data-testid="described-count">{t.descCount(shown.length)}</span>
-          <span className="rel__sign" aria-hidden="true" />
+        </p>
+        <button type="button" className="ask-btn rel__toggle" aria-expanded={open} aria-controls={open ? body : undefined} aria-describedby={head} onClick={() => setOpen(!open)} data-testid="described-toggle">
+          {open ? t.descHide : t.descShow}
         </button>
-      </p>
-      {open && <DescribedStrip id={body} shown={shown} t={t} />}
+      </div>
+      {open && <DescribedColumns id={body} shown={shown} more={more} t={t} />}
     </div>
   );
 }
 
-function DescribedStrip({ id, shown, t }: { id: string; shown: DescribedPicture[]; t: Labels }) {
+function DescribedColumns({ id, shown, more, t }: { id: string; shown: DescribedPicture[]; more: boolean; t: Labels }) {
   return (
     <div id={id}>
-      <p className="rel__say">{t.descSay}</p>
-      <ul className="rel__strip">
+      <ul className="rel__cols" data-testid="described-columns">
         {shown.map((f) => {
-          const size = fit(f.width, f.height, RELATED_CAP);
+          const size = fit(f.width, f.height, DESCRIBED_CAP);
           const src = figureSrc(f.id);
           return src ? (
             <li key={f.id}>
-              <figure className="rel__item" style={{ width: Math.min(RELATED_WIDEST, Math.max(RELATED_NARROWEST, size.width + RELATED_FRAME)) }} data-testid="described-picture">
+              <figure className="rel__item" data-testid="described-picture">
                 <span className="rel__pic">
-                  <span className="rel__tag" aria-hidden="true" data-testid="described-tag">{t.descTag}</span>
                   <img src={src} width={size.width} height={size.height} style={ratio(f)} loading="lazy" decoding="async" alt={t.descAlt(t.figKind[f.class])} onError={() => figureFailed(f.id)} />
                 </span>
                 <figcaption className="rel__cap">
@@ -532,6 +541,8 @@ function DescribedStrip({ id, shown, t }: { id: string; shown: DescribedPicture[
           ) : null;
         })}
       </ul>
+      {more && <p className="rel__note" data-testid="described-more">{t.descMore(shown.length)}</p>}
+      <p className="rel__note" data-testid="described-caption">{t.descCaption}</p>
     </div>
   );
 }

@@ -1,23 +1,29 @@
 import { test, expect, Page } from "@playwright/test";
-import { ANSWER, FIGURES_HOST, WRITTEN, ask, lines, mock, newest, noOverflow, seed, serveFigures } from "./helpers";
-import { describedPictures, keepDescribed, relatedOn } from "../lib/figures";
+import { ANSWER, FIGURES_HOST, WRITTEN, ask, lines, mock, newest, noOverflow, png, seed, serveFigures } from "./helpers";
+import { DESCRIBED_CAP, describedClosed, describedPictures, keepDescribed, relatedOn } from "../lib/figures";
 
 /*
- * Pictures found by description: the strip of its own under the answer, drawn only when a response holds
- * `pictures_by_description` (the backend's FIGURE_SEARCH setting, off by default), and closed until the visitor
- * opens it. Every id, size, document and picture here is made up; the pictures are plain PNGs made in the
- * test, served from the routed figures host.
+ * Pictures found by description: the part of its own under the answer, drawn only when a response holds
+ * `pictures_by_description` (the backend's FIGURE_SEARCH setting, off by default). Open when an answer is
+ * drawn, with a button "Hide" / "Show"; the pictures in columns; under them the page's small text. Every id,
+ * size, document and picture here is made up; the pictures are plain PNGs made in the test, served from the
+ * routed figures host.
  *
  * The site under test must be built with NEXT_PUBLIC_FIGURES_BASE=https://figures.invalid, as for figures.spec.ts.
+ * CI builds with NEXT_PUBLIC_DESCRIBED_CLOSED unset: the strip is open. Built and run with
+ * NEXT_PUBLIC_DESCRIBED_CLOSED=1 (a second build), the test of the closed build runs and the open build's is skipped.
  */
 const RELATED_BUILD = relatedOn(process.env.NEXT_PUBLIC_RELATED);
+const CLOSED_BUILD = describedClosed(process.env.NEXT_PUBLIC_DESCRIBED_CLOSED);
 
 const id = (n: number) => n.toString(16).padStart(20, "0");
 const [CITED, UNCITED] = [id(0xa1), id(0xc4)];
 const FOUND = Array.from({ length: 10 }, (_, i) => id(0xd00 + i));
+// made-up sizes: the first is a small crop (narrower than any column), the fourth a tall one (taller than the cap)
 const SIZES: Record<string, [number, number]> = {
   [CITED]: [520, 305], [UNCITED]: [300, 400],
   ...Object.fromEntries(FOUND.map((f, i) => [f, [110 + 35 * i, 100 + 40 * (i % 4)] as [number, number]])),
+  [FOUND[3]]: [300, 900],
 };
 const fig = (fid: string, cls: "A" | "B") => ({ id: fid, width: SIZES[fid][0], height: SIZES[fid][1], class: cls });
 const found = (fid: string, i: number) => ({ ...fig(fid, i % 2 ? "B" : "A"), doc_id: `A MADE-UP ALBUM ${i + 1}`, page: i === 2 ? null : 10 + i, score: 0.7 - i / 100 });
@@ -48,7 +54,12 @@ const DESCRIBED = [
   { ...found(FOUND[2], 2), class: "C" },
   ...FOUND.slice(2).map((f, i) => found(f, i + 2)),
 ];
-const WITH = { ...EVIDENCE, pictures_by_description: DESCRIBED, timings: { ...ANSWER.timings, pictures_ms: 12 } };
+/** The same, with eight pictures that may be drawn and no more: what a backend sends at most. */
+const EIGHT = { ...EVIDENCE, pictures_by_description: DESCRIBED.slice(0, 9 + 6), timings: { ...ANSWER.timings, pictures_ms: 12 } };
+/** ... and with the backend's word that more passed than are shown. */
+const EIGHT_AND_MORE = { ...EIGHT, pictures_by_description_more: true };
+/** Ten that may be drawn: more than the page ever shows. */
+const TEN = { ...EVIDENCE, pictures_by_description: DESCRIBED, timings: { ...ANSWER.timings, pictures_ms: 12 } };
 
 async function describedPage(page: Page, width: number, evidence: object) {
   await page.setViewportSize({ width, height: 900 });
@@ -58,7 +69,8 @@ async function describedPage(page: Page, width: number, evidence: object) {
   await page.goto("/");
 }
 const described = (page: Page) => newest(page).getByTestId("described-pictures");
-const opener = (page: Page) => described(page).getByTestId("described-open");
+const toggle = (page: Page) => described(page).getByTestId("described-toggle");
+const pictures = (page: Page) => described(page).getByTestId("described-picture");
 /** The strip's own pictures the page has asked the figures host for, so far. */
 function askedOfHost(page: Page) {
   const asked: string[] = [];
@@ -68,9 +80,25 @@ function askedOfHost(page: Page) {
   });
   return asked;
 }
-const SAID = ["Pictures found by description", "by description", "descriptions that a model wrote", "Imágenes halladas por descripción", "por descripción"];
-const HOW_EN = "Found by comparing the question with descriptions that a model wrote of each picture. No person has checked the descriptions, and nothing the answer says rests on these pictures.";
-const HOW_ES = "Halladas al comparar la pregunta con descripciones que un modelo escribió de cada imagen. Ninguna persona ha revisado las descripciones, y nada de lo que dice la respuesta se apoya en ellas.";
+/** Each picture of the strip as it is drawn, in the order of the page's source. */
+const drawn = (page: Page) => described(page).locator("img").evaluateAll((all) => (all as HTMLImageElement[]).map((img) => {
+  const r = img.getBoundingClientRect();
+  const column = img.closest("li")!.getBoundingClientRect();
+  return { x: Math.round(column.x), y: r.y, w: r.width, h: r.height, nw: img.naturalWidth, nh: img.naturalHeight, column: column.width, src: img.src, alt: img.alt, lazy: img.loading };
+}));
+const loaded = (page: Page) => page.waitForFunction(() => {
+  const all = [...document.querySelectorAll<HTMLImageElement>("[data-testid=described-pictures] img")];
+  return all.length > 0 && all.every((i) => i.complete && i.naturalWidth > 0);
+});
+const columnsOf = (shown: { x: number }[]) => [...new Set(shown.map((p) => p.x))].sort((a, b) => a - b);
+
+const CAPTION_EN = "Suggested by similarity between the question and a description of each picture generated by an AI model. They are not sources of the answer and may not match what was asked.";
+const CAPTION_ES = "Sugeridas por similitud entre la pregunta y una descripción de cada imagen generada por un modelo de IA. No son fuentes de la respuesta y pueden no corresponder a lo preguntado.";
+const MORE_EN = "The 8 most similar are shown; more similar pictures were found and are not shown.";
+const MORE_ES = "Se muestran las 8 más similares; hay más imágenes parecidas que no se muestran.";
+const SAID = ["Pictures found by description", "by description", "Suggested by similarity", "most similar", "Imágenes halladas por descripción", "por descripción", "Sugeridas por similitud", "más similares"];
+// what the page said until version 1.8.0 and says no more: the line above the pictures, and the tag on each
+const GONE = ["Found by comparing the question", "No person has checked the descriptions", "Halladas al comparar la pregunta", "Ninguna persona ha revisado"];
 
 test("a response with no pictures found by description draws no strip and none of its words: the page is what it was", async ({ page }) => {
   await describedPage(page, 1440, EVIDENCE);
@@ -78,77 +106,168 @@ test("a response with no pictures found by description draws no strip and none o
   await expect(newest(page).getByTestId("written-answer")).toBeVisible();
   await expect(page.getByTestId("described-pictures")).toHaveCount(0);
   await expect(page.getByTestId("described-picture")).toHaveCount(0);
-  await expect(page.getByTestId("described-open")).toHaveCount(0);
+  await expect(page.getByTestId("described-toggle")).toHaveCount(0);
   for (const said of SAID) await expect(newest(page)).not.toContainText(said);
   await page.getByTestId("lang-toggle").click();
   for (const said of SAID) await expect(newest(page)).not.toContainText(said);
   // the answer ends as it did: with the related pictures in a build that draws them, with its foot otherwise
   const lastPart = await newest(page).getByTestId("written-answer").evaluate((el) => el.lastElementChild?.className);
   expect(lastPart).toBe(RELATED_BUILD ? "rel" : "a__foot");
-  // an empty list, and a list with nothing that may be drawn, are no pictures either
+  // an empty list, and a list with nothing that may be drawn, are no pictures either; and the word "more" alone draws nothing
   expect(keepDescribed([])).toBeUndefined();
   expect(keepDescribed([{ id: "not-a-digest", width: 10, height: 10, class: "A", doc_id: "X", page: 1 }])).toBeUndefined();
   expect(keepDescribed("words")).toBeUndefined();
-  expect(describedPictures(undefined, [])).toEqual([]);
+  expect(describedPictures(undefined, [])).toEqual({ shown: [], more: false });
+  expect(describedPictures(undefined, [], true)).toEqual({ shown: [], more: false });
+  await describedPage(page, 1440, { ...EVIDENCE, pictures_by_description_more: true });
+  await ask(page, "When was the test issue placed on sale?");
+  await expect(newest(page).getByTestId("written-answer")).toBeVisible();
+  await expect(page.getByTestId("described-pictures")).toHaveCount(0);
+  for (const said of SAID) await expect(newest(page)).not.toContainText(said);
 });
 
-test("pictures found by description are closed when an answer is drawn: one line, a button with the heading and how many it holds, and no picture of the strip asked for before it is opened", async ({ page }) => {
-  for (const width of [1440, 390]) {
-    await describedPage(page, width, WITH);
-    const asked = askedOfHost(page);
-    await ask(page, "When was the test issue placed on sale?");
-    await expect(described(page)).toBeVisible();
-    // closed: the heading and the number, in one button; no line of how they were found, no picture
-    await expect(opener(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(opener(page)).toHaveAccessibleName("Pictures found by description 8 pictures");
+test("the build setting: closed only with 1, true, yes or on; unset, the strip is open", () => {
+  for (const value of ["1", "true", "yes", "on", " ON ", "True"]) expect(describedClosed(value)).toBe(true);
+  for (const value of [undefined, "", " ", "0", "false", "no", "off", "closed", "open"]) expect(describedClosed(value)).toBe(false);
+});
+
+/** The button and what it does, from either state: `startsOpen` is how the build draws the strip. */
+async function hidesAndShows(page: Page, width: number, startsOpen: boolean) {
+  await describedPage(page, width, EIGHT);
+  const asked = askedOfHost(page);
+  await ask(page, "When was the test issue placed on sale?");
+  await expect(described(page)).toBeVisible();
+  const [first, second] = startsOpen ? ["true", "false"] : ["false", "true"];
+  const word = (open: string, es = false) => (open === "true" ? (es ? "Ocultar" : "Hide") : (es ? "Mostrar" : "Show"));
+  const state = async (open: string) => {
+    await expect(toggle(page)).toHaveAttribute("aria-expanded", open);
+    await expect(toggle(page)).toHaveText(word(open));
+    await expect(toggle(page)).toHaveAccessibleName(word(open));                 // the word that is seen is the button's name
+    await expect(toggle(page)).toHaveAccessibleDescription("Pictures found by description");   // ... and it says of what
+    // the heading and the number stand in both states, outside the button
+    await expect(described(page).locator(".label")).toHaveText("Pictures found by description");
+    await expect(described(page).getByTestId("described-count")).toHaveText("8 pictures");
     await expect(described(page).getByRole("button")).toHaveCount(1);
-    await expect(described(page).locator(".rel__say")).toHaveCount(0);
-    await expect(described(page).locator("img")).toHaveCount(0);
-    await expect(described(page).getByTestId("described-picture")).toHaveCount(0);
-    for (const said of [HOW_EN, "by description:"]) await expect(newest(page)).not.toContainText(said);
-    const line = (await opener(page).boundingBox())!;
-    expect(line.height).toBeGreaterThanOrEqual(44);                              // a target a finger can hit
-    expect(line.height).toBeLessThan(width === 390 ? 80 : 50);                   // and one line (two rows at most on a narrow screen)
-    await noOverflow(page, `pictures found by description, closed, ${width}`);
-    // the answer's own pictures were asked for; of the strip's, none
+    await expect(pictures(page)).toHaveCount(open === "true" ? 8 : 0);
+    await expect(described(page).locator("img")).toHaveCount(open === "true" ? 8 : 0);
+    await expect(described(page).getByTestId("described-caption")).toHaveCount(open === "true" ? 1 : 0);
+    if (open === "true") {
+      const controlled = await toggle(page).getAttribute("aria-controls");
+      await expect(page.locator(`[id="${controlled}"]`).getByTestId("described-picture")).toHaveCount(8);
+    }
+    await noOverflow(page, `pictures found by description, ${open === "true" ? "open" : "closed"}, ${width}`);
+  };
+  await state(first);
+  // a button that is seen: a word, the page's own button style, a target a finger can hit
+  const button = (await toggle(page).boundingBox())!;
+  expect(button.height).toBeGreaterThanOrEqual(44);
+  expect(button.width).toBeGreaterThanOrEqual(44);
+  await expect(toggle(page)).toHaveClass(/\bask-btn\b/);
+  expect(await toggle(page).evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("solid");
+  const head = (await described(page).locator(".rel__head").boundingBox())!;
+  expect(head.height).toBeLessThan(width === 390 ? 120 : 60);                    // the heading, the number and the button: one row, two on a phone
+  // drawn open, the strip's pictures are asked of the figures host with no click and no scroll of the test's;
+  // drawn closed, none is, also once the strip is on the screen and the network is still
+  if (startsOpen) await expect.poll(() => asked.length).toBeGreaterThan(0);
+  else {
     await described(page).scrollIntoViewIfNeeded();
     await page.waitForLoadState("networkidle");
     expect(asked).toEqual([]);
-    // in Spanish, closed
-    await page.getByTestId("lang-toggle").click();
-    await expect(opener(page)).toHaveAccessibleName("Imágenes halladas por descripción 8 imágenes");
-    await expect(described(page).locator("img")).toHaveCount(0);
-    expect(asked).toEqual([]);
-    await page.getByTestId("lang-toggle").click();
-    // opened by the visitor: the line and the pictures; closed again: gone, and the heading and number stay
-    await opener(page).click();
-    await expect(opener(page)).toHaveAttribute("aria-expanded", "true");
-    await expect(described(page).locator(".rel__say")).toHaveText(HOW_EN);
-    await expect(described(page).getByTestId("described-picture")).toHaveCount(8);
-    await expect.poll(() => asked.length).toBeGreaterThan(0);
-    const controlled = await opener(page).getAttribute("aria-controls");
-    await expect(page.locator(`[id="${controlled}"]`).getByTestId("described-picture")).toHaveCount(8);
-    await opener(page).click();
-    await expect(opener(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(described(page).locator("img")).toHaveCount(0);
-    await expect(opener(page)).toHaveAccessibleName("Pictures found by description 8 pictures");
   }
-  // one picture is said as one
-  await describedPage(page, 1440, { ...WITH, pictures_by_description: [found(FOUND[0], 0)] });
-  await ask(page, "When was the test issue placed on sale?");
-  await expect(opener(page)).toHaveAccessibleName("Pictures found by description 1 picture");
+  // in Spanish, the same state
   await page.getByTestId("lang-toggle").click();
-  await expect(opener(page)).toHaveAccessibleName("Imágenes halladas por descripción 1 imagen");
+  await expect(toggle(page)).toHaveText(word(first, true));
+  await expect(toggle(page)).toHaveAccessibleDescription("Imágenes halladas por descripción");
+  await expect(described(page).getByTestId("described-count")).toHaveText("8 imágenes");
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", first);
+  await page.getByTestId("lang-toggle").click();
+  // the button closes and opens it, in either build
+  await toggle(page).click();
+  await state(second);
+  if (!startsOpen) await expect.poll(() => asked.length).toBeGreaterThan(0);     // opened by the visitor: now they are asked for
+  await toggle(page).click();
+  await state(first);
+  await toggle(page).focus();
+  await page.keyboard.press("Enter");                                            // and by the keyboard
+  await state(second);
+}
+
+test("pictures found by description are open when an answer is drawn, and their pictures are asked of the figures host with no click; the button \"Hide\" closes them and \"Show\" opens them again", async ({ page }) => {
+  test.skip(CLOSED_BUILD, "built with NEXT_PUBLIC_DESCRIBED_CLOSED on: the test of the closed build runs instead");
+  for (const width of [1440, 390]) await hidesAndShows(page, width, true);
+  // one picture is said as one
+  await describedPage(page, 1440, { ...EIGHT, pictures_by_description: [found(FOUND[0], 0)] });
+  await ask(page, "When was the test issue placed on sale?");
+  await expect(described(page).getByTestId("described-count")).toHaveText("1 picture");
+  await page.getByTestId("lang-toggle").click();
+  await expect(described(page).getByTestId("described-count")).toHaveText("1 imagen");
 });
 
-test("pictures found by description, opened: a strip of its own under the answer, apart from the related pictures, at most eight, each with its document, its page and its tag", async ({ page }) => {
-  await describedPage(page, 1440, WITH);
-  await ask(page, "When was the test issue placed on sale?");
+test("a build with NEXT_PUBLIC_DESCRIBED_CLOSED on: the strip is closed when an answer is drawn, no picture of it is asked for before \"Show\", and the same button opens and closes it", async ({ page }) => {
+  test.skip(!CLOSED_BUILD, "built with the strip open: the open build's test runs instead");
+  for (const width of [1440, 390]) await hidesAndShows(page, width, false);
+});
+
+/** The strip with its pictures in the page, whatever the build: opened by the button in a closed build. */
+async function opened(page: Page) {
   await expect(described(page)).toBeVisible();
-  await opener(page).click();
-  await expect(described(page).locator(".label")).toHaveText("Pictures found by description");
-  await expect(described(page).locator(".rel__say")).toHaveText(HOW_EN);
-  // a strip of its own: under the answer's foot, after the related pictures and not inside them, outside the answer's text
+  if (CLOSED_BUILD) await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+}
+
+test("the pictures stand in columns, in the order found: two on a phone, more on a wide screen, nothing sideways, no picture larger than its own pixels", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await describedPage(page, width, EIGHT);
+    await ask(page, "When was the test issue placed on sale?");
+    await opened(page);
+    await described(page).scrollIntoViewIfNeeded();
+    await loaded(page);
+    const shown = await drawn(page);
+    // eight, in the page's source in the order found: each once, never the picture a cited page shows in the
+    // answer, never the one the related strip shows, never one that is not well formed
+    expect(shown.map((p) => p.src)).toEqual(FOUND.slice(0, 8).map((f) => `${FIGURES_HOST}/${f}.png`));
+    // columns: two at a phone's width, more at a wide screen and never more than four
+    const columns = columnsOf(shown);
+    if (width === 390) expect(columns.length).toBe(2);
+    else {
+      expect(columns.length).toBeGreaterThan(2);
+      expect(columns.length).toBeLessThanOrEqual(4);
+    }
+    // how the order of similarity runs: down a column, then down the next one to its right; never back
+    for (let i = 1; i < shown.length; i++) {
+      const [before, here] = [shown[i - 1], shown[i]];
+      expect(here.x === before.x ? here.y > before.y : here.x > before.x, `picture ${i + 1} comes after picture ${i}, ${width}`).toBe(true);
+    }
+    expect(shown[0].x).toBe(columns[0]);                                         // the most similar: the top of the first column
+    // nothing sideways: not the page, and not the columns inside themselves
+    const cols = await described(page).getByTestId("described-columns").evaluate((el) => ({ scroll: el.scrollWidth, width: el.clientWidth, overflow: getComputedStyle(el).overflowX }));
+    expect(cols.scroll).toBeLessThanOrEqual(cols.width);
+    expect(cols.overflow).toBe("visible");
+    await noOverflow(page, `pictures found by description, columns, ${width}`);
+    for (const p of shown) {
+      expect(p.w).toBeLessThanOrEqual(p.nw + 0.5);                               // never larger than its own pixels
+      expect(p.h).toBeLessThanOrEqual(p.nh + 0.5);
+      expect(p.w).toBeLessThanOrEqual(p.column + 0.5);                           // never wider than its column
+      expect(p.h).toBeLessThanOrEqual(DESCRIBED_CAP + 0.5);
+      expect(Math.abs(p.w / p.h - p.nw / p.nh)).toBeLessThan(0.03);              // its own proportions
+      expect(p.lazy).toBe("lazy");
+    }
+    // a small crop is drawn at its own pixels, not stretched to its column
+    expect(shown[0].nw).toBe(110);
+    expect(shown[0].w).toBe(110);
+    expect(shown[0].column).toBeGreaterThan(120);
+    // a tall one is reduced to the cap (its width rounded down, so its height is the cap or a little under)
+    expect(shown[3].nh).toBe(900);
+    expect(shown[3].h).toBeGreaterThan(DESCRIBED_CAP - 4);
+  }
+});
+
+test("each picture stands with its document and its page inside the dashed outline, with no tag and nothing to open; the old line above the pictures is gone", async ({ page }) => {
+  await describedPage(page, 1440, EIGHT);
+  await ask(page, "When was the test issue placed on sale?");
+  await opened(page);
+  await loaded(page);
+  // a part of its own: under the answer's foot, after the related pictures and not inside them, outside the answer's text
   const button = (await newest(page).getByTestId("evidence-button").boundingBox())!;
   const strip = (await described(page).boundingBox())!;
   expect(strip.y).toBeGreaterThanOrEqual(button.y + button.height);
@@ -159,81 +278,158 @@ test("pictures found by description, opened: a strip of its own under the answer
     const related = (await newest(page).getByTestId("related-figures").boundingBox())!;
     expect(strip.y).toBeGreaterThanOrEqual(related.y + related.height);
     await expect(newest(page).getByTestId("related-figures").getByTestId("related-figure")).toHaveCount(1);
+    await expect(newest(page).getByTestId("related-figures").getByTestId("related-tag")).toHaveText("not cited");   // the related pictures keep their tag
   }
-  // eight, in the order found: each once, never the picture a cited page shows in the answer, never the one
-  // the related strip shows, never one that is not well formed
-  const items = described(page).getByTestId("described-picture");
+  const items = pictures(page);
   await expect(items).toHaveCount(8);
-  await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>("[data-testid=described-pictures] img")].every((i) => i.complete && i.naturalWidth > 0));
-  const shown = await described(page).locator("img").evaluateAll((all) => (all as HTMLImageElement[]).map((img) => {
-    const r = img.getBoundingClientRect();
-    return { w: r.width, h: r.height, nw: img.naturalWidth, src: img.src, alt: img.alt, lazy: img.loading };
-  }));
-  expect(shown.map((p) => p.src)).toEqual(FOUND.slice(0, 8).map((f) => `${FIGURES_HOST}/${f}.png`));
-  for (const p of shown) {
-    expect(p.h).toBeLessThanOrEqual(120);
-    expect(p.w).toBeLessThanOrEqual(p.nw);
-    expect(p.lazy).toBe("lazy");
-  }
-  // each picture: its document and page, its tag; the tag is the first words of the picture's name
   await expect(items.first().locator(".rel__doc")).toHaveText("A MADE-UP ALBUM 1");
   await expect(items.first().locator(".rel__page")).toHaveText("page 10");
   await expect(items.nth(2).locator(".rel__doc")).toHaveText("A MADE-UP ALBUM 3");
   await expect(items.nth(2).locator(".rel__page")).toHaveCount(0);               // a picture whose page is not known says none
-  for (const tag of await described(page).getByTestId("described-tag").all()) await expect(tag).toHaveText("by description");
+  // no tag on a picture; what is seen of one is its document and its page and nothing else
+  await expect(described(page).locator(".rel__tag")).toHaveCount(0);
+  expect((await items.first().innerText()).replace(/\s+/g, " ").trim()).toBe("A MADE-UP ALBUM 1 page 10");
+  // a screen reader is still told what a picture is: its name begins with the words the tag had
   await expect(described(page).getByRole("img", { name: /^by description: / })).toHaveCount(8);
+  const shown = await drawn(page);
   expect(shown[0].alt).toBe("by description: a stamp");
   expect(shown[1].alt).toBe("by description: a cover or a postal marking");
-  // the dashed outline of what is not cited, around each
+  // the dashed outline of what is not cited, around each, as wide as its picture
   expect(await items.first().locator(".rel__pic").evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dashed");
-  // nothing to open in a picture: no button and no link in the strip itself, and no caption beyond the document and the page
-  await expect(described(page).locator(".rel__strip").locator("button, a")).toHaveCount(0);
-  expect((await items.first().innerText()).replace(/\s+/g, " ").trim()).toBe("by description A MADE-UP ALBUM 1 page 10");
-  await noOverflow(page, "pictures found by description, 1440");
-  // in Spanish
+  const frame = (await items.first().locator(".rel__pic").boundingBox())!;
+  expect(frame.width).toBeLessThanOrEqual(shown[0].w + 8.5);
+  // nothing to open in a picture: no button and no link among them
+  await expect(described(page).getByTestId("described-columns").locator("button, a")).toHaveCount(0);
+  // the line that stood above the pictures is gone, in both languages
+  await expect(described(page).locator(".rel__say")).toHaveCount(0);
+  for (const gone of GONE) await expect(newest(page)).not.toContainText(gone);
   await page.getByTestId("lang-toggle").click();
+  for (const gone of GONE) await expect(newest(page)).not.toContainText(gone);
   await expect(described(page).locator(".label")).toHaveText("Imágenes halladas por descripción");
-  await expect(described(page).locator(".rel__say")).toHaveText(HOW_ES);   // the strip stays open when the language changes
-  for (const tag of await described(page).getByTestId("described-tag").all()) await expect(tag).toHaveText("por descripción");
   await expect(described(page).getByRole("img", { name: /^por descripción: / })).toHaveCount(8);
   await expect(items.first().locator(".rel__page")).toHaveText("página 10");
+  await expect(items).toHaveCount(8);                                            // the strip stays open when the language changes
 });
 
-test("pictures found by description, opened on a narrow screen: the strip scrolls inside itself, never the page; a picture whose file fails is taken out", async ({ page }) => {
+test("under the pictures, in small text: the caption, and before it the line that more were found, only when more were and with no count of them", async ({ page }) => {
+  const note = (name: string) => described(page).getByTestId(name);
+  for (const width of [1440, 390]) {
+    // eight and no word from the backend: the caption alone
+    await describedPage(page, width, EIGHT);
+    await ask(page, "When was the test issue placed on sale?");
+    await opened(page);
+    await expect(note("described-caption")).toHaveText(CAPTION_EN);
+    await expect(note("described-more")).toHaveCount(0);
+    for (const said of ["most similar", "more similar pictures"]) await expect(newest(page)).not.toContainText(said);
+    // under the pictures, and small
+    await loaded(page);
+    const lowest = Math.max(...(await pictures(page).evaluateAll((all) => all.map((el) => el.getBoundingClientRect().bottom))));
+    const caption = await note("described-caption").evaluate((el) => ({ top: el.getBoundingClientRect().top, size: parseFloat(getComputedStyle(el).fontSize) }));
+    expect(caption.top).toBeGreaterThanOrEqual(lowest);
+    expect(caption.size).toBeLessThanOrEqual(15);
+    await page.getByTestId("lang-toggle").click();
+    await expect(note("described-caption")).toHaveText(CAPTION_ES);
+    await expect(note("described-more")).toHaveCount(0);
+    await page.getByTestId("lang-toggle").click();                                // the page keeps its language: back to English
+    // the backend's word: the line, before the caption, with the number shown and no other number
+    await describedPage(page, width, EIGHT_AND_MORE);
+    await ask(page, "When was the test issue placed on sale?");
+    await opened(page);
+    await expect(note("described-more")).toHaveText(MORE_EN);
+    await expect(note("described-caption")).toHaveText(CAPTION_EN);
+    const order = await described(page).locator(".rel__note").evaluateAll((all) => all.map((el) => el.getAttribute("data-testid")));
+    expect(order).toEqual(["described-more", "described-caption"]);
+    expect((await note("described-more").boundingBox())!.y).toBeLessThan((await note("described-caption").boundingBox())!.y);
+    await expect(pictures(page)).toHaveCount(8);
+    await noOverflow(page, `pictures found by description, more were found, ${width}`);
+    await page.getByTestId("lang-toggle").click();
+    await expect(note("described-more")).toHaveText(MORE_ES);
+    await expect(note("described-caption")).toHaveText(CAPTION_ES);
+    await page.getByTestId("lang-toggle").click();
+  }
+  // a list of ten that may be drawn: the page shows eight and says the same, whatever the backend's word
+  await describedPage(page, 1440, TEN);
+  await ask(page, "When was the test issue placed on sale?");
+  await opened(page);
+  await expect(pictures(page)).toHaveCount(8);
+  await expect(note("described-more")).toHaveText(MORE_EN);
+  // fewer than eight with the word (a backend set to show fewer): the number is the number shown
+  await describedPage(page, 1440, { ...EIGHT_AND_MORE, pictures_by_description: [found(FOUND[0], 0), found(FOUND[1], 1), found(FOUND[4], 4)] });
+  await ask(page, "When was the test issue placed on sale?");
+  await opened(page);
+  await expect(note("described-more")).toHaveText("The 3 most similar are shown; more similar pictures were found and are not shown.");
+  await describedPage(page, 1440, { ...EIGHT_AND_MORE, pictures_by_description: [found(FOUND[0], 0)] });
+  await ask(page, "When was the test issue placed on sale?");
+  await opened(page);
+  await expect(note("described-more")).toHaveText("The most similar is shown; more similar pictures were found and are not shown.");
+  await page.getByTestId("lang-toggle").click();
+  await expect(note("described-more")).toHaveText("Se muestra la más similar; hay más imágenes parecidas que no se muestran.");
+});
+
+test("nothing moves while the pictures load: each picture's room is kept from the width and height the response gives", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await mock(page);
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    await page.route(`${FIGURES_HOST}/*.png`, async (route) => {
+      const size = SIZES[new URL(route.request().url()).pathname.slice(1, -4)];
+      if (FOUND.some((f) => route.request().url().endsWith(`${f}.png`))) await held;         // the strip's files wait
+      return size ? route.fulfill({ contentType: "image/png", body: png(size[0], size[1]) }) : route.fulfill({ status: 404, body: "" });
+    });
+    await page.route("**/api/chat", (route) => route.fulfill({ contentType: "application/x-ndjson", body: lines(WRITTEN, EIGHT_AND_MORE) }));
+    await page.goto("/");
+    await ask(page, "When was the test issue placed on sale?");
+    await opened(page);
+    await described(page).scrollIntoViewIfNeeded();
+    await expect(pictures(page)).toHaveCount(8);
+    const boxes = () => described(page).evaluate((el) => [...el.querySelectorAll("img, [data-testid=described-picture], .rel__note")].map((part) => {
+      const r = part.getBoundingClientRect();
+      return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 2) / 2);
+    }).concat([[window.scrollX, window.scrollY, document.documentElement.scrollHeight, 0]]));
+    // before any file of the strip has arrived
+    expect(await described(page).locator("img").evaluateAll((all) => (all as HTMLImageElement[]).filter((i) => i.complete && i.naturalWidth > 0).length)).toBe(0);
+    const before = await boxes();
+    release();
+    await loaded(page);
+    expect(await boxes(), `the boxes after the files arrived, ${width}`).toEqual(before);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});
+
+test("on a narrow screen a picture whose file fails is taken out, and the columns stay two with nothing sideways", async ({ page }) => {
   const sizes = { ...SIZES };
   delete sizes[FOUND[1]];                                                        // its file is gone from the host
   await page.setViewportSize({ width: 390, height: 844 });
   await mock(page);
   await serveFigures(page, sizes);
-  await page.route("**/api/chat", (route) => route.fulfill({ contentType: "application/x-ndjson", body: lines(WRITTEN, WITH) }));
+  await page.route("**/api/chat", (route) => route.fulfill({ contentType: "application/x-ndjson", body: lines(WRITTEN, TEN) }));
   await page.goto("/");
   await ask(page, "When was the test issue placed on sale?");
-  await expect(described(page)).toBeVisible();
-  await opener(page).click();
+  await opened(page);
   await described(page).scrollIntoViewIfNeeded();
-  // lazy pictures load as the strip is scrolled: go to its end, then count
-  await described(page).locator(".rel__strip").evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
   await expect(described(page).locator(`img[src$="${FOUND[1]}.png"]`)).toHaveCount(0);
-  await expect(described(page).getByTestId("described-picture")).toHaveCount(8); // the ninth takes its place
-  const strip = await described(page).locator(".rel__strip").evaluate((el) => ({ scroll: el.scrollWidth, width: el.clientWidth }));
-  expect(strip.scroll).toBeGreaterThan(strip.width);
-  await noOverflow(page, "pictures found by description, 390");
+  await expect(pictures(page)).toHaveCount(8);                                   // the ninth takes its place
+  await loaded(page);
+  expect(columnsOf(await drawn(page)).length).toBe(2);
+  await noOverflow(page, "pictures found by description, 390, a file gone");
 });
 
 test("pictures found by description: an older answer draws none, and a kept conversation draws the newest answer's again", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seed(page, [
-    { question: "When was the test issue placed on sale?", written: WRITTEN, evidence: WITH },
-    { question: "And who printed it?", written: WRITTEN, evidence: WITH },
+    { question: "When was the test issue placed on sale?", written: WRITTEN, evidence: EIGHT_AND_MORE },
+    { question: "And who printed it?", written: WRITTEN, evidence: EIGHT_AND_MORE },
   ]);
   await mock(page);
   await serveFigures(page, SIZES);
   await page.goto("/");
   await expect(page.getByTestId("turn")).toHaveCount(2);
   await expect(page.getByTestId("described-pictures")).toHaveCount(1);
-  await expect(opener(page)).toHaveAttribute("aria-expanded", "false");              // a kept conversation opens with the strip closed too
-  await expect(described(page).getByTestId("described-picture")).toHaveCount(0);
-  await opener(page).click();
-  await expect(described(page).getByTestId("described-picture")).toHaveCount(8);
+  // a kept conversation opens as an answer is drawn: open, unless the build says closed
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", CLOSED_BUILD ? "false" : "true");
+  await opened(page);
+  await expect(pictures(page)).toHaveCount(8);
+  await expect(described(page).getByTestId("described-more")).toHaveText(MORE_EN);   // the kept reply's word is kept with it
   await expect(page.getByTestId("turn").first().getByTestId("described-picture")).toHaveCount(0);
 });

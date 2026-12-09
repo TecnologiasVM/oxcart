@@ -218,6 +218,17 @@ export function relatedFigures(sources: AnswerSource[], passages: Passage[]): { 
 // ---------------------------------------------------------------- pictures found by description
 
 export const DESCRIBED_MAX = 8; // the most pictures the strip of pictures found by description shows
+/** A picture found by description is never drawn taller than this, and never wider than its column or its own pixels. */
+export const DESCRIBED_CAP = 320;
+
+/**
+ * Whether a build setting's value makes the strip of pictures found by description closed until the visitor
+ * opens it. It is closed only when the value is one of 1, true, yes, on: unset, the strip is open when an
+ * answer is drawn, and its pictures are then asked of the figures host without a click. That it is open is
+ * the maintainers' choice and rests on no measure, so a build can close it without a change of code.
+ */
+export const describedClosed = (raw: string | undefined) => ["1", "true", "yes", "on"].includes((raw ?? "").trim().toLowerCase());
+export const DESCRIBED_CLOSED = describedClosed(process.env.NEXT_PUBLIC_DESCRIBED_CLOSED);
 
 /** What a response keeps of its pictures found by description: the well-formed ones (an id, a size, a class, a document, a page or none), each once. */
 export function keepDescribed(list: unknown): DescribedPicture[] | undefined {
@@ -237,19 +248,26 @@ export function keepDescribed(list: unknown): DescribedPicture[] | undefined {
  * The pictures found by description that the strip draws, in the order they were found: each once, never one
  * that a passage of the evidence carries (those stand in the answer, in the related pictures or in Evidence),
  * never one whose file is known to be missing, at most eight. With pictures off in the build: none.
+ *
+ * `more`: more pictures passed than are shown. The response says so (`saidMore`, its own word:
+ * pictures_by_description_more), or the list held a ninth that this page would have drawn. No count is made of them.
  */
-export function describedPictures(list: DescribedPicture[] | undefined, passages: Passage[]): DescribedPicture[] {
-  if (!FIGURES_BASE || !Array.isArray(list)) return [];
+export function describedPictures(list: DescribedPicture[] | undefined, passages: Passage[], saidMore = false): { shown: DescribedPicture[]; more: boolean } {
+  if (!FIGURES_BASE || !Array.isArray(list)) return { shown: [], more: false };
   const taken = new Set<string>();
   for (const p of passages) for (const f of keepFigures((p as { figures?: unknown }).figures) ?? []) taken.add(f.id);
-  const out: DescribedPicture[] = [];
+  const shown: DescribedPicture[] = [];
+  let more = false;
   for (const f of keepDescribed(list) ?? []) {
     if (taken.has(f.id) || failed.has(f.id)) continue;
+    if (shown.length === DESCRIBED_MAX) {
+      more = true;
+      break;
+    }
     taken.add(f.id);
-    out.push(f);
-    if (out.length === DESCRIBED_MAX) break;
+    shown.push(f);
   }
-  return out;
+  return { shown, more: shown.length > 0 && (more || saidMore) };
 }
 
 // ---------------------------------------------------------------- the first screen's plate
