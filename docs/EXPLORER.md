@@ -9,7 +9,7 @@ locally and writes no answer: its query path makes no language-model call, unlik
   <img src="../assets/screenshots/explore.png" alt="The Explore view: the First Issue at the centre, with its stamps, Scott equivalents, varieties and the documents that cite them" width="85%">
 </p>
 
-Start both servers as in the [README](../README.md#run-it-locally) and open <http://localhost:3000/research>.
+Start both servers as in [backend/README.md](../backend/README.md#the-whole-app-on-one-machine) and open <http://localhost:3000/research>.
 Its routes are listed in [backend/README.md](../backend/README.md#the-explorers-routes) and its views in
 [frontend/README.md](../frontend/README.md).
 

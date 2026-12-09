@@ -8,6 +8,30 @@ The page, in Next.js (App Router), React and TypeScript. Two parts:
 - **The First Issue explorer** (`/research`): a local research tool over the 1863 First Issue graph; the hosted
   site does not ship it. See [docs/EXPLORER.md](../docs/EXPLORER.md).
 
+## Pictures of the page
+
+<p align="center">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-first-screen.png" width="100%" alt="The first screen on a desktop: the bar, the title, the question box with the privacy link, the deep research switch and the button that sends inside it, stored example questions, and a plate of twenty stamps cropped from the scanned literature">
+  <br><em>The first screen: the question box with its tools inside, stored examples, and a plate of stamps from the literature the demo searches.</em>
+</p>
+
+<p align="center">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-stored-answer-evidence.png" width="100%" alt="A stored answer on a desktop with Evidence beside it: the question with its marks (stored answer and its day, advanced, cancellations, deep research), the answer's summary and first section, each sentence followed by the marks of its sources, and Evidence open on the graph: the answer joined to the five passages it cites and, under them, a catalogue card that was found and not cited, drawn dashed">
+  <br><em>A stored answer with Evidence beside it. The answer was written once, in deep research mode, and is opened without a search; the graph shows what it cites and what was found but not cited.</em>
+</p>
+
+<p align="center">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-first-screen-es.png" width="32%" alt="The first screen on a phone, in Spanish: eight stamps cropped from the scanned literature, then the title, the lead and the question box">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-stored-answer-es.png" width="32%" alt="A stored answer on a phone, in Spanish: the question with its marks (stored answer and its day, basic, deep research) and the beginning of the answer, each sentence followed by the marks of its sources">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-evidence-es.png" width="32%" alt="Evidence on a phone, in Spanish, in the thread's place: the graph hanging from the answer, with a catalogue card, its printer, the documents that authorized it and its stamps, then the passages the answer cites">
+  <br><em>On a phone, in Spanish: the first screen; a stored answer, written once in deep research mode and opened without a search; and its evidence, which takes the thread's place.</em>
+</p>
+
+Pictures of the public page as version 1.6.0 built it, captured on 6 December 2026 in a headless browser:
+stored examples were opened and no question was asked. The two answers are stored answers, written on
+5 December 2026; no person read them. All five pictures are served from the figures host, as the page's
+figures are: the first screens hold crops of the scanned literature, and the answers are written from it.
+
 ## What the page does and does not do
 
 - **It calls no language model and holds no key.** Every answer comes from the backend (`POST /api/chat`), which
@@ -23,6 +47,12 @@ The page, in Next.js (App Router), React and TypeScript. Two parts:
   source. Evidence shows 700 characters of a passage, and says so when the answer was written from more.
 - **No vector or embedding field is shown.** The backend strips them; `lib/api.ts` strips any key matching
   `/embed|vector/i` again on the client (`stripVectors`).
+- **A passage is shown in its own language; nothing is translated.**
+- **When the model says the evidence does not cover the question, the page says so and shows the evidence.**
+- **A web page among an answer's sources** (the backend's web inside the answer,
+  [backend/README.md](../backend/README.md#the-web-inside-the-answer-ask_web-on-when-a-search-key-is-set)): a
+  web source has a chip of its own with the site's name; it opens the page's title, a link and the text that
+  was read, under the line "Web pages: read by AI, not checked by a person".
 
 ## Stack
 
@@ -91,7 +121,13 @@ stays at the top (64 px, 56 px on a phone) and the question box at the foot.
   no fill. Pressed, the request is cancelled (`chat`'s `stop` signal, `lib/ask.ts`), the question stays in the
   thread with the step it was at and one line that says when it was stopped, and a link puts it back in the
   box. A stopped question is not kept in the browser, and the next question takes its place. The line promises
-  nothing about the day's questions: the backend gives none back.
+  nothing about the day's questions: the backend gives none back. The backend sees the closed response and
+  begins no further step: the model call or the searches under way end by themselves, and no later search,
+  opened page, grader, writer or check is asked for. A quick question's response begins with its evidence, so
+  one stopped before that has made its rewriting call and its searches, the web search among them, and its
+  answer is then not written. A stopped question counts against the visitor's limits as the question it was:
+  nothing is given back. Tested with a made-up connection that closes; not looked at through the public
+  service.
 - **What is pressed is at least 44 x 44 px,** a source's mark inside the text excepted. The focus ring is 2 px,
   offset 2 px.
 - **The page's foot** is under the frame, in the page's language: it is met at the end of the page, never

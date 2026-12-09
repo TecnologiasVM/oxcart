@@ -38,6 +38,20 @@ They slow down a running service; they are not a budget. The one limit that cann
 spend limit of the model key's workspace at the provider. It is set there, not in this repository, and kept
 low; when it is reached the page shows the evidence without a written answer.
 
+## Which provider receives what
+
+Query rewriting sends the question and, for a follow-up, the turns it follows to Anthropic. The search sends
+the question and its translation to OpenAI, for their vectors. The writing call sends the question and the
+cards and passages shown (of a passage, what the writer reads: up to 3,500 characters of the first three and
+1,200 of the others) to OpenAI when the first writer writes, and to Anthropic when Claude Haiku 5.5 does; when
+the first fails after it was asked, both received them. The second check sends the question, the kept
+sentences and their quotes, each with about 400 characters of its source around it, to Anthropic. With the web
+on, the question as it was searched goes to Tavily; the text read of the pages kept goes with the cards and
+the passages to the provider that writes, and what an answer quotes of a page to Anthropic for the second
+check. The call to OpenAI that writes asks that the reply not be stored (`store: false`).
+In deep mode: "What leaves the service in deep mode", below. The same, with the code's names:
+[backend/README.md](../backend/README.md#the-written-answer-post-apichat).
+
 ## The answer's format, and the way back
 
 Since version 1.2 the backend writes a structured answer by default: a summary and sections, every sentence
