@@ -27,44 +27,56 @@ demo's ([Results](#results)).
 
 <p align="center">
   <img src="https://figures.oxcart.chat/readme/oxcart-1.6-stored-answer-evidence.png" width="100%" alt="A stored answer on a desktop with Evidence beside it: each sentence followed by the marks of its sources, and the graph of what the answer cites">
-  <br><em>A stored answer with Evidence beside it: the graph shows what it cites and what was found but not cited. <a href="frontend/README.md#pictures-of-the-page">More pictures.</a></em>
+  <br><em>A stored answer, opened without a search, and its Evidence: what it cites, and what was found but not cited.</em>
+</p>
+
+<p align="center">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-first-screen.png" width="100%" alt="The first screen on a desktop: the question box, stored example questions, and a plate of stamps cropped from the scanned literature">
+  <br><em>The first screen: the question box, stored examples, and stamps from the literature the demo searches.</em>
+</p>
+
+<p align="center">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-first-screen-es.png" width="32%" alt="The first screen on a phone, in Spanish">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-stored-answer-es.png" width="32%" alt="A stored answer on a phone, in Spanish">
+  <img src="https://figures.oxcart.chat/readme/oxcart-1.6-phone-evidence-es.png" width="32%" alt="Evidence on a phone, in Spanish, in the thread's place">
+  <br><em>On a phone, in Spanish: the first screen, a stored answer opened without a search, and its evidence.</em>
+  <br><a href="frontend/README.md#pictures-of-the-page">How the pictures were captured.</a>
 </p>
 
 <a name="a-question-step-by-step"></a>
 ## How a question becomes an answer
 
 Two sources: the Mena catalogue, a graph in Neo4j (819 issues, 2,764 stamps), and 41,126 passages of scanned
-philatelic literature with their vectors in Weaviate, a subset chosen by measurement of 192,680 chunks from
-1,424 documents.
+philatelic literature with their vectors (OpenAI `text-embedding-3-large`) in Weaviate, a subset chosen by
+measurement of 192,680 chunks from 1,424 documents.
 
 The literature is in Spanish and English, and a question's vector brings back passages of its own language
-almost only. So one model call gives every question in the other language too, and the literature is searched
-once with each text: 120 of the 121 catalogue and literature questions then get passages in both languages
-among those shown, against 38 before.
+almost only. So one model call, the query rewriting, gives every question in the other language too, and the
+literature is searched once with each text (multi-query retrieval): the question's own five passages are kept,
+up to two of the other language's are added, and the list is ordered by reciprocal rank fusion (RRF). 120 of
+the 121 catalogue and literature questions then get passages in both languages among those shown, against 38
+before.
 
-A model writes the answer, told to use only that evidence, and types with every sentence the words of the
-card or passage it rests on. Two checks follow. A program looks for each quote in the source it names. Then
-Claude Haiku 5.5 reads every sentence beside its quotes and removes one they do not state in full: a model's
-judgment, not a proof. When that check fails or is late, the answer is shown with the first check alone and
-the page says so. When no writer can write, the page shows the evidence alone.
+A model writes the answer as one reply held to a JSON schema, told to use only that evidence, and types with
+every sentence the words of the card or passage it rests on. Two checks follow. A program looks for each quote
+in the source it names. Then Claude Haiku 5.5 reads every sentence beside its quotes and removes one they do
+not state in full: a model's judgment, not a proof. When that check fails or is late, the answer is shown with
+the first check alone and the page says so. When no writer can write, the page shows the evidence alone.
 
-With a search key, one web search runs beside the stores; a switch asks for deep research, a longer answer
-from more searches. Every step: [backend/README.md](backend/README.md).
+With a search key, one web search (Tavily) runs beside the stores; a switch asks for deep research, a longer
+answer from more searches. Every step: [backend/README.md](backend/README.md).
 
 ```mermaid
-flowchart TD
-    Q(["Question<br/>in Spanish or English"]) --> R
-    R["1 · Query rewriting<br/>every question: a follow-up made to stand alone,<br/>the question given in the other language too<br/><i>Claude Haiku 5.5</i>"] --> S
-    S["2 · Searched<br/>both texts embedded in one request<br/><i>OpenAI text-embedding-3-large</i>"] --> C
-    S --> L
-    C["Catalogue<br/>a graph, 819 issues, by the question's vector<br/><i>Neo4j</i>"] --> E
-    L["Literature<br/>41,126 passages, one search per language (multi-query retrieval):<br/>the question's five kept, up to two of the other language added,<br/>ordered by reciprocal rank fusion (RRF)<br/><i>Weaviate</i>"] --> E
-    E(["Evidence<br/>up to 3 cards and 7 passages, shown first"]) --> W
-    R -.-> X
-    X["3 · Searched on the web<br/>one search beside the two stores, for a question in scope;<br/>its pages are sources W1, W2…, after the cards and the passages<br/><i>Tavily</i>"] -.-> W
-    W["4 · Written with quotes<br/>a summary and sections, told to use only the evidence;<br/>each sentence with the words of its source<br/><i>an OpenAI model first, Claude Haiku 5.5 behind it; one reply shape</i>"] --> K
-    K["5 · Checked twice<br/>a quote must be in its source,<br/>and must state its sentence<br/><i>no model, then Claude Haiku 5.5</i>"] --> A
-    A(["Answer<br/>sentences their quotes state;<br/>the first check alone if the second fails or is late"])
+flowchart TB
+    subgraph find[" "]
+        direction LR
+        Q(["Question"]) --> R["Query rewriting"] --> S["Search:<br/>catalogue, and<br/>literature in<br/>both languages"] --> E(["Evidence"])
+    end
+    subgraph write[" "]
+        direction LR
+        X["Web search"] -.-> W["Written<br/>with quotes"] --> K["Checked twice"] --> A(["Answer"])
+    end
+    find --> write
     style X stroke-dasharray: 5 5
 ```
 
