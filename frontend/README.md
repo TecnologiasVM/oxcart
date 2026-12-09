@@ -146,13 +146,29 @@ becomes an address.
     lazy loading (`loading="lazy"`): the browser asks for them with no click, when it decides. In the
     tests' Chromium that is as soon as the answer is drawn, also with the strip well under the screen.
     Closed, they are not in the page and none is asked for.
-  - **Columns, not a row.** The pictures stand in columns (CSS columns): two at a phone's width, three or
-    four on a wider screen, never a sideways scroll and no other view. The order in the page's source is
-    the order of similarity; in the columns it runs down the first column and then down the next, so the
-    most similar picture is at the top left and the second is under it, not beside it. Each picture's room
-    is kept from the width and the height the reply gives, so nothing moves when a file arrives. A picture
-    is never drawn wider than its column, taller than 320 px, or larger than its own pixels: a small crop
-    stays small.
+  - **Columns, placed by the page.** The pictures stand in columns: two at a phone's width, up to four on a
+    wider screen (as many columns of 160 px as there is room for), never a sideways scroll and no other
+    view. The page places each picture itself (`describedPlaces`, `lib/figures.ts`; `DescribedColumns`,
+    `TurnView.tsx`): the most similar is at the top of the first column, the second at the top of the
+    next, and so across; a later picture goes under the column that is the shortest so far, the leftmost
+    when several are. A column's height is counted from the width and the height the reply gives: each
+    picture's height as it is drawn at that width of column, and the same room under each for its frame
+    and one line of caption. So the same answer in the same room is placed the same way in any browser,
+    whatever its fonts do. The order in the page's source stays the order of similarity: that is what a
+    screen reader and the keyboard meet. Each picture's room is kept from the width and the height the
+    reply gives, so nothing moves when a file arrives: how far down its column a picture stands is
+    measured from the boxes as they are laid out, never from a file. A picture is never drawn wider than
+    its column, taller than 320 px, or larger than its own pixels: a small crop stays small.
+  - **Why the page places them.** In version 1.8.1 the list was CSS columns, and where a picture stood was
+    the browser's balancing of them. One maintainer, looking at one answer on the public page, saw its
+    eight pictures at times in the first two of four columns, with the other two empty. That was not
+    reproduced in Playwright's WebKit or in Chromium and its cause is not established (`EVALUATION.md`,
+    "Pictures found by description"). The page now leaves nothing to that balancing.
+  - **Where it was drawn.** The browser tests run in headless Chromium, in CI too. With
+    `OXCART_TEST_WEBKIT=1` the tests of this strip also run in Playwright's WebKit, which has to be
+    installed first (`npx playwright install webkit`); CI does not. For version 1.8.2 they were run in
+    both (WebKit 26.4 and 27.2). Playwright's WebKit is the engine of Safari and not Safari itself: no
+    person has looked at the strip in Safari, on a phone or with a screen reader.
   - **Each picture** stands with its document and its page and nothing else, inside the dashed outline of
     what is not cited. It is not a button: no passage was found with it. No tag is drawn on it; its name
     for a screen reader still begins with "by description".
