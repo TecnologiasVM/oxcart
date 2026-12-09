@@ -52,19 +52,16 @@ With a search key, one web search runs beside the stores; a switch asks for deep
 from more searches. Every step: [backend/README.md](backend/README.md).
 
 ```mermaid
-flowchart TD
-    Q(["Question<br/>in Spanish or English"]) --> R
-    R["1 · Query rewriting<br/>every question: a follow-up made to stand alone,<br/>the question given in the other language too<br/><i>Claude Haiku 5.5</i>"] --> S
-    S["2 · Searched<br/>both texts embedded in one request<br/><i>OpenAI text-embedding-3-large</i>"] --> C
-    S --> L
-    C["Catalogue<br/>a graph, 819 issues, by the question's vector<br/><i>Neo4j</i>"] --> E
-    L["Literature<br/>41,126 passages, one search per language (multi-query retrieval):<br/>the question's five kept, up to two of the other language added,<br/>ordered by reciprocal rank fusion (RRF)<br/><i>Weaviate</i>"] --> E
-    E(["Evidence<br/>up to 3 cards and 7 passages, shown first"]) --> W
-    R -.-> X
-    X["3 · Searched on the web<br/>one search beside the two stores, for a question in scope;<br/>its pages are sources W1, W2…, after the cards and the passages<br/><i>Tavily</i>"] -.-> W
-    W["4 · Written with quotes<br/>a summary and sections, told to use only the evidence;<br/>each sentence with the words of its source<br/><i>an OpenAI model first, Claude Haiku 5.5 behind it; one reply shape</i>"] --> K
-    K["5 · Checked twice<br/>a quote must be in its source,<br/>and must state its sentence<br/><i>no model, then Claude Haiku 5.5</i>"] --> A
-    A(["Answer<br/>sentences their quotes state;<br/>the first check alone if the second fails or is late"])
+flowchart TB
+    subgraph find[" "]
+        direction LR
+        Q(["Question"]) --> R["Query rewriting"] --> S["Search:<br/>catalogue, and<br/>literature in<br/>both languages"] --> E(["Evidence"])
+    end
+    subgraph write[" "]
+        direction LR
+        X["Web search"] -.-> W["Written<br/>with quotes"] --> K["Checked twice"] --> A(["Answer"])
+    end
+    find --> write
     style X stroke-dasharray: 5 5
 ```
 
