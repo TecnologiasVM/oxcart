@@ -42,7 +42,10 @@ question's own vector, the one already made, is also compared with the figures' 
 store through an hfresh index, the kind its plan allows: an approximate search; on a flat index, exact): at most
 FIGURE_SEARCH_PICTURES pictures whose similarity is at least FIGURE_SEARCH_FLOOR come back under
 ``pictures_by_description``, each once, and never one that a shown passage already names
-(figures.described). They are no part of the evidence: the model that writes is given nothing of them
+(figures.described). When one more of the hits the search returned passed the same leaving-out and there
+was no room for it, the response says ``pictures_by_description_more``: true. No count: the search asks
+for PICTURES_ASKED times the pictures shown, and what the store holds past those is not known. No other
+search and no larger one is made for it. They are no part of the evidence: the model that writes is given nothing of them
 (answer_graph.sources_of reads the cards and the passages only), and nothing about how an answer is written
 changes. With the setting off, without figures, or with no figure object in the store, the response is
 what it was. A figure search that has not answered when its wait runs out (PICTURES_WAIT_SECONDS after the
@@ -856,11 +859,12 @@ def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional
             if named:
                 entry["figures"] = named
         shown.append(entry)
-    described = []
+    described, more_described = [], False
     if with_pictures and found.get("pictures"):
         # never a picture a shown passage names already: those stand in the answer or among the related ones
         taken = [f["id"] for entry in shown for f in entry.get("figures") or []]
-        described = figures.described(found["pictures"], taken, settings.FIGURE_SEARCH_PICTURES)
+        # ... and whether one more of the hits already returned passed the same leaving-out: no other search
+        described, more_described = figures.described(found["pictures"], taken, settings.FIGURE_SEARCH_PICTURES)
         if described:
             timings["pictures_ms"] = pictures_ms
     timings["total_ms"] = int((time.time() - started) * 1000)
@@ -876,6 +880,7 @@ def _evidence(question: str, deps: AskDeps, also: Optional[dict], read: Optional
         "passages": shown,
         **({"searches": searches} if searches else {}),
         **({"pictures_by_description": described} if described else {}),
+        **({"pictures_by_description_more": True} if described and more_described else {}),
         "timings": timings,
     }
 

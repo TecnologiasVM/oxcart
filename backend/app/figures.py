@@ -18,7 +18,8 @@ and the figure's place; nothing that is shown or said about a figure is written 
 **Pictures found by description** (settings.FIGURE_SEARCH, off by default; ask_service.py). The store can
 hold one object for each figure: the names below are its kind and its properties. Its vector was made from
 a description a model wrote of the picture, offline; no word of a description is in the store, in this
-service or on the page. ``described`` says which of the store's hits may be shown.
+service or on the page. ``described`` says which of the store's hits may be shown, and whether more of
+them passed than are shown.
 
 Some crops are the very same picture, pixel for pixel. ``data/figures-same.tsv``
 lists them: a digest and the first digest of its group. Two digests of one group are one picture here. Two
@@ -149,14 +150,19 @@ def of_passage(text: str, known: dict[str, tuple[int, int, str]] | None = None) 
     return out
 
 
-def described(hits: list[dict], taken: list[str], limit: int, known: dict[str, tuple[int, int, str]] | None = None) -> list[dict]:
-    """Of the figure search's hits, best first, the pictures a response may show, at most ``limit``.
+def described(hits: list[dict], taken: list[str], limit: int, known: dict[str, tuple[int, int, str]] | None = None) -> tuple[list[dict], bool]:
+    """Of the figure search's hits, best first: (the pictures a response may show, at most ``limit``;
+    whether another of the hits would have been shown had there been room).
 
     A hit is left out when its digest is not in the list (the shipped one by default) or is in
     ``FIGURES_REMOVED``, when its picture is one of ``taken`` (the digests the shown passages name), or
     when its picture was kept already: by ``picture``, so two crops with the very same pixels count once.
     What is returned of a hit: digest, pixel size and class from the list, and the document, the page and
     the similarity the store gave. Nothing else of the store's object is returned.
+
+    The second value is true when, after ``limit`` pictures were kept, one more hit passes the same
+    leaving-out. It is read from the hits given and from nothing else: no count is made, and what the store
+    holds past the hits that were asked for is not known. False says only that none of these hits was left.
     """
     known = shipped() if known is None else known
     gone = removed()
@@ -164,12 +170,12 @@ def described(hits: list[dict], taken: list[str], limit: int, known: dict[str, t
     out: list[dict] = []
     for hit in hits:
         d = str(hit.get("id") or "").strip().lower()
-        if len(out) >= limit:
-            break
         if not _DIGEST.fullmatch(d) or d in gone or d not in known or picture(d) in seen:
             continue
+        if len(out) >= limit:
+            return out, True
         seen.add(picture(d))
         width, height, kind = known[d]
         out.append({"id": d, "width": width, "height": height, "class": kind,
                     "doc_id": hit.get("doc_id"), "page": hit.get("page"), "score": hit.get("score")})
-    return out
+    return out, False

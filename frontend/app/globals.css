@@ -4870,42 +4870,26 @@ html:has(main.how) footer.site-foot {
 .rel__link:hover .rel__pic {
   background: var(--well);
 }
-/* pictures found by description (.rel--desc) are closed when an answer is drawn: one line, a button with the
-   heading and the number of pictures. Opened, the line that says how they were found and the strip stand under it */
+/* pictures found by description (.rel--desc): the heading and the number of pictures, and beside them a button
+   with a word, "Hide" or "Show", in the page's own button style (.ask-btn, 44 px at least). Open, the pictures
+   stand under it in columns, then the page's small text: more were found (when they were), and the caption */
 .rel__head {
-  margin: -8px 0;
-}
-.rel__open {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.rel__what {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   gap: 4px 14px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-ink);
-  text-align: left;
-  cursor: pointer;
+  min-width: 0;
 }
-/* the sign that it opens and closes: drawn, not said (the button says it is expanded or not) */
-.rel__sign {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 16px;
-  line-height: 1;
-  color: var(--color-ink-muted);
-}
-.rel__sign::after {
-  content: "+";
-}
-.rel__open[aria-expanded="true"] .rel__sign::after {
-  content: "−";
-}
-.rel__open:hover .label,
-.rel__open:hover .rel__sign {
-  color: var(--color-ink);
+.rel__toggle {
+  flex: none;
 }
 .rel__count {
   font-family: var(--font-mono);
@@ -4913,17 +4897,35 @@ html:has(main.how) footer.site-foot {
   letter-spacing: 0.02em;
   color: var(--color-ink-muted);
 }
-/* a picture found by description (.rel--desc): the same frame and tag, and no button, for it has no passage to open */
+/* a masonry: CSS columns, two on a phone's width and three or four on a wider screen (as many columns of
+   160 px as there is room for, four at most), never a sideways scroll. The order in the source is the order
+   of similarity: it runs down the first column, then down the next */
+.rel__cols {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 14px;
+}
+@media (min-width: 600px) {
+  .rel__cols {
+    columns: 4 160px;
+  }
+}
+.rel__cols li {
+  break-inside: avoid;
+  padding: 0 0 14px;
+}
+/* a picture found by description: the same dashed frame, and no button, for it has no passage to open. The
+   frame is as wide as the picture, which is never wider than its column or than its own pixels (the width
+   the page sets on it), and holds its room before its file arrives (its own proportions) */
 .rel__item {
   display: grid;
   gap: 6px;
   justify-items: start;
   margin: 0;
+  min-width: 0;
   color: var(--color-ink);
-}
-/* the frame is as wide as its item, never narrower than its tag: a narrow picture stands at its left */
-.rel__item .rel__pic {
-  min-width: 100%;
 }
 .rel__item img {
   display: block;
@@ -4931,6 +4933,16 @@ html:has(main.how) footer.site-foot {
   height: auto;
   background: var(--color-paper-3);
 }
+.rel__note {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+.rel__note:last-child {
+  margin-bottom: 0;
+}
+/* the related pictures' tag, "not cited", on each */
 .rel__tag {
   position: absolute;
   top: 0;

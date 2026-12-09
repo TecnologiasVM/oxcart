@@ -71,6 +71,8 @@ export type AskAnswer = {
   // pictures found by comparing the question with a model's description of each picture; only when the
   // backend's FIGURE_SEARCH setting is on and some were found. The model that writes is given nothing of them
   pictures_by_description?: DescribedPicture[];
+  // true when more pictures passed than are shown: read from what that one search returned, with no count
+  pictures_by_description_more?: boolean;
   timings: Record<string, number>;
 };
 
@@ -305,13 +307,15 @@ function clean(answer: AskAnswer): AskAnswer {
     const kept = keepFigures(figures);
     return kept ? { ...rest, figures: kept } : rest;
   });
-  const { searches, pictures_by_description, ...rest } = answer;
+  const { searches, pictures_by_description, pictures_by_description_more, ...rest } = answer;
   const both = keepSearches(searches);
-  // the pictures found by description are kept as the figures are: an id, a size, a class, a document and a page
+  // the pictures found by description are kept as the figures are: an id, a size, a class, a document and a page;
+  // and the word that more passed than are shown, only when it is true and there are pictures
   const described = keepDescribed(pictures_by_description);
   return {
     ...rest, issues: stripVectors(answer.issues ?? []), passages, ...(both ? { searches: both } : {}),
     ...(described ? { pictures_by_description: described } : {}),
+    ...(described && pictures_by_description_more === true ? { pictures_by_description_more: true } : {}),
   };
 }
 
