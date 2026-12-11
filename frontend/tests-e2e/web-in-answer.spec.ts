@@ -27,6 +27,8 @@ const WITH_WEB = {
   sources: [...STRUCTURED.sources, WEB_SOURCE],
   web_search: NOTE,
 };
+const PERPLEXITY_NOTE = { search: "perplexity", provider: "perplexity", why: null, returned: 12, read: 4,
+  dropped: { unusable: 1, site: 2, gate: 3, repeated: 1, per_site: 1 }, credits: 0, requests: 1, seconds: 0.9 };
 const without = (why: string, search: string | null = null) => ({
   ...STRUCTURED, web_search: { search, why, returned: 0, read: 0, dropped: { unusable: 0, site: 0, gate: 0 }, credits: 0, seconds: 0.1 },
 });
@@ -110,12 +112,33 @@ test("How this answer was made says which search ran and how many pages were rea
   await page.getByTestId("tab-made").click();
   const step = panel(page).getByTestId("step-web");
   await expect(step.getByRole("heading", { level: 4 })).toHaveText("Web searched");
-  await expect(step.getByTestId("web-ran")).toHaveText("One advanced web search ran for the question as it was searched.");
+  await expect(step.getByTestId("web-ran")).toHaveText("One advanced web search ran (Tavily), with a query made from the question.");
+  await expect(step.getByTestId("web-fallback")).toHaveCount(0);
   await expect(step.getByTestId("web-pages")).toHaveText("5 pages returned; 2 given to the model that writes.");
   await expect(step).toContainText("left out: a marketplace or an excluded site");
-  await expect(step).toContainText("left out: shares no word that matters with the question");
+  await expect(step).toContainText("left out: shares no word that matters with the question, or lacks Costa Rica or a word of stamps");
+  await expect(step).not.toContainText("a page found before");                    // a note of before: no such count
   await expect(step).not.toContainText("no address or no text");                // none was: the row is not drawn
   await expect(step.getByTestId("web-alone")).toHaveCount(0);
+});
+
+test("Perplexity's search says so, names the service asked first when it could not answer, and counts every page left out", async ({ page }) => {
+  await seed(page, [{ question: "A made-up question?", written: { ...WITH_WEB, web_search: { ...PERPLEXITY_NOTE, fallback_from: "tavily", fallback_why: "refused" } } }]);
+  await mock(page);
+  await page.goto("/");
+  await newest(page).getByTestId("evidence-button").click();
+  await page.getByTestId("tab-made").click();
+  const step = panel(page).getByTestId("step-web");
+  await expect(step.getByTestId("web-ran")).toHaveText("One web search ran (Perplexity), with queries made from the question.");
+  await expect(step.getByTestId("web-fallback")).toHaveText("Tavily was asked first and could not answer this time.");
+  await expect(step.getByTestId("web-pages")).toHaveText("12 pages returned; 4 given to the model that writes.");
+  await expect(step).toContainText("left out: a page found before");
+  await expect(step).toContainText("left out: more pages of one site than are kept");
+  await expect(step).toContainText("left out: no address or no text that can be shown");
+  await page.getByTestId("lang-toggle").click();
+  await expect(step.getByTestId("web-ran")).toHaveText("Se hizo una búsqueda en la web (Perplexity), con consultas hechas a partir de la pregunta.");
+  await expect(step.getByTestId("web-fallback")).toHaveText("Se preguntó primero a Tavily, que esta vez no pudo responder.");
+  await expect(step).toContainText("descartadas: más páginas de un mismo sitio de las que se conservan");
 });
 
 for (const [why, search, says] of [
@@ -192,7 +215,15 @@ test("only a web page keeps a host, an address, a tier and a text, each when it 
 });
 
 test("the web search's note is kept only when it is counts and fixed words", () => {
-  expect(keepWebSearch(NOTE)).toEqual({ search: "advanced", why: null, returned: 5, read: 2, dropped: { unusable: 0, site: 1, gate: 2 } });
+  // a note of before has no count of repeated pages or of pages past a site's share: none were dropped for that
+  expect(keepWebSearch(NOTE)).toEqual({ search: "advanced", why: null, returned: 5, read: 2,
+    dropped: { unusable: 0, site: 1, gate: 2, repeated: 0, per_site: 0 } });
+  // Perplexity's search, after another service could not answer; a service's name that is not one is not kept
+  const after = { ...PERPLEXITY_NOTE, fallback_from: "tavily", providers: ["perplexity", "a.example"] };
+  expect(keepWebSearch(after)).toEqual({ search: "perplexity", why: null, returned: 12, read: 4,
+    dropped: { unusable: 1, site: 2, gate: 3, repeated: 1, per_site: 1 }, fallback_from: "tavily", providers: ["perplexity"] });
+  expect(keepWebSearch({ ...PERPLEXITY_NOTE, fallback_from: "A sentence" })).not.toHaveProperty("fallback_from");
+  expect(keepWebSearch({ ...PERPLEXITY_NOTE, dropped: { ...PERPLEXITY_NOTE.dropped, per_site: -1 } })?.dropped.per_site).toBe(0);
   expect(keepWebSearch({ ...NOTE, search: null, why: "out_of_scope" })?.why).toBe("out_of_scope");
   for (const bad of [null, "note", { ...NOTE, search: "deep" }, { ...NOTE, why: "A sentence, with a host.example in it" }, { ...NOTE, read: -1 },
     { ...NOTE, returned: "5" }, { ...NOTE, dropped: null }, { ...NOTE, dropped: { unusable: 0, site: 0 } }])

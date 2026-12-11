@@ -109,6 +109,7 @@ class ChatState(TypedDict, total=False):
     rewritten: bool
     also: dict                  # the searched question in the other language: {"question": .., "lang": "es" | "en"}
     in_scope: bool              # with the web inside the answer: what the rewriting step said of the scope, when it said
+    web_queries: dict           # with the web inside the answer: the rewriting step's web keywords, {"es": .., "en": ..}
     web: dict                   # the web search's outcome: {"results": the pages kept, "note": what ran}: its text in no log
     evidence: dict              # what POST /api/ask returns for search_question
     read: list                  # what the model is given of each shown passage, in their order: in no response
@@ -140,6 +141,7 @@ class Asked(TypedDict, total=False):
     search_question: str
     also: dict
     in_scope: bool
+    web_queries: dict
 
 
 class Found(TypedDict, total=False):
@@ -177,6 +179,7 @@ class Researched(TypedDict, total=False):
     search_question: str
     also: dict
     in_scope: bool
+    web_queries: dict
     plan: dict
     round: int
     found: list
@@ -554,6 +557,8 @@ def contextualize(state: FollowUp, runtime: Runtime[Deps]) -> dict:
     out = {"search_question": searched, "rewritten": searched != question, "calls": calls}
     if isinstance(getattr(reply, "in_scope", None), bool):      # asked only with the web inside the answer
         out["in_scope"] = reply.in_scope
+    if isinstance(getattr(reply, "web_queries", None), dict):  # the same: keywords for the web queries
+        out["web_queries"] = reply.web_queries
     also = _second_text(getattr(reply, "also", None), searched)
     if also:
         out["also"] = also
@@ -574,7 +579,8 @@ def _second_text(also: Any, searched: str) -> Optional[dict]:
 def retrieve(state: Asked, runtime: Runtime[Deps]) -> dict:
     question = state.get("search_question") or state["question"]
     if runtime.context.web is not None:         # the web search runs beside the stores, in a thread of its own
-        runtime.context.web.start(question, (state.get("also") or {}).get("question"), state.get("in_scope"))
+        runtime.context.web.start(question, (state.get("also") or {}).get("question"), state.get("in_scope"),
+                                  question_language(question), state.get("web_queries"))
     _tell(runtime.context, "corpus", "start")
     try:
         found = runtime.context.retrieve(question, state.get("also"))
@@ -828,7 +834,7 @@ def plan(state: Researched, runtime: Runtime[Deps]) -> dict:
         calls = [_call("plan", reply)]
         made = deep.read_plan(reply.data) if reply.state == "ok" else None
         why = "ok" if made else (reply.state if reply.state != "ok" else "unreadable")
-    made = made or deep.no_plan(question, also, lang, web=state.get("in_scope") is not False)
+    made = made or deep.no_plan(question, also, lang, web=state.get("in_scope") is not False, written=state.get("web_queries"))
     _tell(deps, "plan", "done", facets=len(made["facets"]))
     note = {"plan": why, "facets": [facet["name"] for facet in made["facets"]], "rounds": 0, "corpus_searches": 0,
             "web_asked": 0, "opened": 0, "search_credits": 0, "extract_credits": 0, "floor": 0, "graded": 0, "grader": None,
@@ -838,8 +844,9 @@ def plan(state: Researched, runtime: Runtime[Deps]) -> dict:
 
 def deep_search(state: Researched, runtime: Runtime[Deps]) -> dict:
     """One round of a deep question's searches (``deep.search``): the stores for the question and every facet
-    (a later round: for the facets left with nothing), the web queries the credits pay for, and the best pages
-    opened whole. What is new goes to the grader."""
+    (a later round: for the facets left with nothing), the web queries Tavily's credits pay for, in the first
+    round one Perplexity request with the plan's web queries, and the best pages of Tavily opened whole. What is
+    new goes to the grader. The deep web is there when either service can be asked."""
     deps = runtime.context
     question = state.get("search_question") or state["question"]
     made, note, have = state["plan"], dict(state["deep"]), state.get("found") or []
@@ -848,23 +855,32 @@ def deep_search(state: Researched, runtime: Runtime[Deps]) -> dict:
         return {"round": round_, "left": True}
     empty = deep.facets_without(have, len(made["facets"])) if round_ > 1 else []
     stores = deep.store_searches(made, question, state.get("also"), lang, round_, empty)
-    why = "off" if web is None else web.paid_ready()
+    tavily_why = "off" if web is None else web.paid_ready()
+    perplexity_why = "off" if web is None else web.perplexity_ready()
     if state.get("in_scope") is False:
-        why = "out_of_scope"
+        tavily_why = perplexity_why = "out_of_scope"
+    # why the question has no web: None when either service can be asked; else the word of the one that has a key
+    why = None if tavily_why is None or perplexity_why is None else (
+        tavily_why if perplexity_why in ("no_key", "off") else perplexity_why)
     note["web"] = note["web"] or why
     price = web_search.DEPTH_CREDITS["advanced"]
-    queries = [] if why else deep.web_queries(made, round_, settings.DEEP_SEARCH_CREDITS - note["search_credits"],
-                                              note["web_asked"], price)
-    if not stores and not queries:
+    queries = [] if tavily_why else deep.web_queries(made, round_, settings.DEEP_SEARCH_CREDITS - note["search_credits"],
+                                                     note["web_asked"], price)
+    other = (state.get("also") or {}).get("question")
+    asking = [] if perplexity_why or round_ > 1 else deep.perplexity_queries(
+        made, web_search.queries_for(question, lang, other, state.get("web_queries")))
+    if not stores and not queries and not asking:
         return {"round": round_}                    # nothing more to search: the grader has nothing new
     _tell(deps, "corpus", "start", searches=len(stores))
-    if queries:
-        _tell(deps, "web", "start", searches=len(queries))
-    words = web_search.words_that_matter(question, (state.get("also") or {}).get("question"), *made["other_names"])
+    if queries or asking:
+        _tell(deps, "web", "start", searches=len(queries) + (1 if asking else 0))
+    words = web_search.words_that_matter(question, other, *made["other_names"])
     try:
-        found, outcomes = deep.search(deps.retrieve, web if queries else None, stores, queries, words, deps.gone)
+        found, outcomes = deep.search(deps.retrieve, web if queries or asking else None, stores, queries, words, deps.gone,
+                                      asking)
     except Unavailable:
         return {"round": round_, "error": "stores_unavailable"}
+    outcomes = deep.tavily_first(outcomes)
     main = state.get("main") or next(evidence for n, evidence, _ in found if n == 0)
     lines_of = lambda issue: card_lines(issue, lang)        # noqa: E731
     if round_ == 1:                 # the floor: the question's own cards and passages, which the grader is not given
@@ -873,12 +889,13 @@ def deep_search(state: Researched, runtime: Runtime[Deps]) -> dict:
         if settings.ANSWER_KEEP_DRAFT:      # a developer's evaluation only: what a quick answer would be written from
             note["quick_sources"] = deep.marks_of(main)
     cards, passages, pages = deep.candidates_of(found, outcomes, round_, have, lines_of)
+    pages = deep.cap_per_site(pages, have, web.sites.site_of if web is not None else (lambda host: host))
     room = settings.DEEP_GRADED - len(deep.beside_the_floor(have))
     if round_ == 1 and settings.DEEP_MORE_ROUNDS > 0:
         room -= settings.DEEP_GRADED // 5           # room kept for a later round's sources
     new = deep.to_grade(cards, passages, pages, max(0, room))
     _tell(deps, "corpus", "done", cards=sum(c["kind"] == "issue" for c in new), passages=sum(c["kind"] == "passage" for c in new))
-    if queries:
+    if queries or asking:
         _tell(deps, "web", "done", pages=sum(c["kind"] == "web" for c in new))
     _tell(deps, "reading", "start")
     opened, credits, _ = deep.open_pages(web, new, question, settings.DEEP_EXTRACT_CREDITS - note["extract_credits"], deps.gone)

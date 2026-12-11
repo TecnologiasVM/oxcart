@@ -1,6 +1,6 @@
 # Running the hosted service
 
-How the service at [oxcart.chat](https://oxcart.chat) is run: its hosts, its limits, the web search's outside service,
+How the service at [oxcart.chat](https://oxcart.chat) is run: its hosts, its limits, the web search's outside services,
 and what is in place for running it as a service. Every setting named here is listed in
 [backend/README.md](../backend/README.md#settings).
 
@@ -46,8 +46,10 @@ cards and passages shown (of a passage, what the writer reads: up to 3,500 chara
 1,200 of the others) to OpenAI when the first writer writes, and to Anthropic when Claude Haiku 5.5 does; when
 the first fails after it was asked, both received them. The second check sends the question, the kept
 sentences and their quotes, each with about 400 characters of its source around it, to Anthropic. With the web
-on, the question as it was searched goes to Tavily; the text read of the pages kept goes with the cards and
-the passages to the provider that writes, and what an answer quotes of a page to Anthropic for the second
+on, short keywords of the question that will be searched, which the rewriting call writes (or, when it gives
+none, the question as it was searched with fixed words), go to one web search service: Perplexity, or Tavily
+when Perplexity cannot answer; Perplexity's zero data retention is not on by default. The text read of the
+pages kept goes with the cards and the passages to the provider that writes, and what an answer quotes of a page to Anthropic for the second
 check. The call to OpenAI that writes asks that the reply not be stored (`store: false`).
 In deep mode: "What leaves the service in deep mode", below. The same, with the code's names:
 [backend/README.md](../backend/README.md#the-written-answer-post-apichat).
@@ -136,15 +138,20 @@ rewriting and the second check stay on Claude Haiku 5.5. For whoever runs the se
 ## The web, when it is on
 
 With a search key on the backend, every question that the rewriting step does not call out of scope is
-searched on the web once, beside the two stores, and the pages kept are sources of the answer
+searched on the web, beside the two stores, and the pages kept are sources of the answer
 ([backend/README.md](../backend/README.md#the-web-inside-the-answer-ask_web-on-when-a-search-key-is-set)).
-It adds a third outside service: the question as it was searched, in the visitor's language, goes to Tavily,
-with fixed words after it; its translation and the earlier turns do not, though a follow-up's rewritten
-question can hold a subject named in an earlier turn. Nothing that identifies a visitor is sent. The text read
+It adds outside services, one a question: Perplexity's Search API, or Tavily when Perplexity cannot answer
+(with no Perplexity key, Tavily alone). What goes to them: the question that will be searched, as short
+keywords in Spanish and in English that the rewriting step writes, with "Costa Rica" added by the code to a
+query that lacks it; when that step gives none, the question as it was searched and its translation, each with
+fixed words of its language. Tavily is sent the query in the question's language. Nothing of the answer being
+written goes, and the earlier turns do not, though a follow-up's keywords can hold a subject named in an
+earlier turn. Nothing that identifies a visitor is sent. Perplexity's zero data retention is not on by default
+(its docs: it takes a written agreement): it keeps what it is sent under its own terms. The text read
 of the pages kept goes with the cards and the passages to the provider that writes the answer, and what an
 answer quotes of a page goes to Anthropic for the second check. No model call is added: a written answer is
-still three. Pages of video and social sites, of marketplaces, dealers' shops and price guides, and of the
-search service itself are never read; the list is a file, `backend/app/data/web_sites.txt`, which also names
+still three, and the rewriting call writes the keywords with up to 100 more output tokens. Pages of video and social sites, of marketplaces, dealers' shops and price guides, and of the
+search services themselves are never read; the list is a file, `backend/app/data/web_sites.txt`, which also names
 the sites whose kind is shown beside a source. A person should look at that list from time to time: one site
 was moved to the tier that is not read after an answer cited an asking price (a model reading answers in
 private saw it; no person had). A page's
@@ -154,16 +161,20 @@ removed, with no model.
 
 For whoever runs the service:
 
-- **Settings.** `TAVILY_PAID_API_KEY` (the first key, advanced searches) and `TAVILY_API_KEY` (the second,
-  basic searches): either turns the web on; `ASK_WEB=off` turns it off whatever keys are set.
-  `WEB_QUERY_SUFFIX` for the fixed words. Build the page with `NEXT_PUBLIC_WEB` whenever the backend has a
-  search key: the backend searches whatever the page was built with, and only that build setting makes the
-  privacy paragraph name the search service.
+- **Settings.** `PERPLEXITY_API_KEY` (Perplexity's Search API, asked first), `TAVILY_PAID_API_KEY` (Tavily's
+  first key, advanced searches) and `TAVILY_API_KEY` (its second, basic searches): any turns the web on;
+  `ASK_WEB=off` turns it off whatever keys are set. The way back to the order of before needs no build:
+  `WEB_QUICK_FIRST=tavily` asks Tavily first, and with `PERPLEXITY_API_KEY` unset Perplexity is never asked.
+  The page's privacy paragraph and `llms.txt` name Perplexity first whatever this setting says (they are
+  written into the build): with `WEB_QUICK_FIRST=tavily` they give the order the other way round.
+  `WEB_QUERY_SUFFIX` replaces the fixed words of both languages. Build the page with `NEXT_PUBLIC_WEB`
+  whenever the backend has a search key: the backend searches whatever the page was built with, and only that
+  build setting makes the privacy paragraph name the search services.
 - **The wait.** The search runs beside the stores and the evidence is shown without it; the writer waits for
   it 8 seconds at most (`WEB_ANSWER_SEARCH_TIMEOUT_SECONDS`), and before it for what a refused key or a slow
   usage read can take, 6 seconds. So the backend waits up to 84 seconds for an answer with one writer and 124
   with two, and the page up to 135.
-- **When there is no web.** No key, both keys unable to search, a search that fails or is late, no page kept:
+- **When there is no web.** No key, no service able to search, a search that fails or is late, no page kept:
   the answer is written from the catalogue and the literature alone, and "How it was made" says why. The log
   line of a question says which search ran and why none did; never a query, a page or a host.
 - **The web box of the version before** (a short part under the answer, asked for by the page) stays for one
@@ -171,7 +182,13 @@ For whoever runs the service:
 
 ## How many searches
 
-Credits are counted, not searches: an advanced search is two, a basic one is one.
+**Perplexity** is counted in requests: one a question at most (a quick question's, or a deep question's one
+in its first round), each with its queries. By its docs a refused, rate-limited or failed request is not
+billed, and it is not counted. `PERPLEXITY_REQUESTS_PER_DAY` bounds a day (UTC, in memory); by default it is
+the service's own cap of questions a day, 2,000, since a question makes one request at most. Past it, or for
+an hour after a refusal, Tavily searches.
+
+Of Tavily, credits are counted, not searches: an advanced search is two, a basic one is one.
 
 **The first key** has no pacing over the month. It is used until the search service refuses it (the key, the
 plan's limit or the account's own limit), and is then not asked again for an hour; a restart forgets that. One
@@ -205,20 +222,21 @@ For whoever runs the service:
 - **To turn it on:** `DEEP_MODE=on` on the backend, and the page built with `NEXT_PUBLIC_DEEP=1`. Both: the
   backend refuses a deep request without the first, and the page shows no choice without the second. To turn
   it off, unset either; the first is enough and needs no build.
-- **What it needs.** The model key, as the quick mode. The first search key (`TAVILY_PAID_API_KEY`) for the
-  web: the deep mode asks no other key, and without it a deep answer is written from the catalogue and the
+- **What it needs.** The model key, as the quick mode. For the web, `PERPLEXITY_API_KEY`, Tavily's first key
+  (`TAVILY_PAID_API_KEY`), or both: Perplexity is asked once, in the first round, beside Tavily's searches;
+  of Tavily the deep mode asks no other key. With neither, a deep answer is written from the catalogue and the
   literature alone and says so. `DEEP_MODEL` and `DEEP_EFFORT` choose its first writer apart from the quick
   mode's (unset: the quick mode's first writer at effort `medium`); with no key of the first writer, Claude
   Haiku 5.5 writes.
 - **What a deep question uses.** Five model calls, six with a second round (the rewriting, the plan, the
   grader once or twice, the writer, the second check; one more when the second check is asked again), each one of the day's `ANSWER_LIMIT_PER_DAY`; at most
-  8 search credits and 4 extract credits of the first key, inside its guard of a day
-  (`WEB_PAID_CREDITS_PER_DAY`). It counts as 5 questions against a visitor's limits and the service's, and
+  8 search credits and 4 extract credits of Tavily's first key, inside its guard of a day
+  (`WEB_PAID_CREDITS_PER_DAY`), and one Perplexity request, inside its own (`PERPLEXITY_REQUESTS_PER_DAY`). It counts as 5 questions against a visitor's limits and the service's, and
   has its own: 5 a visitor a day, 40 a day in all, 2 at once. All are settings, and all are counters in
   memory, as every limit here.
-- **What leaves the service in deep mode.** To the search service: web queries a model wrote from the
-  question (for a follow-up, from the question as rewritten from the conversation), and the addresses of
-  pages that service returned, to open them. No text of a card, a passage or an answer, and nothing that
+- **What leaves the service in deep mode.** To the search services, Perplexity and Tavily: web queries a
+  model wrote from the question (for a follow-up, from the question as rewritten from the conversation; with
+  no plan, the quick mode's queries), and to Tavily the addresses of pages it returned, to open them. No text of a card, a passage or an answer, and nothing that
   identifies a visitor. To Anthropic: the question, the sources' text for the grader, and what the second
   check reads. To the provider that writes: the question, the cards, the passages and the pages' text.
 - **The waits.** A deep answer is waited for at most 419 seconds with one writer and 509 with two (every step

@@ -7,9 +7,12 @@ these steps (the plan and the grader) are ``answer_model``'s, made by the nodes.
               holds it to its bounds; a plan that cannot be used leaves the question alone to be searched.
     search    the question and every facet are searched in both stores, each as a question of its own (the
               same search a quick question gets: ``ask_service.gather``), and the web queries on the web,
-              all side by side (``search``). What they return are the candidates (``candidates_of``).
-    read      the best web pages are opened whole through the search service's extract route
-              (``open_pages``): of each, the stretch nearest the question is kept.
+              all side by side (``search``): each query one Tavily search, and in the first round all of
+              them in one Perplexity request. What they return are the candidates (``candidates_of``): a page
+              both services returned is Tavily's (``tavily_first``), and a site gives WEB_PER_SITE pages at
+              most (``cap_per_site``).
+    read      the best web pages of Tavily are opened whole through its extract route (``open_pages``): of
+              each, the stretch nearest the question is kept. Perplexity's come with that much text already.
     floor     the cards and the passages of the question's own search, which are what a quick question's
               writer is given, are kept without the grader (``floor_of``): they always reach the writer.
     grade     one model call reads the other candidates and says, of each, whether it is on the question,
@@ -23,14 +26,16 @@ these steps (the plan and the grader) are ``answer_model``'s, made by the nodes.
 searches and the web added; it is never given the ones the question's own search found, and cannot drop them.
 
 **The bounds of one question** (settings.py, "The deep mode"): DEEP_MAX_FACETS facets, DEEP_MORE_ROUNDS more
-rounds, DEEP_SEARCH_CREDITS and DEEP_EXTRACT_CREDITS credits of the search service, DEEP_GRADED sources graded
-in all, DEEP_TO_WRITER to the writer.
+rounds, DEEP_SEARCH_CREDITS and DEEP_EXTRACT_CREDITS credits of Tavily, one Perplexity request, DEEP_GRADED
+sources graded in all, DEEP_TO_WRITER to the writer.
 
-**What reaches the search service.** The web queries of the plan, which read the question that stands alone
-and nothing else (for a follow-up, the question as the rewriting step wrote it from the conversation); when
-there is no plan, the question and the fixed words of the quick mode. And the addresses of pages the service
-itself returned, to be opened. No text of a card, a passage or an answer, and nothing that identifies a visitor.
-Only the paid key is asked; without it a deep question runs on the catalogue and the literature alone.
+**What reaches the search services.** The web queries of the plan, which read the question that stands alone
+and nothing else (for a follow-up, the question as the rewriting step wrote it from the conversation), each with
+"Costa Rica" in it (``web_search.with_costa_rica``); when there is no plan, the quick mode's queries
+(``web_search.queries_for``). And, to Tavily, the addresses of pages it returned itself, to be opened. No text
+of a card, a passage or an answer, and nothing that identifies a visitor. Of Tavily only the paid key is asked;
+Perplexity once, in the first round. Without either a deep question runs on the catalogue and the literature
+alone.
 
 **A web page is data.** An opened page enters the grader's and the writer's messages between the same marks
 as any source; it is held for its one answer and no longer.
@@ -56,7 +61,6 @@ FACET_NAME_CHARS = 60
 OTHER_NAMES = 4
 OTHER_NAME_CHARS = 60
 WEB_QUERIES = 4
-WEB_QUERY_CHARS = 160
 MIN_FACETS = 3
 # Of the sources graded in a round, at most this many are cards and this many web pages: the rest are passages.
 CARDS_GRADED, PAGES_GRADED = 6, 10
@@ -97,22 +101,21 @@ def read_plan(data: Any) -> Optional[dict]:
     for query in data.get("web_queries") if isinstance(data.get("web_queries"), list) else []:
         if not isinstance(query, dict) or query.get("language") not in ("es", "en"):
             continue
-        text = _text(query.get("query"), WEB_QUERY_CHARS)
+        given = query.get("query")
+        # the quick mode's rules: the spaces made single, cut to WEB_QUERY_CHARS, "Costa Rica" in each
+        text = web_search.with_costa_rica(given if isinstance(given, str) else "")
         if text and text.casefold() not in {q["query"].casefold() for q in queries} and len(queries) < WEB_QUERIES:
             queries.append({"query": text, "language": query["language"]})
     return {"facets": facets, "other_names": names, "web_queries": queries}
 
 
-def no_plan(question: str, also: Optional[dict], lang: str, web: bool = True) -> dict:
-    """What is searched when there is no plan: the question alone, and on the web the question with the
-    quick mode's fixed words (and its other-language text, the same way). ``web`` False: no web query (a
-    question the rewriting step called out of scope)."""
-    queries = []
-    if web:
-        for text, language in ((question, lang), ((also or {}).get("question"), (also or {}).get("lang"))):
-            if text and language in ("es", "en"):
-                queries.append({"query": " ".join(f"{text} {settings.WEB_QUERY_SUFFIX}".split())[:WEB_QUERY_CHARS],
-                                "language": language})
+def no_plan(question: str, also: Optional[dict], lang: str, web: bool = True, written: Optional[dict] = None) -> dict:
+    """What is searched when there is no plan: the question alone, and on the web the quick mode's queries
+    (``web_search.queries_for``: the rewriting step's keywords, ``written``, or the question and its
+    other-language text with the fixed words of their language). ``web`` False: no web query (a question the
+    rewriting step called out of scope)."""
+    other = (also or {}).get("question") if (also or {}).get("lang") not in (None, lang) else None
+    queries = web_search.queries_for(question, lang, other, written) if web else []
     return {"facets": [], "other_names": [], "web_queries": queries}
 
 
@@ -149,16 +152,29 @@ def web_queries(plan: dict, round_: int, credits_left: int, asked: int, price: i
     return plan["web_queries"][asked: asked + max(0, room // price)]
 
 
+def perplexity_queries(plan: dict, quick: list) -> list:
+    """The queries of a deep question's one Perplexity request: the plan's web queries and, when the plan has
+    fewer than two, the question's own ones (the quick mode's, ``web_search.queries_for``); five at most."""
+    out = [query["query"] for query in plan["web_queries"]]
+    if len(out) < 2:
+        for query in quick:
+            if query["query"].casefold() not in {o.casefold() for o in out}:
+                out.append(query["query"])
+    return out[:web_search.PERPLEXITY_MAX_QUERIES]
+
+
 # --------------------------------------------------------------------------- one round's searches
 def search(retrieve: Callable[..., Any], web: Any, stores: list, queries: list, words: frozenset,
-           gone: Optional[threading.Event] = None) -> tuple[list, list]:
+           gone: Optional[threading.Event] = None, perplexity: Optional[list] = None) -> tuple[list, list]:
     """The stores and the web searched side by side, each in a thread of its own, waited for at most
     DEEP_SEARCH_TIMEOUT_SECONDS: ([(facet number, evidence, read) for a store search that answered],
-    [the outcome of each web query, in their order: web_search's {"results", "note"}]). A search that
-    failed or was late is left out (a web query: its outcome says why). Raises Unavailable when the question's
-    own search (facet 0) found no store: nothing can be said of the corpus then."""
+    [the outcome of each web search, in their order: web_search's {"results", "note"}]). ``queries``: one
+    Tavily search each (``WebSearch.search_paid``); ``perplexity``: the queries of one Perplexity request
+    (``WebSearch.search_perplexity_deep``), whose outcome comes after the others. A search that failed or was
+    late is left out (a web search: its outcome says why). Raises Unavailable when the question's own search
+    (facet 0) found no store: nothing can be said of the corpus then."""
     deadline = time.monotonic() + settings.DEEP_SEARCH_TIMEOUT_SECONDS
-    pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(stores) + len(queries)), thread_name_prefix="deep-search")
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(stores) + len(queries) + 1), thread_name_prefix="deep-search")
     try:
         def one_store(text: str, also: Optional[dict]) -> Any:
             found = retrieve(text, also)
@@ -169,8 +185,15 @@ def search(retrieve: Callable[..., Any], web: Any, stores: list, queries: list, 
                 return web_search.no_web("nobody_waiting")
             return web.search_paid(query, words, float(settings.WEB_ANSWER_SEARCH_TIMEOUT_SECONDS))
 
+        def one_request(texts: list) -> dict:
+            if gone is not None and gone.is_set():
+                return web_search.no_web("nobody_waiting")
+            return web.search_perplexity_deep(texts, words, float(settings.WEB_ANSWER_SEARCH_TIMEOUT_SECONDS))
+
         store_futures = [(n, pool.submit(one_store, text, also)) for n, text, also in stores]
         web_futures = [pool.submit(one_query, q["query"]) for q in queries] if web is not None else []
+        if web is not None and perplexity:
+            web_futures.append(pool.submit(one_request, list(perplexity)))
 
         def wait_for(futures: list) -> None:
             concurrent.futures.wait(futures, timeout=max(0.0, deadline - time.monotonic()))
@@ -268,12 +291,41 @@ def candidates_of(found: list, outcomes: list, round_: int, have: list, lines_of
             passages.append({"key": key, "kind": "passage", "round": round_, "facet": n, "entry": entry,
                              "title": f"{entry.get('doc_id')}, page {entry.get('page')}", "text": given})
     for _, page in turns([(0, outcome.get("results") or []) for outcome in outcomes]):
-        key = ("web", page["url"])
+        key = ("web", web_search.address_key(page["url"]))
         if key not in seen:
             seen.add(key)
             pages.append({"key": key, "kind": "web", "round": round_, "facet": 0, "page": dict(page),
                           "title": page["title"], "text": page["text"]})
     return cards, passages, pages
+
+
+def tavily_first(outcomes: list) -> list:
+    """The outcomes of a round's web searches, with a page that both services returned left to Tavily's
+    outcome only: Tavily's page can still be opened whole. A page is the same when its address is
+    (``web_search.address_key``)."""
+    perplexity = lambda outcome: (outcome.get("note") or {}).get("provider") == "perplexity"      # noqa: E731
+    tavily = {web_search.address_key(page["url"]) for outcome in outcomes if not perplexity(outcome)
+              for page in outcome.get("results") or []}
+    return [{**outcome, "results": [page for page in outcome.get("results") or [] if web_search.address_key(page["url"]) not in tavily]}
+            if perplexity(outcome) else outcome for outcome in outcomes]
+
+
+def cap_per_site(pages: list, have: list, site_of: Callable[[str], str]) -> list:
+    """Of a round's new web pages (candidates, in their order), the ones whose site (``site_of`` of the host)
+    has fewer than WEB_PER_SITE pages among the candidates of the question so far (``have``) and the pages
+    before it: the services return one site many times, and a search's own cap holds for that search only."""
+    count: dict = {}
+    for candidate in have:
+        if candidate["kind"] == "web":
+            site = site_of(candidate["page"]["host"])
+            count[site] = count.get(site, 0) + 1
+    out = []
+    for candidate in pages:
+        site = site_of(candidate["page"]["host"])
+        if count.get(site, 0) < settings.WEB_PER_SITE:
+            count[site] = count.get(site, 0) + 1
+            out.append(candidate)
+    return out
 
 
 def to_grade(cards: list, passages: list, pages: list, room: int) -> list:
@@ -286,9 +338,10 @@ def to_grade(cards: list, passages: list, pages: list, room: int) -> list:
 
 
 def open_pages(web: Any, candidates: list, question: str, credits_left: int, gone: Optional[threading.Event] = None) -> tuple[int, int, str]:
-    """The best web pages among ``candidates`` opened whole (the search service's extract route), at most
+    """The best web pages among ``candidates`` opened whole (Tavily's extract route), at most
     DEEP_PAGES_A_ROUND and only when ``credits_left`` pays for the request: of each opened page, the stretch
-    of DEEP_PAGE_CHARS characters nearest the question takes the place of the pieces the search returned.
+    of DEEP_PAGE_CHARS characters nearest the question takes the place of the pieces the search returned. A
+    page marked opened already (Perplexity's, which came with that much text) is not opened again.
     (pages opened, credits used, the state: "ok", "none" when there is no page or no credit to open one, or
     why the request gave nothing)."""
     pages = [c for c in candidates if c["kind"] == "web" and not c["page"].get("opened")][:settings.DEEP_PAGES_A_ROUND]
@@ -400,14 +453,17 @@ def evidence_of(chosen: list, main: dict, started: float) -> tuple[dict, list, l
 
 def web_note(notes: list, pages: int, opened: int, extract_credits: int, why: Optional[str]) -> dict:
     """What a deep question's web searches did, in the fields a quick question's note has (web_search.find),
-    summed over its searches, and three more: how many searches ran, how many pages were opened whole and
-    what the opening cost. ``read`` is the pages given to the writer. ``why``: why no page was read, when
-    none was and the searches do not say. ``notes``: the note of each web search made."""
+    summed over its searches, and four more: how many searches ran, which services ran them ("providers", in
+    the order they first answered), how many pages were opened whole and what the opening cost. ``read`` is
+    the pages given to the writer. ``why``: why no page was read, when none was and the searches do not say.
+    ``notes``: the note of each web search made."""
     ran = [n for n in notes if n.get("search")]
-    dropped = {k: sum(n["dropped"][k] for n in notes) for k in ("unusable", "site", "gate")}
+    dropped = {k: sum((n.get("dropped") or {}).get(k, 0) for n in notes) for k in web_search.DROPS}
     if not pages and why is None:
         why = next((n["why"] for n in notes if n.get("why")), "none_kept" if ran else "not_searched")
-    return {"search": ran[0]["search"] if ran else None, "why": None if pages else why,
-            "returned": sum(n["returned"] for n in notes), "read": pages, "dropped": dropped,
-            "credits": sum(n["credits"] for n in notes), "seconds": round(max((n["seconds"] for n in notes), default=0.0), 3),
-            "searches": len(ran), "opened": opened, "extract_credits": extract_credits}
+    providers = list(dict.fromkeys(n["provider"] for n in ran if n.get("provider")))
+    return {"search": ran[0]["search"] if ran else None, "provider": providers[0] if providers else None,
+            "why": None if pages else why, "returned": sum(n["returned"] for n in notes), "read": pages, "dropped": dropped,
+            "credits": sum(n["credits"] for n in notes), "requests": sum(n.get("requests", 0) for n in notes),
+            "seconds": round(max((n["seconds"] for n in notes), default=0.0), 3),
+            "searches": len(ran), "providers": providers, "opened": opened, "extract_credits": extract_credits}

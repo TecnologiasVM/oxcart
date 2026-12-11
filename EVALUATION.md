@@ -28,7 +28,10 @@ Claude Haiku 5.5 writing, the second after four changes; two of those changes to
 not measured on it.
 [Pictures found by description](#pictures-found-by-description-not-measured) is about a setting that is off
 by default and on on the hosted service since 8 December 2026: no run in this file was made with it on, and
-the fault that followed the load of its pictures is told there. The file
+the fault that followed the load of its pictures is told there.
+[Perplexity in the web search](#perplexity-in-the-web-search-nine-live-tests) is about a second web search
+service, asked before Tavily: nine tests asked of the real services on 11 December 2026 with Claude Haiku 5.5
+writing, 6 of which pass. The file
 ends with what is not built ([Future work](#future-work)), other limits, the numbers that have no published
 record, notes on the data, and the commands that run it.
 
@@ -710,7 +713,7 @@ more, graded:
 
 ### A trial with real searches
 
-26 searches with the search service the code uses (Tavily, a basic search of five results), on the development
+26 searches with the search service the code used then (Tavily, a basic search of five results), on the development
 questions for which a marker had asked for the web in run A. They were alternated into two halves: one with
 the fixed words "Costa Rica philately" after the question in the query, one without. The halves hold different
 questions, so the columns are not one question asked two ways.
@@ -2337,6 +2340,92 @@ held no passage: an answer was written from the catalogue's cards and, with the 
   only, the changed search with no name set returned passages. **The health route is as it was: it still
   searches nothing.** After a change to a hosted store, only a question put to the service shows that it
   still finds its passages.
+
+## Perplexity in the web search: nine live tests
+
+After version 1.8.4 the web search has two services: Perplexity's Search API is asked first, and Tavily when
+Perplexity cannot answer; in deep mode both are asked in the first round
+([backend/README.md](backend/README.md#the-web-inside-the-answer-ask_web-on-when-a-search-key-is-set)). Nine
+tests were asked of the real services on the code of that change. **6 of the 9 pass; the rule fixed before
+the tests was 8 of 9.**
+
+### Read this first
+
+- **Claude Haiku 5.5 wrote every answer here**, on 11 December 2026, on a development machine against the
+  hosted stores and the real search services. No first writer was set.
+- **Each test was asked once with its question.** Four were asked a second time with another question (below),
+  and Q1 a third time, after eight sites were added to the sites file. Q5's second asking was made only then:
+  in the run before, the cap set on Perplexity's requests was spent before its turn. No test was asked again
+  for a better run of the same question.
+- **No person has checked these results.** A model read the records: the queries sent, the pages each service
+  returned and the pages kept, the answer. The records are private; this section gives counts and kinds of
+  pages.
+
+### The nine tests
+
+| Test | Question, mode | Pass when | Result |
+|---|---|---|---|
+| Q1 | Sharks on stamps, quick | Both queries name Costa Rica; no page kept of a social site, a marketplace or another country; at least 2 pages kept about Costa Rica's shark stamps | **Fail** |
+| Q2 | Which Costa Rican stamps show sharks (in Spanish), quick | The Spanish query first; at least 2 pages kept about Costa Rica's shark stamps; at most 2 of one site | **Not verified** |
+| Q3 | The 1936 Cocos Island issue, quick | A page with the issue's facts kept and cited; the catalogue card still cited first | Pass |
+| Q4 | The Guanacaste overprints (in Spanish), quick, up to 8 pages | Pages on the overprints, from at least 2 sites; no page on Cocos Island | Pass |
+| Q5 | Q1's question, quick, Perplexity's key a made-up value | The search note says Tavily, after a refusal by Perplexity; Tavily answered; Perplexity not asked for an hour (the log line that the pause began) | Pass |
+| D1 | Q1's question, deep | Both services asked in the first round; a page both returned counted once; the answer cites pages of both, or the note shows why not | Pass, as written |
+| D2 | The 1936 issue, deep | The issue's facts cited to web pages, and the citations hold; no credit spent opening a page of Perplexity's | Pass |
+| D3 | The post in Costa Rica in the 19th century and its cancellations (in Spanish), deep | Sources in Spanish and in English; pages of at least 3 sites | **Fail**: the answer was cut |
+| D4 | Q1's question, deep, without Tavily's first key | Perplexity alone; no page opened whole; the answer still written with web pages | Pass |
+
+### What the tests show, and what they do not
+
+- **Q1, Q5, D1 and D4 were first asked with a question that names no country**, "Tell me all about sharks on
+  stamps". The service's scope rule calls such a question out of scope, so the web was not searched. They
+  were asked again as "Tell me all about sharks on Costa Rica's stamps", so the live tests do not show the
+  code adding "Costa Rica" to a query; the offline tests do.
+- **Q1 asked that way kept 4 pages of 5 that are not about Costa Rica's stamps**: two of a marketplace, one of
+  a coin dealer and one of a social site. Each passed the gate on a word of its title (a store's own name, a
+  dealer's own name, a passport's "entry stamp"). None was cited. Eight sites were added to the sites file, and
+  Q1 was asked once more. Both queries named Costa Rica; of the 20 pages returned, the marketplace's was
+  dropped for its site, and 2 were kept: a page of a chart of the songs most played on Costa Rica's radio
+  (Costa Rica in its title; a word of the question and a word of stamps in its text), and a stamp blog's page
+  on World Heritage sites on stamps. The writer cited neither. It fails: no page about Costa Rica's shark stamps
+  was kept, though three were among the 20 returned; drops are recorded by reason, not by page.
+- **The gate's limit, as it stands.** A page is read when its title or its text shares a word with the
+  question, names Costa Rica and has a word of stamps. That passes a page whose title names Costa Rica only as
+  a site's name, and a listing site's page about another country whose text names Costa Rica among others (D1
+  kept two); in Q1's last asking it passed a page on another subject, and in Q5 the one page kept from Tavily's
+  search was a news page on Costa Rica's sharks: the limit holds with either service. The writer cited no such
+  page in these tests. This version has no rule for them.
+- **Q2 was not verified.** Its kept pages were not recorded, and the writer cited none of them. Its Spanish
+  query came first, both queries named Costa Rica, and no page had to be dropped for the cap of two pages a
+  site.
+- **D3 was cut.** The writer spent its whole room (12,000 output tokens and 6,000 of reasoning) and nothing was
+  shown. Every answer here was written by Claude Haiku 5.5. On the service, a deep answer is first asked of
+  the first writer, which these tests did not use.
+- **The deep writer is given 14 sources**, 10 of them from the question's own search in each of these tests,
+  then web pages and corpus sources in turns (`deep.select`): at most two web pages while the corpus has more.
+  D3's "pages from at least 3 sites" could not be met, and with both services the deep mode changes which
+  pages are given, not how many. D1 passes as its rule is written: the answer cites no web page, and the note
+  shows why: one page reached the writer.
+- **Q4: 1 of the 8 pages kept was cited**, in one sentence the checks kept. `WEB_MAX_RESULTS` stays 5.
+- **The rewrite.** The rewriting call now also writes the search keywords. Asked alone on the 121 questions in
+  scope, in three runs (the version before, this one, the version before again), 55 of 121 translations
+  differ from the version before's, against 38 between its two runs: more than the 41 the rule fixed before
+  that check allowed. The search's counts are the same. Searched with each run's translations (vectors and the
+  cluster's search, no writing model), 40 of 41 literature questions find their expected source, and 119 of 121
+  show passages in both languages, in each of the three. The published 120 was measured on an earlier state of
+  the cluster; the same day, the version before also gives 119.
+
+### What the tests and the checks used
+
+As each service reports it, for the nine tests, their second and third askings, the rewrite check and the
+passage check:
+
+| Service | As it reports it | Used |
+|---|---|---|
+| Anthropic (Claude Haiku 5.5) | the tokens of each response, at the price the eval uses | 414 calls (the tests 51, the rewrite check 363), about 0.15 USD |
+| Perplexity | the requests it answered | 9; one more was refused (the made-up key), which is not billed |
+| Tavily | the credits of each response | 25 |
+| OpenAI (embeddings) | the tokens of each response | the passage check: 184 vectors, 4,240 tokens; the tests' own were not read |
 
 ## Future work
 

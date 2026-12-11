@@ -89,8 +89,8 @@ test("Privacy is a small link in the box, before the button that sends; it opens
   // this build draws pictures (the tests' figures host), so the paragraph says where they come from
   await expect(full).toContainText("Pictures are loaded by your browser from a separate host at Cloudflare, which sees your browser's address as any web server does.");
   // the web search service is named only in a build that asks for the web part (tests-e2e/web.spec.ts)
-  if (WEB_BUILD) await expect(full).toContainText("Your question is also sent to Tavily (to search the web), unless that first step finds it outside what Oxcart covers; the text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.");
-  else await expect(full).not.toContainText("Tavily");
+  if (WEB_BUILD) await expect(full).toContainText("Unless that first step finds your question outside what Oxcart covers, it is also sent to a web search service, as short search keywords that step writes (or, when it gives none, as it was searched, with a few fixed words): to Perplexity, or to Tavily when Perplexity cannot answer. Nothing of the answer being written and nothing that identifies you goes with it. Perplexity's zero data retention is not on by default: it keeps what it receives under its own terms. The text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.");
+  else for (const name of ["Tavily", "Perplexity"]) await expect(full).not.toContainText(name);
   // what the server holds of a question: the vectors of the last 256 texts, in memory, with no text (backend: Embedder)
   await expect(full).toContainText("last 256 texts it searched by meaning (their vectors; a question and its translation are two)");
   // the order in which a question leaves the server: the answer's model first, for every question, then the search

@@ -219,7 +219,7 @@ test.describe("a build that offers the deep mode", () => {
     await expect(made.getByTestId("deep-facets").locator("i")).toHaveCount(0);
     await expect(made.getByTestId("deep-searches")).toHaveText("4 searches of the catalogue and the literature; 3 web searches.");
     await expect(made.getByTestId("deep-rounds")).toHaveCount(0);
-    await expect(made.getByTestId("web-ran")).toHaveText("3 advanced web searches ran, with queries a model wrote from the question.");
+    await expect(made.getByTestId("web-ran")).toHaveText("3 web searches ran, with queries made from the question.");
     await expect(made.getByTestId("web-pages")).toHaveText("15 pages returned; 3 given to the model that writes.");
     await expect(made.getByTestId("web-opened")).toHaveText("2 pages opened whole.");
     await expect(made.getByTestId("deep-floor")).toHaveText(
@@ -337,7 +337,7 @@ test.describe("a build that offers the deep mode", () => {
     await page.getByTestId("privacy-link").click();
     const full = page.getByTestId("privacy-full");
     await expect(full).toContainText("In deep research mode, a model at Anthropic first writes a plan from your question as it was searched");
-    await expect(full).toContainText("Only those queries, and the addresses of the pages to open whole, go to Tavily");
+    await expect(full).toContainText("Only those queries (without a plan, the quick mode's) go to Perplexity and to Tavily, and to Tavily the addresses of the pages to open whole");
     await expect(full).toContainText("nothing that identifies you");
     await page.goto("/how-it-works");
     await expect(page.getByTestId("how-deep")).toContainText("Deep research: a second mode, turned on by a switch in the question box, for one question at a time.");
@@ -404,7 +404,10 @@ test("a written answer keeps the deep mode's word and note only when they are wh
   expect(kept.deep?.facets).toEqual(STEPS_DONE.facets);
   expect(kept.web_search).toMatchObject({ searches: 3, opened: 2 });
   expect(kept.web_search).not.toHaveProperty("extract_credits");
-  expect(keepWebSearch({ ...NOTE, searches: -1, opened: "two" })).toEqual({ search: "advanced", why: null, returned: 15, read: 3, dropped: { unusable: 1, site: 2, gate: 4 } });
+  expect(keepWebSearch({ ...NOTE, searches: -1, opened: "two" })).toEqual({ search: "advanced", why: null, returned: 15, read: 3,
+    dropped: { unusable: 1, site: 2, gate: 4, repeated: 0, per_site: 0 } });
+  // the services that searched, when the backend names them
+  expect(keepWebSearch({ ...NOTE, providers: ["tavily", "perplexity"] })?.providers).toEqual(["tavily", "perplexity"]);
   // another word for the mode is not kept, and a note without the mode is not either
   expect(tidyWritten({ ...DEEP_ANSWER, mode: "deeper" } as unknown as WrittenAnswer)).not.toHaveProperty("mode");
   expect(tidyWritten({ ...DEEP_ANSWER, mode: "deeper" } as unknown as WrittenAnswer)).not.toHaveProperty("deep");

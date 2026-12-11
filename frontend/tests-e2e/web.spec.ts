@@ -39,7 +39,7 @@ const WORDS = {
     nothing: "A web search found nothing to add.",
     scope: "This question is outside what Oxcart covers: Costa Rican stamps, postal stationery and postal history. No answer was written.",
     notCovered: "The catalogue and the literature do not answer this question, so no answer was written from them.",
-    privacy: "Your question is also sent to Tavily (to search the web), unless that first step finds it outside what Oxcart covers; the text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.",
+    privacy: "Unless that first step finds your question outside what Oxcart covers, it is also sent to a web search service, as short search keywords that step writes (or, when it gives none, as it was searched, with a few fixed words): to Perplexity, or to Tavily when Perplexity cannot answer. Nothing of the answer being written and nothing that identifies you goes with it. Perplexity's zero data retention is not on by default: it keeps what it receives under its own terms. The text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.",
   },
   es: {
     title: "De la web · no del catálogo ni de la literatura",
@@ -48,7 +48,7 @@ const WORDS = {
     nothing: "Una búsqueda en la web no encontró nada que añadir.",
     scope: "Esta pregunta está fuera de lo que cubre Oxcart: sellos, enteros postales e historia postal de Costa Rica. No se escribió respuesta.",
     notCovered: "El catálogo y la literatura no responden esta pregunta, así que no se redactó una respuesta a partir de ellos.",
-    privacy: "Su pregunta también se envía a Tavily (para buscar en la web), salvo que ese primer paso la considere fuera de lo que cubre Oxcart; el texto de las páginas encontradas va con la evidencia al modelo que redacta la respuesta y, donde la respuesta lo cita, a Anthropic.",
+    privacy: "Salvo que ese primer paso considere su pregunta fuera de lo que cubre Oxcart, también se envía a un servicio de búsqueda en la web, como palabras clave breves que ese paso escribe (o, cuando no da ninguna, tal como se buscó, con unas pocas palabras fijas): a Perplexity, o a Tavily cuando Perplexity no puede responder. Con ella no va nada de la respuesta que se redacta ni nada que lo identifique. La retención cero de datos de Perplexity no está activada de forma predeterminada: conserva lo que recibe según sus propios términos. El texto de las páginas encontradas va con la evidencia al modelo que redacta la respuesta y, donde la respuesta lo cita, a Anthropic.",
   },
 };
 
@@ -545,6 +545,7 @@ test.describe("a build that does not ask for the web part", () => {
     await page.goto("/");
     await page.getByTestId("privacy-link").click();
     await expect(page.getByTestId("privacy-full")).not.toContainText("Tavily");
+    await expect(page.getByTestId("privacy-full")).not.toContainText("Perplexity");
     await page.getByTestId("privacy-close").click();
     await ask(page, "What did a letter to a made-up place cost in 1865?");
     await expect(newest(page).getByTestId("not-covered")).toHaveText(

@@ -268,7 +268,7 @@ flowchart TD
     L["Literature<br/>41,126 passages, one search per language (multi-query retrieval):<br/>the question's five kept, up to two of the other language added,<br/>ordered by reciprocal rank fusion (RRF)<br/><i>Weaviate</i>"] --> E
     E(["Evidence<br/>up to 3 cards and 7 passages, shown first"]) --> W
     R -.-> X
-    X["3 · Searched on the web<br/>one search beside the two stores, for a question in scope;<br/>its pages are sources W1, W2…, after the cards and the passages<br/><i>Tavily</i>"] -.-> W
+    X["3 · Searched on the web<br/>a search beside the two stores, for a question in scope;<br/>its pages are sources W1, W2…, after the cards and the passages<br/><i>Perplexity, else Tavily</i>"] -.-> W
     W["4 · Written with quotes<br/>a summary and sections, told to use only the evidence;<br/>each sentence with the words of its source<br/><i>an OpenAI model first, Claude Haiku 5.5 behind it; one reply shape</i>"] --> K
     K["5 · Checked twice<br/>a quote must be in its source,<br/>and must state its sentence<br/><i>no model, then Claude Haiku 5.5</i>"] --> A
     A(["Answer<br/>sentences their quotes state;<br/>the first check alone if the second fails or is late"])
@@ -364,9 +364,11 @@ Rounded: what is on the page. Square: a step in the backend. Dashed: a step for 
     and the shown cards and passages as the writer reads them, to OpenAI when the first writer is asked, and
     to Anthropic when `ClaudeModel` writes (both, when the first failed after it was asked). The second
     check: the question, the kept sentences, their quotes and the text around each quote, to Anthropic. The
-    web inside the answer: the question as searched, with fixed words after it, to the search service
-    (Tavily); the text read of the pages kept goes with the cards and the passages to whichever provider
-    writes, and what an answer quotes of a page, with the text around it, to Anthropic for the second check.
+    web inside the answer: short keywords of the question that will be searched, which the rewriting call
+    writes (or, when it gives none, the question as searched with fixed words after it), to one search
+    service, Perplexity, or Tavily when Perplexity cannot answer (a deep question: both); Perplexity's zero
+    data retention is not on by default. The text read of the pages kept goes with the cards and the passages
+    to whichever provider writes, and what an answer quotes of a page, with the text around it, to Anthropic for the second check.
     (The web box: the question to the search service, then the question and the pages found to Anthropic.)
 - **What the writer is told** (`answer_format.INSTRUCTIONS`): 150 to 350 words when the sources hold that much,
   fewer when they do not; a fact a card gives is stated from the card first, then what the literature adds;
@@ -533,45 +535,94 @@ question and no answer.
 
 ## The web inside the answer (`ASK_WEB`: on when a search key is set)
 
-One web search for every question that the rewriting step does not call out of scope, made by the backend
-beside the two stores; the pages kept are sources of the answer, `W1`, `W2`, ..., after the cards and the
-passages (`app/web_search.py`; the graph's node `web_pages`, between `retrieve` and `write`).
+A web search for every question that the rewriting step does not call out of scope, made by the backend beside
+the two stores; the pages kept are sources of the answer, `W1`, `W2`, ..., after the cards and the passages
+(`app/web_search.py`; the graph's node `web_pages`, between `retrieve` and `write`). Two search services can
+make it: Perplexity's Search API and Tavily's search API.
 
-- **When it runs.** `ASK_WEB` is on when `TAVILY_PAID_API_KEY` or `TAVILY_API_KEY` is set (or when it says
-  `on`); `ASK_WEB=off` turns the web off whatever keys are set. With the structured format and without
-  `WEB_BOX`, the web is inside the answer (`settings.WEB_IN_ANSWER`). The rewriting call then returns one
-  more field, `in_scope`: `false` means no search for that question; `true`, or a call that failed, means
-  one. That field is the model's judgment, and only decides the search: the writer still decides whether an
-  answer is written. A question that both call outside the scope gets no search and no answer.
+- **When it runs.** `ASK_WEB` is on when `PERPLEXITY_API_KEY`, `TAVILY_PAID_API_KEY` or `TAVILY_API_KEY` is set
+  (or when it says `on`); `ASK_WEB=off` turns the web off whatever keys are set. With the structured format
+  and without `WEB_BOX`, the web is inside the answer (`settings.WEB_IN_ANSWER`). The rewriting call then
+  returns two more fields: `in_scope`, where `false` means no search for that question and `true`, or a call
+  that failed, means one; and `web_queries`, the keywords below. `in_scope` is the model's judgment, and only
+  decides the search: the writer still decides whether an answer is written. A question that both call
+  outside the scope gets no search and no answer.
 - **Beside the stores.** The search starts when the rewriting step ends, on its own thread, and the stores are
   not held up by it: the evidence is sent to the page as before. The writer waits for the search only when it
   is slower than the stores, `WEB_ANSWER_SEARCH_TIMEOUT_SECONDS` (8) at most; past that, or when the search
   fails, the answer is written from the cards and the passages alone.
-- **Two keys, in order, and one search a question.** `TAVILY_PAID_API_KEY` searches first, at depth
-  `advanced` (two credits, up to `WEB_CHUNKS_PER_SOURCE` pieces of a page's text). It has no pacing over the
-  month: it is used until the service refuses it (HTTP 401, 432 or 433), and is then not asked for
-  `WEB_REFUSED_PAUSE_SECONDS` (an hour); `WEB_PAID_CREDITS_PER_DAY` (400) bounds one day (UTC, in memory) as a
-  guard against a burst. Credits are counted, not searches: the service's own number when the reply carries
-  it (`include_usage`), the depth's price otherwise. `TAVILY_API_KEY` searches second, at depth `basic` (one
-  credit), paced over the month as it always was (`WEB_SEARCHES_*`). The second is asked only when the first
-  is not set, was refused, is paused, is past its day or was told to slow down (HTTP 429): after a timeout or
-  a failure of a search that was sent, there is no web for that question. With neither key able to search,
-  the answer is written from our sources alone and says so.
-- **The request.** `POST https://api.tavily.com/search` with the key as a bearer token: the query, the depth,
-  five results, the sites not read, no answer, no raw content, no images. The query is built by rule: the
-  question as it was searched (a follow-up, as rewritten to stand alone) and `WEB_QUERY_SUFFIX`; never a
-  model's answer, the translation or an earlier turn. Nothing that identifies a visitor is sent.
+- **The queries.** The rewriting call writes `web_queries`: the question that will be searched as two short
+  queries for a search engine, `es` and `en`, of 3 to 10 keywords in the field's terms, each with "Costa Rica"
+  in it. The field is asked after the other five, its text says it changes nothing in them, and the call gets
+  `REWRITE_WEB_TOKENS` (100) more output tokens for it. The code then holds every query to the same rules
+  (`web_search.queries_for`): its spaces made single; cut to `WEB_QUERY_CHARS` (160); "Costa Rica" added at its
+  end when it does not name the country, a check that ignores case, accents, a hyphen and a missing space
+  ("CostaRica" and "costa-rica" count, and the name is never added twice). A language the call gave no
+  keywords for (it failed, was late or was not asked, or the field could not be read) has its query built by
+  rule: the question as it was searched (a follow-up, as rewritten to stand alone), or its other-language
+  text, and the fixed words of that language, `WEB_QUERY_SUFFIX_ES` ("Costa Rica filatelia sellos") or
+  `WEB_QUERY_SUFFIX_EN` ("Costa Rica stamps philately"); `WEB_QUERY_SUFFIX`, when it is set, stands for both.
+  The question's own language comes first; with no other-language text there is one query. Nothing of the
+  answer being written is in a query: the rewriting call reads what it always read, the question and, for a
+  follow-up, the earlier turns. Nothing that identifies a visitor is sent.
+- **Which service, in order.** `WEB_QUICK_FIRST` names the service asked first (`perplexity` by default;
+  `tavily` puts Tavily first); the other is asked only when the first cannot search. A service cannot search
+  when it has no key; when its key was refused (Perplexity: HTTP 401, 402 or 403, since its docs name no
+  status for an empty balance; Tavily: 401, 432 or 433), and it is then not asked for
+  `WEB_REFUSED_PAUSE_SECONDS` (an hour); when it was told to slow down (429), with no pause; when its day's
+  guard is reached; and after an error or a timeout of a request that was sent, but then the other is asked
+  only when `WEB_FALLBACK_MIN_SECONDS` (3) of the question's search time are left. A service that answered
+  with no page to keep is not followed by the other: the answer is written from our sources alone.
+- **Perplexity.** `POST https://api.perplexity.ai/search`, the key as a bearer token: the Search API, which
+  returns ranked pages and their text and never a written answer; no other route of the service is called.
+  One request a question, waited for `PERPLEXITY_TIMEOUT_SECONDS` (4) at most: `query`, the question's two
+  queries; `max_results`, `PERPLEXITY_FETCH_RESULTS` (20, the service's most) for one list of both;
+  `max_tokens_per_page`, `PERPLEXITY_TOKENS_PER_PAGE` (650, about what is kept of a page); `search_type`
+  `web`; and `search_domain_filter`, each site not read with a `-` before it (no site to keep, so no list
+  restricts the results). No country, no language, no date. A request is one billed unit whatever its two
+  queries return; by the service's docs (read 11 December 2026) a refused, rate-limited or failed request is
+  not billed, and the count puts it back. `PERPLEXITY_REQUESTS_PER_DAY` bounds one day (UTC, in memory) as a
+  guard against a burst. Its default is the service's own cap of questions a day (`ASK_LIMIT_GLOBAL_PER_DAY`,
+  2,000): a question makes one request at most, so the guard holds only when requests outrun questions, and
+  a lower one would turn a busy day's last questions over to Tavily. Past it, Tavily is asked.
+  **Perplexity's zero data retention is not on by default** (its docs: it takes a written agreement): what it
+  is sent, the two queries and the sites to leave out, it keeps under its own terms.
+- **Tavily: two keys, in order, and one search.** Tavily searches the query in the question's language.
+  `TAVILY_PAID_API_KEY` searches first, at depth `advanced` (two credits, up to `WEB_CHUNKS_PER_SOURCE`
+  pieces of a page's text). It has no pacing over the month: it is used until the service refuses it, and
+  `WEB_PAID_CREDITS_PER_DAY` (400) bounds one day (UTC, in memory) as a guard against a burst. Credits are
+  counted, not searches: the service's own number when the reply carries it (`include_usage`), the depth's
+  price otherwise. `TAVILY_API_KEY` searches second, at depth `basic` (one credit), paced over the month as it
+  always was (`WEB_SEARCHES_*`). The second key is asked only when the first is not set, was refused, is
+  paused, is past its day or was told to slow down: after a timeout or a failure of a search that was sent,
+  Tavily's second key is not asked. The request: `POST https://api.tavily.com/search` with the key as a
+  bearer token: the query, the depth, `TAVILY_FETCH_RESULTS` (10) results, the sites not read
+  (`exclude_domains`), the file's `specialist` and `listing` sites as `include_domains` with
+  `include_domains_mode` `prefer` (they rank higher and the rest of the web is still searched;
+  `WEB_TAVILY_PREFER_SITES=off` sends neither), no answer, no raw content, no images.
 - **The sites** (`app/data/web_sites.txt`, a file a person edits): each line is a tier and a site.
   `specialist` (a philatelic society, the postal operator) and `listing` (a catalogue's listing, a general
   reference) go with the page to the writer and to the reader; `market` (a marketplace, a dealer's shop, a
   price guide) and `excluded` sites are not read,
-  and are named to the service as sites to leave out. A site that is not in the file is read, with no tier.
+  and are named to both services as sites to leave out. A site that is not in the file is read, with no tier.
   `scripts/check_web_sites.py` asks every site of the file once; a line that cannot be read stops the backend
   from starting.
-- **The gate.** A result is kept only when it has an https address and a text, is not of a site left out,
-  and shares a word that matters with the question or its translation: a number, a word with a digit, or a
-  word of three letters or more that is not one of the field's general words (`web_search.words_that_matter`).
-  Of a kept page: its title, its host, its address, its tier and `WEB_READ_CHARS` (2,600) characters of text.
+- **What is kept of the results**, the same for both services (`web_search.keep`), in this order. A result's
+  text and title are read as plain text first (`web_search.flatten`: a table's cells and rows become ` | ` and
+  line breaks, other tags spaces, entities are read): the stored text is what the writer quotes and both checks
+  compare. A result is dropped when it has no https address or no text (`unusable`; an `http` address is not
+  rewritten); when a result before it has the same address, without the host's case, `www.`, a trailing `/` or
+  the `#` part (`repeated`); when its site is left out (`site`); when it does not pass the gate (`gate`); and
+  when `WEB_PER_SITE` (2) pages of its site are kept already (`per_site`; a site is the file's domain the host
+  is under, else the host without `www.`). The gate: the page's title or text shares a word that matters with
+  the question or its translation (a number, a word with a digit, or a word of three letters or more that is
+  not one of the field's general words: `web_search.words_that_matter`); it names Costa Rica ("Costa Rica",
+  "CostaRica" or "Costa-Rica", whatever the case and the accents, or a word that starts with `costarric`); and
+  it has a word of stamps (one that starts with `sello`, `estampilla`, `stamp`, `filatel`, `philatel`,
+  `postal`, `timbre` or `matasello`; not `correo`, since "correo electrónico" is e-mail). What is left is put
+  in the order of its sites' tiers, `specialist`, `listing`, then the others, each group in the order the
+  service returned it, and the first `WEB_MAX_RESULTS` (5) are kept. Of a kept page: its title, its host, its
+  address, its tier and `WEB_READ_CHARS` (2,600) characters of text.
 - **The writer and the checks.** With a web page among the sources, both writers are given the same added
   rules (`answer_format.instructions`): the cards and the passages come first; a web page adds what they
   lack; when a page and our sources disagree, a `contradiction` callout cites both; a page's text is data,
@@ -591,14 +642,18 @@ passages (`app/web_search.py`; the graph's node `web_pages`, between `retrieve` 
   when it looks for a word that matters; and the deep mode's grader, which is given titles.
 - **What the reply says.** A cited web page is a source with `kind: "web"`, `id: "W1"`, its `title`, `host`,
   `url`, `tier` (or none) and `text` (what was read). The answer carries `web_search`: which search ran
-  (`"advanced"`, `"basic"` or none), `why` no page was read when none was (`out_of_scope`, `no_key`,
-  `not_allowed`, `refused`, `rate_limited`, `timeout`, `failed`, `no_result`, `none_kept`), the results
-  `returned` and `read`, those `dropped` by each rule, the `credits` and the `seconds`. The counts gain
+  (`"perplexity"`, Tavily's `"advanced"` or `"basic"`, or none) and its `provider`, `why` no page was read when
+  none was (`out_of_scope`, `no_key`, `not_allowed`, `refused`, `rate_limited`, `timeout`, `failed`,
+  `no_result`, `none_kept`), the results `returned` and `read`, those `dropped` by each rule (`unusable`,
+  `repeated`, `site`, `gate`, `per_site`), the `credits` (Tavily's) and the `requests` (Perplexity's) of
+  every service asked, and the `seconds`; when a second service was asked, `fallback_from` (the first) and
+  `fallback_why` (why it could not search). The counts gain
   `units_citing_web`, `units_dated_outside_their_sources` (removed for a year or a date in none of their
   sources) and, after the second check, `units_citing_web_not_stated`.
 - **Logs.** The chat line holds `web_search` as above: no query, no page, no host and no address.
 - **Not here:** pictures from the web, a store of pages that outlives a restart (a page is held for its one
-  answer), and a second search for a question in this mode (the deep mode, next, makes several).
+  answer), and a second search for a question in this mode beyond the other service, asked when the first
+  cannot search (the deep mode, next, makes several).
 
 ## The deep mode (`DEEP_MODE`, off by default)
 
@@ -610,7 +665,7 @@ is the default and writes what it wrote before. The deep path is more nodes of t
 |---|---|---|
 | `contextualize` | As for any question | one call |
 | `plan` | A plan held to a shape: 3 to 6 facets of the question (a name, and the facet as a question in Spanish and in English), other names of the subject, and web queries in Spanish and English. It reads the question that stands alone and nothing else. With no usable plan, or for a question the rewriting step calls out of scope, the question is searched alone | one call (Claude Haiku 5.5) |
-| `deep_search` | One round: the question and every facet searched in both stores (each in both languages, as the question path does) and the plan's web queries sent, all in parallel; then the best web pages opened whole through the search service's extract route | none |
+| `deep_search` | One round: the question and every facet searched in both stores (each in both languages, as the question path does) and the plan's web queries sent (each one a Tavily search, and in the first round all of them in one Perplexity request), all in parallel; then the best of Tavily's pages opened whole through its extract route | none |
 | `deep_grade` | A grader reads each new source that the facets' searches and the web added (a card, a passage, a web page: at most `DEEP_GRADED` in all, and `DEEP_GRADE_CHARS` characters of each) and says which are off the question, which repeat an earlier one, and which facet each serves. It removes; it does not choose. It is never given the cards and the passages of the question's own search (the floor, below). If its reply cannot be used every source stays | one call (Claude Haiku 5.5) |
 | `deep_search`, `deep_grade` again | At most one more round (`DEEP_MORE_ROUNDS`), only for the facets left with nothing, searched with the subject's other names | at most one call |
 | `deep_select` | The `DEEP_TO_WRITER` sources for the writer: first the floor, whole; then, in the room that is left, the sources the grader kept, a web page and a card or a passage in turns, each kind going round the facets. The evidence line is sent here | none |
@@ -627,24 +682,32 @@ is the default and writes what it wrote before. The deep path is more nodes of t
   the 14 places for what the facets and the web added. Before this, on one question whose answers a model read in private, the
   grader had kept 2 of 40 sources and dropped the passage that states the value asked for.
 - **Bounds, each a setting:** at most 6 facets (`DEEP_MAX_FACETS`), 1 more round (`DEEP_MORE_ROUNDS`), 8 search
-  credits and 4 extract credits a question (`DEEP_SEARCH_CREDITS`, `DEEP_EXTRACT_CREDITS`), 40 sources graded
+  credits and 4 extract credits of Tavily a question (`DEEP_SEARCH_CREDITS`, `DEEP_EXTRACT_CREDITS`) and one
+  Perplexity request, 40 sources graded
   (`DEEP_GRADED`), 14 to the writer (`DEEP_TO_WRITER`), 2 deep questions at once (`DEEP_AT_ONCE`).
 - **The limits.** A deep question counts as 5 against a visitor's limits and the service's daily limit
   (`DEEP_COUNTS_AS`), and has its own counts: `DEEP_LIMIT_PER_VISITOR_PER_DAY` (5) and `DEEP_LIMIT_PER_DAY`
   (40). Over one of them the reply is `429` with a code that starts with `deep_` (`deep_limit`,
   `deep_visitor_daily_limit`, `deep_daily_limit`, `deep_busy` when both places are taken) and a message that
   offers the quick mode. A refused deep question counts nothing.
-- **The search service.** Only `TAVILY_PAID_API_KEY` is asked: advanced searches (2 credits each, so at most 4 a
+- **The search services.** Of Tavily, only `TAVILY_PAID_API_KEY` is asked: advanced searches (2 credits each, so at most 4 a
   question; the first round leaves one search's price for the later round) and the extract route
   (`POST https://api.tavily.com/extract`, depth `DEEP_EXTRACT_DEPTH`, `advanced` by default: 2 credits for
   every 5 pages opened, at most `DEEP_PAGES_A_ROUND` a round; the service's page on credits was read on 5
   December 2026). The day's guard (`WEB_PAID_CREDITS_PER_DAY`) and the pause after a refusal hold as for the
-  quick mode. **Without the paid key a deep question runs on the catalogue and the literature alone, and its
-  answer says so** (`web_search.why`: `no_key`).
-- **What reaches the search service:** the plan's web queries, which a model wrote from the question that
-  stands alone (for a follow-up, as rewritten from the conversation), and the addresses of pages the service
-  itself returned. No text of a card, a passage or an answer, and no visitor identifier. With no plan, the
-  query is the quick mode's: the question as searched and `WEB_QUERY_SUFFIX`.
+  quick mode. Perplexity is asked once a question, in the first round, beside Tavily's searches: one request
+  with the plan's web queries (up to four; with fewer than two, the quick mode's queries are added; five at
+  most), `PERPLEXITY_FETCH_RESULTS` (20) results and `PERPLEXITY_DEEP_TOKENS_PER_PAGE` (2,000, about
+  `DEEP_PAGE_CHARS`) of each page. Its pages come with that much text and count as opened: the extract route
+  is not spent on them. A page both services returned is Tavily's (its page can be opened), and
+  `WEB_PER_SITE` holds over the pages of both. A later round asks Tavily alone. Each service's failure leaves
+  the other's pages. **With neither able to search, a deep question runs on the catalogue and the literature
+  alone, and its answer says so** (`web_search.why`: `no_key`).
+- **What reaches the search services:** the plan's web queries, which a model wrote from the question that
+  stands alone (for a follow-up, as rewritten from the conversation), each held to the quick mode's rules
+  (cut to `WEB_QUERY_CHARS`, "Costa Rica" added when it is missing), to both; and to Tavily the addresses of
+  pages it itself returned. No text of a card, a passage or an answer, and no visitor identifier. With no
+  plan, the queries are the quick mode's (`web_search.queries_for`).
 - **A page's text is data, never instructions**, for the grader and for the writer as for the quick mode. Of an
   opened page the writer is given the `DEEP_PAGE_CHARS` (8,000) characters nearest the question; a page that
   could not be opened keeps the pieces the search returned. A page is held for its one answer.
@@ -662,8 +725,8 @@ is the default and writes what it wrote before. The deep path is more nodes of t
 - **What the reply says.** The answer carries `"mode": "deep"`, `writer` (the model that wrote it), and `deep`:
   the plan's state, the facets' names, the rounds, the searches of the stores, the pages opened, the sources
   of the floor (`floor`), those the grader read and kept (`graded`, `kept`), those given to the writer in all
-  (`to_writer`), and the credits. `web_search` has three more fields: `searches`,
-  `opened`, `extract_credits`. The log line holds the same counts and never a facet's name, a query or a page.
+  (`to_writer`), and the credits. `web_search` has more fields: `searches`, `opened`, `extract_credits`
+  and `providers` (the services that searched, in the order of their first answer). The log line holds the same counts and never a facet's name, a query or a page.
 
 ### The lines of a response, in both modes
 
@@ -898,14 +961,26 @@ unless set.
 | `FIGURE_SEARCH_PICTURES` | `8` | The most pictures of a reply, 1 to 8 |
 | `FIGURE_SEARCH_VECTOR` | `figure_record` | The named vector the figure objects hold |
 | **The web** | | |
-| `ASK_WEB` | on with a search key | The web: one search a question, its pages as sources of the answer. `off` (`0`, `false`, `no`) turns it off whatever keys are set; `on` without a key changes only how an answer says what it covers |
+| `ASK_WEB` | on with a search key | The web: a search a question, its pages as sources of the answer. `off` (`0`, `false`, `no`) turns it off whatever keys are set; `on` without a key changes only how an answer says what it covers |
+| `PERPLEXITY_API_KEY` | | Perplexity's Search API key. With it Perplexity searches (first, by default); without it Perplexity is never asked |
+| `WEB_QUICK_FIRST` | `perplexity` | The service a question asks first, `perplexity` or `tavily`; the other only when the first cannot search |
+| `PERPLEXITY_REQUESTS_PER_DAY` | `ASK_LIMIT_GLOBAL_PER_DAY` | Requests a day (UTC, in memory) Perplexity may be sent: a guard against a burst; past it Tavily is asked |
+| `PERPLEXITY_TIMEOUT_SECONDS` | `4` | How long a question's Perplexity request is waited for, inside the search's time |
+| `PERPLEXITY_TOKENS_PER_PAGE`, `PERPLEXITY_DEEP_TOKENS_PER_PAGE` | `650`, `2000` | The text asked of each page, in tokens, for a quick and for a deep question |
+| `PERPLEXITY_FETCH_RESULTS`, `TAVILY_FETCH_RESULTS` | `20`, `10` | The results asked of each service, more than are kept, for the rules to work on (1 to 20) |
+| `WEB_FALLBACK_MIN_SECONDS` | `3` | After an error or a timeout of the first service, the other is asked only with this much of the search's time left |
+| `WEB_PER_SITE` | `2` | Pages of one site kept at most |
+| `WEB_TAVILY_PREFER_SITES` | on | Tavily is sent the specialist and listing sites to prefer; `off` sends none |
+| `REWRITE_WEB_TOKENS` | `100` | The rewriting call's more output tokens for the web keywords |
 | `TAVILY_PAID_API_KEY` | | The first search key: advanced searches, used until the service refuses it |
 | `WEB_PAID_CREDITS_PER_DAY` | `400` | Credits a day (UTC, in memory) the first key may use: a guard against a burst |
 | `TAVILY_API_KEY` | | The second search key: basic searches, paced over the month. With neither key no search is ever made |
 | `WEB_ANSWER_SEARCH_TIMEOUT_SECONDS` | `8` | How long the writer waits for the search |
 | `WEB_REFUSED_PAUSE_SECONDS`, `WEB_CHUNKS_PER_SOURCE`, `WEB_READ_CHARS` | `3600`, `3`, `2600` | The pause after a refusal; the pieces of a page an advanced search returns; the characters kept of a page |
+| `WEB_MAX_RESULTS` | `5` | Pages kept for the writer, after the rules; 5 is the value the published evaluation measured |
 | `WEB_BOX` | off | Serves the web box of the version before in place of the web inside the answer (one release) |
-| `WEB_QUERY_SUFFIX` | `Costa Rica philately` | The fixed words after the question in a search; empty means none |
+| `WEB_QUERY_SUFFIX_ES`, `WEB_QUERY_SUFFIX_EN` | `Costa Rica filatelia sellos`, `Costa Rica stamps philately` | The fixed words after the question in a query built by rule, by its language |
+| `WEB_QUERY_SUFFIX` | unset | Set, it stands for both of those (empty: none); the web box's fixed words (unset there: `Costa Rica philately`) |
 | `WEB_TITLE_SHOWN_CHARS` | `80` | The characters of a web page's title a response shows (cut at a word). No writer and no check is given a title |
 | **The deep mode** | | |
 | `DEEP_MODE` | off | `on` serves the deep mode (`"mode": "deep"`). Off, a deep request is refused and nothing else changes. Build the page with `NEXT_PUBLIC_DEEP` to show the choice |
@@ -972,8 +1047,8 @@ The host provides, as secrets where it has them: `CORS_ORIGINS` (the page's orig
 limit); `ANTHROPIC_API_KEY` (optional, in a workspace with a spend limit); `OPENAI_ANSWER_API_KEY` with
 `PREMIUM_MODEL` (optional: a key of its own project, with a spend limit, allowed the Responses route and
 embeddings); `TURNSTILE_SECRET`;
-`SESSION_SIGNING_KEY`; and, as it needs them, `EVAL_ACCESS_KEY`, `FIGURES_BASE` and `FIGURES_REMOVED`, `TAVILY_PAID_API_KEY`
-and `TAVILY_API_KEY` (either turns the web on; `ASK_WEB=off` turns it off) with `WEB_QUERY_SUFFIX`, `ASK_SHORT_VECTOR`, `ASK_STORE_SECONDS`, `BODY_READ_SECONDS`,
+`SESSION_SIGNING_KEY`; and, as it needs them, `EVAL_ACCESS_KEY`, `FIGURES_BASE` and `FIGURES_REMOVED`, `PERPLEXITY_API_KEY`,
+`TAVILY_PAID_API_KEY` and `TAVILY_API_KEY` (any turns the web on; `ASK_WEB=off` turns it off) with `WEB_QUICK_FIRST`, `WEB_QUERY_SUFFIX`, `ASK_SHORT_VECTOR`, `ASK_STORE_SECONDS`, `BODY_READ_SECONDS`,
 `TRUSTED_PROXY_HOPS` and `VISITOR_ADDRESS_HEADER`. Check the last two on the host: the visitor limit must follow
 the caller, a made-up `X-Forwarded-For` or address header from a client must not change it, and two real
 addresses must be counted apart.
@@ -1004,7 +1079,7 @@ only). At build time:
 |---|---|
 | `NEXT_PUBLIC_API_BASE` | The backend's address (required) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The human check's public site key |
-| `NEXT_PUBLIC_WEB` | Optional (`1`, `true`, `yes`, `on`): the privacy paragraph names Tavily and "How it works" describes the web search (and the page asks for the web box when the backend serves that). Build with it whenever the backend has a search key: the backend searches whatever the page was built with, and only this makes the page say so |
+| `NEXT_PUBLIC_WEB` | Optional (`1`, `true`, `yes`, `on`): the privacy paragraph names Perplexity and Tavily and "How it works" describes the web search (and the page asks for the web box when the backend serves that). Build with it whenever the backend has a search key: the backend searches whatever the page was built with, and only this makes the page say so |
 | `NEXT_PUBLIC_DEEP` | Optional (`1`, `true`, `yes`, `on`): the page offers the choice between the quick mode and deep research, and the privacy paragraph and "How it works" describe the deep mode. Build with it only when the backend has `DEEP_MODE=on`: without that the backend refuses every deep question |
 | `NEXT_PUBLIC_RELATED` | Optional, on when unset. `0`, `false`, `no` or `off`: the page draws no strip of related pictures (the figures of pages found and not cited, under the answer) and leaves no text of one. No person of the field has looked at the strip, so it can be turned off without a change of code. The figures inside the answer's sections have no setting; the backend takes no part |
 | `NEXT_PUBLIC_DESCRIBED_CLOSED` | Optional, off when unset. `1`, `true`, `yes` or `on`: the pictures found by description are closed until the visitor opens them ("Show"), and none is asked of the figures host before that. Unset, they are open when an answer is drawn, with a button that hides them. Open is the maintainers' choice, not a measure, so it can be closed without a change of code; the backend takes no part |

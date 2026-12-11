@@ -63,8 +63,8 @@ in the source it names. Then Claude Haiku 5.5 reads every sentence beside its qu
 not state in full: a model's judgment, not a proof. When that check fails or is late, the answer is shown with
 the first check alone and the page says so. When no writer can write, the page shows the evidence alone.
 
-With a search key, one web search (Tavily) runs beside the stores; a switch asks for deep research, a longer
-answer from more searches. Every step: [backend/README.md](backend/README.md).
+With a search key, a web search (Perplexity, else Tavily) runs beside the stores; a switch asks for deep
+research, a longer answer from more searches. Every step: [backend/README.md](backend/README.md).
 
 ```mermaid
 flowchart TB
@@ -76,7 +76,7 @@ flowchart TB
     end
     subgraph write[" "]
         direction LR
-        X["<b>Web search</b><br/>by Tavily"] -.-> W["<b>Written<br/>with quotes</b><br/>OpenAI model,<br/>else Haiku 5.5"]
+        X["<b>Web search</b><br/>by Perplexity,<br/>else Tavily"] -.-> W["<b>Written<br/>with quotes</b><br/>OpenAI model,<br/>else Haiku 5.5"]
         W --> K1["<b>First check</b><br/>by a program:<br/>is each quote<br/>in its source?"] --> K2["<b>Second check</b><br/>by Haiku 5.5:<br/>do quotes state<br/>the sentence?"] --> A(["<b>Answer</b>"])
     end
     find --> write

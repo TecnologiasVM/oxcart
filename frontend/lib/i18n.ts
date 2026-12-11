@@ -44,9 +44,11 @@ export const LABELS = {
     webRead: "The text that was read",
     stepWeb: "Web searched",
     webRan: {
-      advanced: "One advanced web search ran for the question as it was searched.",
-      basic: "One basic web search ran for the question as it was searched.",
+      perplexity: "One web search ran (Perplexity), with queries made from the question.",
+      advanced: "One advanced web search ran (Tavily), with a query made from the question.",
+      basic: "One basic web search ran (Tavily), with a query made from the question.",
     } as Record<string, string>,
+    webFallback: (first: string) => `${first} was asked first and could not answer this time.`,
     webPages: (returned: number, read: number) =>
       `${returned} page${returned === 1 ? "" : "s"} returned; ${read} given to the model that writes.`,
     webNone: {
@@ -87,7 +89,8 @@ export const LABELS = {
     deepSearches: (corpus: number, web: number) =>
       `${corpus} search${corpus === 1 ? "" : "es"} of the catalogue and the literature; ${web} web search${web === 1 ? "" : "es"}.`,
     deepRounds: "The parts with nothing found were searched once more.",
-    webRanDeep: (n: number) => `${n} advanced web search${n === 1 ? "" : "es"} ran, with queries a model wrote from the question.`,
+    webRanDeep: (n: number, services: string) =>
+      `${n} web search${n === 1 ? "" : "es"} ran${services ? ` (${services})` : ""}, with queries made from the question.`,
     webOpened: (n: number) => `${n} page${n === 1 ? "" : "s"} opened whole.`,
     stepGraded: "Sources read and chosen",
     deepGraded: (graded: number, kept: number, toWriter: number) =>
@@ -100,7 +103,9 @@ export const LABELS = {
     cWebReturned: "pages returned",
     cWebRead: "pages given to the model",
     cWebSite: "left out: a marketplace or an excluded site",
-    cWebGate: "left out: shares no word that matters with the question",
+    cWebGate: "left out: shares no word that matters with the question, or lacks Costa Rica or a word of stamps",
+    cWebRepeated: "left out: a page found before",
+    cWebPerSite: "left out: more pages of one site than are kept",
     cWebUnusable: "left out: no address or no text that can be shown",
     source: "Source",
     sources: "Sources of this answer",
@@ -181,9 +186,9 @@ export const LABELS = {
     fbFailed: "The mark could not be sent. Nothing was stored.",
     fbFull: "No more marks are taken today. Nothing was stored.",
     // added to the paragraph in a build that asks for the web part (NEXT_PUBLIC_WEB)
-    privWeb: "Your question is also sent to Tavily (to search the web), unless that first step finds it outside what Oxcart covers; the text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.",
+    privWeb: "Unless that first step finds your question outside what Oxcart covers, it is also sent to a web search service, as short search keywords that step writes (or, when it gives none, as it was searched, with a few fixed words): to Perplexity, or to Tavily when Perplexity cannot answer. Nothing of the answer being written and nothing that identifies you goes with it. Perplexity's zero data retention is not on by default: it keeps what it receives under its own terms. The text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.",
     // added to the paragraph in a build that offers the deep mode (NEXT_PUBLIC_DEEP)
-    privDeep: "In deep research mode, a model at Anthropic first writes a plan from your question as it was searched: the parts of the question, and web queries in Spanish and English. Only those queries, and the addresses of the pages to open whole, go to Tavily: no text of a catalogue card, a passage or an answer, and nothing that identifies you. The text of the pages goes to Anthropic (to drop what is off the question, and to check the answer) and to the model that writes the answer; the server holds it only for that answer.",
+    privDeep: "In deep research mode, a model at Anthropic first writes a plan from your question as it was searched: the parts of the question, and web queries in Spanish and English. Only those queries (without a plan, the quick mode's) go to Perplexity and to Tavily, and to Tavily the addresses of the pages to open whole: no text of a catalogue card, a passage or an answer, and nothing that identifies you. The text of the pages goes to Anthropic (to drop what is off the question, and to check the answer) and to the model that writes the answer; the server holds it only for that answer.",
     how: "How it works",
     code: "Source code",
     storedAll: "Stored examples: they work while the service wakes.",
@@ -376,9 +381,11 @@ export const LABELS = {
     webRead: "El texto que se leyó",
     stepWeb: "Búsqueda en la web",
     webRan: {
-      advanced: "Se hizo una búsqueda avanzada en la web con la pregunta tal como se buscó.",
-      basic: "Se hizo una búsqueda básica en la web con la pregunta tal como se buscó.",
+      perplexity: "Se hizo una búsqueda en la web (Perplexity), con consultas hechas a partir de la pregunta.",
+      advanced: "Se hizo una búsqueda avanzada en la web (Tavily), con una consulta hecha a partir de la pregunta.",
+      basic: "Se hizo una búsqueda básica en la web (Tavily), con una consulta hecha a partir de la pregunta.",
     } as Record<string, string>,
+    webFallback: (first: string) => `Se preguntó primero a ${first}, que esta vez no pudo responder.`,
     webPages: (returned: number, read: number) =>
       `${returned} página${returned === 1 ? "" : "s"} devuelta${returned === 1 ? "" : "s"}; ${read} entregada${read === 1 ? "" : "s"} al modelo que redacta.`,
     webNone: {
@@ -416,8 +423,8 @@ export const LABELS = {
     deepSearches: (corpus: number, web: number) =>
       `${corpus} búsqueda${corpus === 1 ? "" : "s"} en el catálogo y la literatura; ${web} búsqueda${web === 1 ? "" : "s"} en la web.`,
     deepRounds: "Las partes para las que no se encontró nada se buscaron una vez más.",
-    webRanDeep: (n: number) =>
-      `Se ${n === 1 ? "hizo" : "hicieron"} ${n} búsqueda${n === 1 ? "" : "s"} avanzada${n === 1 ? "" : "s"} en la web, con consultas que un modelo escribió a partir de la pregunta.`,
+    webRanDeep: (n: number, services: string) =>
+      `Se ${n === 1 ? "hizo" : "hicieron"} ${n} búsqueda${n === 1 ? "" : "s"} en la web${services ? ` (${services})` : ""}, con consultas hechas a partir de la pregunta.`,
     webOpened: (n: number) => `${n} página${n === 1 ? "" : "s"} abierta${n === 1 ? "" : "s"} entera${n === 1 ? "" : "s"}.`,
     stepGraded: "Fuentes leídas y elegidas",
     deepGraded: (graded: number, kept: number, toWriter: number) =>
@@ -432,7 +439,9 @@ export const LABELS = {
     cWebReturned: "páginas devueltas",
     cWebRead: "páginas entregadas al modelo",
     cWebSite: "descartadas: un mercado o un sitio excluido",
-    cWebGate: "descartadas: no comparten ninguna palabra importante con la pregunta",
+    cWebGate: "descartadas: no comparten ninguna palabra importante con la pregunta, o les falta Costa Rica o una palabra de filatelia",
+    cWebRepeated: "descartadas: una página encontrada antes",
+    cWebPerSite: "descartadas: más páginas de un mismo sitio de las que se conservan",
     cWebUnusable: "descartadas: sin dirección o sin texto que se pueda mostrar",
     source: "Fuente",
     sources: "Fuentes de esta respuesta",
@@ -509,8 +518,8 @@ export const LABELS = {
     fbSent: "Enviada. Gracias. Una valoración nueva de esta respuesta reemplaza esta.",
     fbFailed: "No se pudo enviar la valoración. No se guardó nada.",
     fbFull: "Hoy no se reciben más valoraciones. No se guardó nada.",
-    privWeb: "Su pregunta también se envía a Tavily (para buscar en la web), salvo que ese primer paso la considere fuera de lo que cubre Oxcart; el texto de las páginas encontradas va con la evidencia al modelo que redacta la respuesta y, donde la respuesta lo cita, a Anthropic.",
-    privDeep: "En el modo de investigación profunda, un modelo de Anthropic primero escribe un plan a partir de su pregunta tal como se buscó: las partes de la pregunta y consultas para la web en español e inglés. A Tavily van solo esas consultas y las direcciones de las páginas que se abren enteras: ningún texto de una ficha del catálogo, de un pasaje ni de una respuesta, y nada que lo identifique. El texto de las páginas va a Anthropic (para descartar lo que no trata de la pregunta y para comprobar la respuesta) y al modelo que redacta la respuesta; el servidor lo conserva solo para esa respuesta.",
+    privWeb: "Salvo que ese primer paso considere su pregunta fuera de lo que cubre Oxcart, también se envía a un servicio de búsqueda en la web, como palabras clave breves que ese paso escribe (o, cuando no da ninguna, tal como se buscó, con unas pocas palabras fijas): a Perplexity, o a Tavily cuando Perplexity no puede responder. Con ella no va nada de la respuesta que se redacta ni nada que lo identifique. La retención cero de datos de Perplexity no está activada de forma predeterminada: conserva lo que recibe según sus propios términos. El texto de las páginas encontradas va con la evidencia al modelo que redacta la respuesta y, donde la respuesta lo cita, a Anthropic.",
+    privDeep: "En el modo de investigación profunda, un modelo de Anthropic primero escribe un plan a partir de su pregunta tal como se buscó: las partes de la pregunta y consultas para la web en español e inglés. Solo esas consultas (sin plan, las del modo rápido) van a Perplexity y a Tavily, y a Tavily las direcciones de las páginas que se abren enteras: ningún texto de una ficha del catálogo, de un pasaje ni de una respuesta, y nada que lo identifique. El texto de las páginas va a Anthropic (para descartar lo que no trata de la pregunta y para comprobar la respuesta) y al modelo que redacta la respuesta; el servidor lo conserva solo para esa respuesta.",
     how: "Cómo funciona",
     code: "Código fuente",
     storedAll: "Ejemplos guardados: funcionan mientras el servicio despierta.",
