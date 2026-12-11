@@ -165,6 +165,8 @@ For whoever runs the service:
   first key, advanced searches) and `TAVILY_API_KEY` (its second, basic searches): any turns the web on;
   `ASK_WEB=off` turns it off whatever keys are set. The way back to the order of before needs no build:
   `WEB_QUICK_FIRST=tavily` asks Tavily first, and with `PERPLEXITY_API_KEY` unset Perplexity is never asked.
+  The page's privacy paragraph and `llms.txt` name Perplexity first whatever this setting says (they are
+  written into the build): with `WEB_QUICK_FIRST=tavily` they give the order the other way round.
   `WEB_QUERY_SUFFIX` replaces the fixed words of both languages. Build the page with `NEXT_PUBLIC_WEB`
   whenever the backend has a search key: the backend searches whatever the page was built with, and only that
   build setting makes the privacy paragraph name the search services.
