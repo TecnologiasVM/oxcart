@@ -13,7 +13,7 @@ test("the research overview renders with the neutral header", async ({ page }) =
   await expect(page.locator("h1").first()).toBeVisible();
   await expect(page.getByTestId("research-link")).toBeVisible();
   await expect(page.locator("header.masthead")).toContainText("Oxcart");
-  await expect(page.getByTestId("demo-tag")).toBeVisible();
+  await expect(page.getByTestId("demo-tag")).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Research" });
   for (const label of ["Overview", "Explore", "Query", "Mena Catalogue"]) {
     await expect(nav.getByRole("link", { name: label })).toBeVisible();

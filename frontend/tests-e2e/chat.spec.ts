@@ -48,7 +48,9 @@ test("the site opens directly on the question box", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByLabel(/Your question|Su pregunta/)).toBeVisible();
   await expect(page.locator("header.masthead")).toContainText("Oxcart");
-  await expect(page.getByTestId("demo-tag")).toBeVisible();
+  // the service is in production: no tag beside the name
+  await expect(page.getByTestId("demo-tag")).toHaveCount(0);
+  await expect(page.locator("header.masthead")).not.toContainText(/\bdemo\b/i);
   await expect(page.getByRole("button", { name: "A live example question?" })).toBeVisible();
   // "How it works" is one link away; no figure is written on the page
   await expect(page.locator("main").getByRole("link", { name: "How it works and how it was evaluated" })).toHaveAttribute("href", "/how-it-works");

@@ -12,7 +12,7 @@ The page, in Next.js (App Router), React and TypeScript. Two parts:
 
 <p align="center">
   <img src="https://figures.oxcart.chat/readme/oxcart-1.6-first-screen.png" width="100%" alt="The first screen on a desktop: the bar, the title, the question box with the privacy link, the deep research switch and the button that sends inside it, stored example questions, and a plate of twenty stamps cropped from the scanned literature">
-  <br><em>The first screen: the question box with its tools inside, stored examples, and a plate of stamps from the literature the demo searches.</em>
+  <br><em>The first screen: the question box with its tools inside, stored examples, and a plate of stamps from the literature the service searches.</em>
 </p>
 
 <p align="center">
