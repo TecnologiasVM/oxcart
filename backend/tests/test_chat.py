@@ -145,9 +145,10 @@ def test_a_follow_up_is_rewritten_and_only_that_step_reads_the_earlier_turns(cha
 
 def test_each_step_is_given_only_what_it_declares():
     assert set(answer_graph.FollowUp.__annotations__) == {"question", "thread"}
-    # ``in_scope`` and ``web`` are the web inside the answer's: what the rewriting step said of the scope, and
-    # the pages a web search kept. Neither is a visitor's earlier turn.
-    assert set(answer_graph.Asked.__annotations__) == {"question", "search_question", "also", "in_scope"}
+    # ``in_scope``, ``web_queries`` and ``web`` are the web inside the answer's: what the rewriting step said of
+    # the scope, the keywords it wrote for the web queries, and the pages a web search kept. None is a visitor's
+    # earlier turn.
+    assert set(answer_graph.Asked.__annotations__) == {"question", "search_question", "also", "in_scope", "web_queries"}
     # ``mode``: "deep" for a question asked in the deep mode, which has its own writer and a longer second check.
     assert set(answer_graph.Found.__annotations__) == {"search_question", "evidence", "read", "web", "mode"}
     assert set(answer_graph.Written.__annotations__) == {"evidence", "read", "web", "draft"}

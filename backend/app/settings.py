@@ -13,9 +13,9 @@ The backend honours these contracts and they are enforced elsewhere:
 * One module calls a language model: ``app.answer_model`` (the written answer of
   ``POST /api/chat``). One module calls an embedding service: ``app.ask_service``
   (the question's vector). No other code calls a model, and the explorer's routes
-  call none. Two modules call the web search service, and only with ``ASK_WEB`` on:
-  ``app.web_search`` (the web inside the answer) and ``app.web_step`` (the web box of
-  the version before, behind ``WEB_BOX``).
+  call none. Two modules call a web search service, and only with ``ASK_WEB`` on:
+  ``app.web_search`` (the web inside the answer: Perplexity's Search API and Tavily) and
+  ``app.web_step`` (the web box of the version before, behind ``WEB_BOX``: Tavily).
 * Weaviate is read-only.
 * Neo4j queries issued by the backend are read-only.
 * Embedding/vector properties are never exposed (stripped in ``app.deps``).
@@ -130,8 +130,8 @@ ASK_EXCERPT: str = "start" if os.getenv("ASK_EXCERPT", "").strip().lower() == "s
 # The catalogue lookup also asks the second, short vector index of the issues (their title, years and
 # section). Off until the graph holds it: scripts/issue_short_vectors.py writes it and can take it away.
 ASK_SHORT_VECTOR: bool = _flag("ASK_SHORT_VECTOR")
-# The web. On when a search key is set (TAVILY_PAID_API_KEY or TAVILY_API_KEY, below), and when ASK_WEB says
-# on; ASK_WEB=off (0, false, no) turns it off whatever keys are set. With it on:
+# The web. On when a search key is set (PERPLEXITY_API_KEY, TAVILY_PAID_API_KEY or TAVILY_API_KEY, below), and
+# when ASK_WEB says on; ASK_WEB=off (0, false, no) turns it off whatever keys are set. With it on:
 #   - the write call says which of three things happened when it does not answer a question in full: the
 #     question is outside the scope, the sources do not answer it, or they answer part of it;
 #   - every question the rewriting step does not call out of scope is searched on the web once, beside the
@@ -140,7 +140,7 @@ ASK_SHORT_VECTOR: bool = _flag("ASK_SHORT_VECTOR")
 _ASK_WEB: str = os.getenv("ASK_WEB", "").strip().lower()
 ASK_WEB: bool = _ASK_WEB not in ("0", "false", "no", "off") and (
     _ASK_WEB in ("1", "true", "yes", "on")
-    or bool(os.getenv("TAVILY_PAID_API_KEY", "").strip() or os.getenv("TAVILY_API_KEY", "").strip()))
+    or any(os.getenv(name, "").strip() for name in ("PERPLEXITY_API_KEY", "TAVILY_PAID_API_KEY", "TAVILY_API_KEY")))
 ASK_TIMEOUT_SECONDS: int = _int("ASK_TIMEOUT_SECONDS", 25)
 # Each store's deadline for one question: a store that has not answered by it is "unavailable" and the other's
 # evidence is returned (ask_service.answer). Over the graph's question budget (8 s) and the literature's query
@@ -264,8 +264,10 @@ ANSWER_MAX_TOKENS: int = _int("ANSWER_MAX_TOKENS", 3000 if STRUCTURED else 500)
 # questions asked while this was built ended "cut", its 4,500 tokens spent before the reply was whole.
 ANSWER_THINKING_ROOM_TOKENS: int = _int("ANSWER_THINKING_ROOM_TOKENS", 4000 if STRUCTURED else 1500)
 # The rewrite call's reply holds at most two questions (ASK_MAX_QUESTION_CHARS each): the one that stands
-# alone and its other-language text.
+# alone and its other-language text. With the web inside the answer it also holds two web queries
+# (WEB_QUERY_CHARS each at most): REWRITE_WEB_TOKENS more room for them.
 REWRITE_MAX_TOKENS: int = _int("REWRITE_MAX_TOKENS", 300)
+REWRITE_WEB_TOKENS: int = _int("REWRITE_WEB_TOKENS", 100)
 # One call, not streamed: the whole reply is waited for. A structured reply is several times longer to write:
 # about 200 tokens a second were measured, so its 7,000 tokens at most take about 35 seconds.
 ANSWER_TIMEOUT_SECONDS: int = _int("ANSWER_TIMEOUT_SECONDS", 45 if STRUCTURED else 12)
@@ -360,17 +362,51 @@ CHAT_THREAD_ANSWER_CHARS: int = 1200
 # ends and run beside the stores. The pages kept go to the writer as sources W1, W2, ... beside the cards
 # and the passages, and both checks read a sentence that cites one as they read any other.
 #
-# Two keys of the search service, in order:
-#   TAVILY_PAID_API_KEY   the key of a paid plan: an "advanced" search (two credits). It has no pacing over
-#                         the month: it is used until the service refuses it, and then not for
+# Two search services. A quick question asks one of them (WEB_QUICK_FIRST) and the other only when the
+# first cannot search (web_search.find); a deep question asks both (app/deep.py).
+#   PERPLEXITY_API_KEY    Perplexity's Search API (POST /search): ranked pages and their text, never a written
+#                         answer; no other route of that service is called. One request carries the question's
+#                         queries in both languages and is one billing unit (the service's docs, read
+#                         2026-12-11: a refused, rate-limited or failed request is not billed). It is used until the service refuses it, and then not for
+#                         WEB_REFUSED_PAUSE_SECONDS; PERPLEXITY_REQUESTS_PER_DAY bounds one day.
+#   TAVILY_PAID_API_KEY   Tavily, the key of a paid plan: an "advanced" search (two credits). It has no pacing
+#                         over the month: it is used until the service refuses it, and then not for
 #                         WEB_REFUSED_PAUSE_SECONDS. WEB_PAID_CREDITS_PER_DAY bounds one day (UTC, counted in
 #                         this process's memory): a guard against a burst, not a budget.
-#   TAVILY_API_KEY        the key that was there before: a "basic" search (one credit), paced over the month
-#                         as it always was (WEB_SEARCHES_*, below). It is asked when the first is not set, is
-#                         refused, is paused or is past its day.
-# With neither, or when neither may search, the answer is written from the catalogue and the literature
-# alone and says so. One search a question: a second key is asked only when the first REFUSED (no search was
-# made); after a timeout or a failure there is no web for that question.
+#   TAVILY_API_KEY        Tavily, the key that was there before: a "basic" search (one credit), paced over the
+#                         month as it always was (WEB_SEARCHES_*, below). It is asked when the first is not set,
+#                         is refused, is paused or is past its day.
+# With none, or when none may search, the answer is written from the catalogue and the literature alone and
+# says so. Within Tavily a second key is asked only when the first REFUSED (no search was made); the other
+# service is asked also after a timeout or a failure, when WEB_FALLBACK_MIN_SECONDS of the search's time are left.
+PERPLEXITY_API_KEY: str = os.getenv("PERPLEXITY_API_KEY", "").strip()
+PERPLEXITY_SEARCH_URL: str = "https://api.perplexity.ai/search"
+# Which service a quick question asks first: "perplexity" (the default) or "tavily". The switch back to the
+# order of before, without a change of code.
+WEB_QUICK_FIRST: str = "tavily" if os.getenv("WEB_QUICK_FIRST", "").strip().lower() == "tavily" else "perplexity"
+# One Perplexity request of a quick question is waited for this long, inside its search's time (below).
+PERPLEXITY_TIMEOUT_SECONDS: int = _int("PERPLEXITY_TIMEOUT_SECONDS", 4)
+# How much of a page's text Perplexity returns (``max_tokens_per_page``; it does not change the price): about
+# WEB_READ_CHARS for a quick question, about DEEP_PAGE_CHARS (the size of a page opened whole) for a deep one.
+PERPLEXITY_TOKENS_PER_PAGE: int = _int("PERPLEXITY_TOKENS_PER_PAGE", 650)
+PERPLEXITY_DEEP_TOKENS_PER_PAGE: int = _int("PERPLEXITY_DEEP_TOKENS_PER_PAGE", 2000)
+# Results asked of each service (the price does not depend on it). Of those, the rules of web_search.keep
+# leave WEB_MAX_RESULTS at most: more are asked so that the rules have room to work.
+PERPLEXITY_FETCH_RESULTS: int = min(20, max(1, _int("PERPLEXITY_FETCH_RESULTS", 20)))
+TAVILY_FETCH_RESULTS: int = min(20, max(1, _int("TAVILY_FETCH_RESULTS", 10)))
+# Perplexity requests a day (UTC, counted in this process's memory); past it the other service is asked. The
+# default is the service's own cap of questions a day (ASK_LIMIT_GLOBAL_PER_DAY): a question makes one request
+# at most, so the guard holds only when requests outrun questions, and a lower one would turn a busy day's
+# last questions over to the other service.
+PERPLEXITY_REQUESTS_PER_DAY: int = _int("PERPLEXITY_REQUESTS_PER_DAY", ASK_LIMIT_GLOBAL_PER_DAY)
+# Pages of one site kept for a question: the services return one site many times.
+WEB_PER_SITE: int = max(1, _int("WEB_PER_SITE", 2))
+# After a timeout or a failure, the other service is asked only when this many seconds of the search's time
+# (WEB_ANSWER_SEARCH_TIMEOUT_SECONDS) are left.
+WEB_FALLBACK_MIN_SECONDS: int = _int("WEB_FALLBACK_MIN_SECONDS", 3)
+# Tavily is also given the specialist and listing sites of the sites file to rank higher (``include_domains``
+# with ``include_domains_mode`` "prefer"), without leaving out the rest of the web. off: its request of before.
+WEB_TAVILY_PREFER_SITES: bool = os.getenv("WEB_TAVILY_PREFER_SITES", "").strip().lower() not in ("0", "false", "no", "off")
 TAVILY_PAID_API_KEY: str = os.getenv("TAVILY_PAID_API_KEY", "").strip()
 WEB_PAID_CREDITS_PER_DAY: int = _int("WEB_PAID_CREDITS_PER_DAY", 400)
 WEB_REFUSED_PAUSE_SECONDS: int = _int("WEB_REFUSED_PAUSE_SECONDS", 3600)
@@ -409,9 +445,10 @@ DEEP_MAX_FACETS: int = min(6, max(3, _int("DEEP_MAX_FACETS", 6)))
 DEEP_MORE_ROUNDS: int = min(1, max(0, _int("DEEP_MORE_ROUNDS", 1)))
 # Credits of the search service a question may use: searches (an "advanced" search is two) and extractions
 # (DEEP_EXTRACT_DEPTH "advanced": two credits for every five pages opened; "basic": one. The service's
-# docs, read 2026-12-05). Only the paid key is asked (TAVILY_PAID_API_KEY), and its credits count in its day's
-# guard (WEB_PAID_CREDITS_PER_DAY). Without that key a deep question runs on the catalogue and the literature
-# alone, and says so.
+# docs, read 2026-12-05). Of Tavily only the paid key is asked (TAVILY_PAID_API_KEY), and its credits count in
+# its day's guard (WEB_PAID_CREDITS_PER_DAY). Perplexity (PERPLEXITY_API_KEY) is asked once a question, in the
+# first round, with the plan's web queries; its pages come with longer text and are not opened again. Without
+# either key a deep question runs on the catalogue and the literature alone, and says so.
 DEEP_SEARCH_CREDITS: int = _int("DEEP_SEARCH_CREDITS", 8)
 DEEP_EXTRACT_CREDITS: int = _int("DEEP_EXTRACT_CREDITS", 4)
 DEEP_EXTRACT_DEPTH: str = "basic" if os.getenv("DEEP_EXTRACT_DEPTH", "").strip().lower() == "basic" else "advanced"
@@ -480,9 +517,17 @@ TAVILY_API_KEY: str = os.getenv("TAVILY_API_KEY", "").strip()
 TAVILY_SEARCH_URL: str = "https://api.tavily.com/search"
 TAVILY_USAGE_URL: str = "https://api.tavily.com/usage"
 TAVILY_EXTRACT_URL: str = "https://api.tavily.com/extract"       # the deep mode opens pages with it
-# Fixed words put after the question in the search query; empty means none. The query is the question as it was
-# searched (for a follow-up, as the rewrite step wrote it) and these words: nothing of an answer a model wrote.
+# Fixed words put after the question in the web box's search query; empty means none. The query is the question
+# as it was searched (for a follow-up, as the rewrite step wrote it) and these words: nothing of an answer a model
+# wrote. The web inside the answer has a query built by rule only when the rewriting step gave no keywords
+# (web_search.queries_for): the question and the words of its language below. WEB_QUERY_SUFFIX, when it is set,
+# stands for both.
 WEB_QUERY_SUFFIX: str = os.getenv("WEB_QUERY_SUFFIX", "Costa Rica philately").strip()
+WEB_QUERY_SUFFIX_SET: bool = "WEB_QUERY_SUFFIX" in os.environ
+WEB_QUERY_SUFFIX_ES: str = _str("WEB_QUERY_SUFFIX_ES", "Costa Rica filatelia sellos")
+WEB_QUERY_SUFFIX_EN: str = _str("WEB_QUERY_SUFFIX_EN", "Costa Rica stamps philately")
+# A web query of the web inside the answer is cut to this many characters.
+WEB_QUERY_CHARS: int = 160
 # Sites whose pages are never used for a web part: video and social sites, marketplaces and their price
 # guides, and the search service's own site. (The web inside the answer reads the same sites from a file a
 # person can edit, app/data/web_sites.txt, which names these and more; a test holds that it leaves out every one of these while the box stays.) A trial of 26 searches (2026-11-23) returned them often and cited them almost never.
@@ -496,7 +541,9 @@ WEB_DOMAINS_LEFT_OUT: tuple = ("youtube.com", "youtu.be", "facebook.com", "insta
                                "hipstamp.com", "etsy.com", "amazon.com", "mercadolibre.com", "catawiki.com")
 WEB_SEARCH_TIMEOUT_SECONDS: float = 6.0
 WEB_USAGE_TIMEOUT_SECONDS: float = 4.0
-WEB_MAX_RESULTS: int = 5
+# Pages kept of a search: the ones the writer is given (the web box: the results asked for). 5 is the value the
+# published evaluation measured.
+WEB_MAX_RESULTS: int = _int("WEB_MAX_RESULTS", 5)
 # What is kept of a result: an https address of at most this many characters, a title and a text cut to these.
 WEB_URL_CHARS: int = 300
 WEB_TITLE_CHARS: int = 200

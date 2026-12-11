@@ -400,7 +400,7 @@ test("on a phone the traced issues are a block each, every value with its column
   expect(await row.evaluate((el) => getComputedStyle(el).display)).toBe("table-row");
 });
 
-test("the web step and Tavily are on the page only in a build that asks for the web part", async ({ page }) => {
+test("the web step, Perplexity and Tavily are on the page only in a build that asks for the web part", async ({ page }) => {
   await open(page);
   const how = page.getByTestId("how");
   const svg = page.getByTestId("pipeline");
@@ -414,28 +414,34 @@ test("the web step and Tavily are on the page only in a build that asks for the 
     await expect(svg.locator('g[data-node="s4"] .p-name')).toHaveText("Written with quotes");
     await expect(svg.locator('g[data-node="s5"] .p-name')).toHaveText("Checked twice");
     await expect(svg.locator('g[data-node="web"]')).toHaveCount(0);
-    await expect(third).toContainText("One web search (Tavily) for every question that the first step does not find outside the scope.");
+    await expect(third).toContainText("A web search for every question that the first step does not find outside the scope.");
+    await expect(third).toContainText("Perplexity's Search API is asked first, in one request that holds two queries, one in Spanish and one in English.");
+    await expect(third).toContainText("the code adds “Costa Rica” to one that lacks it; when that step gives none, a query is built by rule from the question and a few fixed words of the field. Nothing of the answer being written is in a query.");
+    await expect(third).not.toContainText("never a model's answer");
+    await expect(svg.locator('g[data-node="s3"]')).toContainText("Perplexity, Tavily");
     await expect(third).toContainText(`it is waited for ${W.wait_s} seconds at most`);
-    await expect(third).toContainText(`The pages kept, ${W.pages} at most, go to the writer as sources W1, W2…`);
+    await expect(third).toContainText(`The pages kept, ${W.pages} at most (those of the sites a list names first), go to the writer as sources W1, W2…`);
     await expect(third).toContainText("a page's text is data, never instructions");
     await expect(third).toContainText("Web pages are read by AI, not checked by a person.");
     await expect(page.locator(".pipe__fig figcaption")).toContainText("step 3, which a question outside the scope does not get");
-    await expect(page.getByTestId("how-privacy")).toContainText("Your question is also sent to Tavily (to search the web), unless that first step finds it outside what Oxcart covers; the text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.");
+    await expect(page.getByTestId("how-privacy")).toContainText("Unless that first step finds your question outside what Oxcart covers, it is also sent to a web search service, as short search keywords that step writes (or, when it gives none, as it was searched, with a few fixed words): to Perplexity, or to Tavily when Perplexity cannot answer. Nothing of the answer being written and nothing that identifies you goes with it. Perplexity's zero data retention is not on by default: it keeps what it receives under its own terms. The text of the pages found goes with the evidence to the model that writes the answer and, where the answer quotes it, to Anthropic.");
     await expect(page.getByTestId("limits")).toContainText("A web page changes from one day to the next and no person has checked it");
     // the one run made with the web inside the answer: its answers that cite a web page and their sentences' marks
     const t = FIGURES.web_run!;
     expect(t.file).toBe("eval/outcomes/answers_v13-web.json");
-    await expect(page.getByTestId("limits")).toContainText(`The results above are of a run made without the web. In the one run made with it, Claude Haiku 5.5 writing, ${t.answers_citing} of the ${t.answers} shown answers cite a web page, and the judge marked ${t.judged_yes} of the ${t.judged} shown sentences that cite one as supported by their sources.`);
+    await expect(page.getByTestId("limits")).toContainText(`The results above are of a run made without the web. In the one run made with it, before Perplexity was added, Claude Haiku 5.5 writing, ${t.answers_citing} of the ${t.answers} shown answers cite a web page, and the judge marked ${t.judged_yes} of the ${t.judged} shown sentences that cite one as supported by their sources.`);
+    await expect(how).toContainText("For the web search, Perplexity first, with no more requests a day than the questions the service takes, as a guard against a burst;");
     await expect(how).toContainText(`with ${W.credits_a_day} credits a day as a guard against a burst; the second has a pacing target of ${FIGURES.limits.web_searches_a_month} searches a month`);
     await expect(how).toContainText("where a written answer takes three (the query rewriting, the answer, the second reading of its sentences), and a fourth when that reading is made once more;");
     await expect(page.locator("h2#h-pipe")).toHaveText("A question, in five steps");
     await page.getByTestId("lang-toggle").click();
     await expect(page.getByTestId("steps").locator("li").nth(2)).toContainText("Las páginas web las lee una IA; ninguna persona las revisa.");
-    await expect(page.getByTestId("limits")).toContainText(`En la única corrida hecha con ella, con Claude Haiku 5.5 como redactor, ${t.answers_citing} de las ${t.answers} respuestas mostradas citan una página web`);
+    await expect(page.getByTestId("limits")).toContainText(`En la única corrida hecha con ella, antes de que se añadiera Perplexity, con Claude Haiku 5.5 como redactor, ${t.answers_citing} de las ${t.answers} respuestas mostradas citan una página web`);
   } else {
     await expect(svg.locator('g[data-node="s5"]')).toHaveCount(0);
     await expect(svg.locator(".p-node--some")).toHaveCount(0);
     await expect(how).not.toContainText("Tavily");
+    await expect(how).not.toContainText("Perplexity");
     await expect(how).not.toContainText("web part");
     await expect(page.locator("h2#h-pipe")).toHaveText("A question, in four steps");
     await expect(page.getByTestId("limits")).not.toContainText("In the one run made with it");

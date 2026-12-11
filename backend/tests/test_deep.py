@@ -147,7 +147,7 @@ def test_a_quick_question_never_enters_the_deep_nodes_even_with_the_setting_on(d
     assert "mode" not in answer["answer"] and "deep" not in answer["answer"]
     assert [call["purpose"] for call in answer["calls"]] == ["rewrite", "write", "verify"]
     assert model.in_depth == [False, ("verify", False)]
-    assert [c["query"] for c in deep_service.calls] == [f"{QUESTION} Costa Rica philately"]     # the quick mode's one search
+    assert [c["query"] for c in deep_service.calls] == [f"{QUESTION} Costa Rica stamps philately"]     # the quick mode's one search
 
 
 # ---------------------------------------------------------------- the plan
@@ -164,19 +164,26 @@ def test_a_plan_is_held_to_its_bounds(monkeypatch):
     # fewer than three facets is no plan, and so is anything that is not a plan
     assert deep.read_plan({**PLAN, "facets": FACETS[:2]}) is None
     assert deep.read_plan(None) is None and deep.read_plan({"facets": "three"}) is None
-    # a query in another language than the two, or too long, is left out
-    odd = [{"query": "q", "language": "fr"}, {"query": "x" * 500, "language": "en"}, QUERIES[0]]
-    assert deep.read_plan({**PLAN, "web_queries": odd})["web_queries"] == [QUERIES[0]]
+    # a query in another language than the two is left out; a long one is cut, with "Costa Rica" added
+    odd = [{"query": "q", "language": "fr"}, {"query": "x" * 500, "language": "en"}, {"query": 5, "language": "es"}, QUERIES[0]]
+    assert deep.read_plan({**PLAN, "web_queries": odd})["web_queries"] == [
+        {"query": "x" * 149 + " Costa Rica", "language": "en"}, QUERIES[0]]
 
 
-def test_without_a_plan_the_question_alone_is_searched_with_the_quick_modes_fixed_words():
+def test_without_a_plan_the_question_alone_is_searched_with_the_quick_modes_queries():
     also = {"question": "¿Qué se sabe de la emisión inventada de 1934?", "lang": "es"}
     plan = deep.no_plan(QUESTION, also, "en")
     assert plan["facets"] == [] and plan["other_names"] == []
-    assert plan["web_queries"] == [{"query": f"{QUESTION} Costa Rica philately", "language": "en"},
-                                   {"query": f"{also['question']} Costa Rica philately", "language": "es"}]
+    # built by rule, each with the fixed words of its own language
+    assert plan["web_queries"] == [{"query": f"{QUESTION} Costa Rica stamps philately", "language": "en"},
+                                   {"query": f"{also['question']} Costa Rica filatelia sellos", "language": "es"}]
     assert deep.no_plan(QUESTION, also, "en", web=False)["web_queries"] == []
-    assert deep.no_plan(QUESTION, None, "en")["web_queries"] == [{"query": f"{QUESTION} Costa Rica philately", "language": "en"}]
+    assert deep.no_plan(QUESTION, None, "en")["web_queries"] == [{"query": f"{QUESTION} Costa Rica stamps philately", "language": "en"}]
+    # the rewriting step's keywords, when it wrote them, are the quick mode's queries
+    written = {"es": "emisión inventada 1934 sellos", "en": "made-up issue 1934 stamps Costa Rica"}
+    assert deep.no_plan(QUESTION, also, "en", written=written)["web_queries"] == [
+        {"query": "made-up issue 1934 stamps Costa Rica", "language": "en"},
+        {"query": "emisión inventada 1934 sellos Costa Rica", "language": "es"}]
 
 
 def test_the_plan_call_reads_the_question_and_nothing_else():
@@ -644,7 +651,7 @@ def test_a_plan_that_cannot_be_used_leaves_the_question_alone_and_the_answer_say
     model.plan_reply = Reply(state="timeout")
     got = lines_of(ask_deep(client))[-1]["answer"]
     assert got["state"] == "ok" and got["deep"]["plan"] == "timeout" and got["deep"]["facets"] == [] and got["deep"]["corpus_searches"] == 1
-    assert [c["query"] for c in deep_service.calls][0] == f"{QUESTION} Costa Rica philately"       # the quick mode's query, by rule
+    assert [c["query"] for c in deep_service.calls][0] == f"{QUESTION} Costa Rica stamps philately"       # the quick mode's query, by rule
     # a question the rewriting step calls out of scope gets no plan and no web query
     model.plan_reply, model.in_scope = None, False
     deep_service.calls.clear()

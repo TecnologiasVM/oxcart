@@ -91,18 +91,22 @@ export type AnswerSource = {
   host?: string; url?: string; tier?: WebTier; text?: string;
 };
 /**
- * What the web search did for a question (the backend's `answer.web_search`): which search ran ("advanced" or
- * "basic"; null when none), how many pages it returned and how many the model was given, how many were dropped
- * and for what, and why no page was read when none was. Counts and fixed words: no query, no page.
+ * What the web search did for a question (the backend's `answer.web_search`): which search ran ("perplexity", or
+ * Tavily's "advanced" or "basic"; null when none), how many pages it returned and how many the model was given,
+ * how many were dropped and for what, and why no page was read when none was; when a second service was asked,
+ * which one was asked first. Counts and fixed words: no query, no page.
  */
+export type WebService = "perplexity" | "tavily";
 export type WebSearchNote = {
-  search: "advanced" | "basic" | null;
+  search: "perplexity" | "advanced" | "basic" | null;
   why: string | null;
   returned: number;
   read: number;
-  dropped: { unusable: number; site: number; gate: number };
+  dropped: { unusable: number; site: number; gate: number; repeated: number; per_site: number };
+  fallback_from?: WebService; // the service asked first, which could not answer
   searches?: number; // a deep answer only: how many web searches ran
   opened?: number; // a deep answer only: how many pages were opened whole
+  providers?: WebService[]; // a deep answer only: the services that searched
 };
 /**
  * The two modes a question can be asked in. "quick" is the answer of every version; "deep" (the backend's
@@ -359,15 +363,24 @@ const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) 
 export function keepWebSearch(value: unknown): WebSearchNote | null {
   if (!isRecord(value) || !isRecord(value.dropped)) return null;
   const { search, why, returned, read, dropped } = value;
-  if (search !== null && search !== "advanced" && search !== "basic") return null;
+  if (search !== null && search !== "perplexity" && search !== "advanced" && search !== "basic") return null;
   if (why !== null && !(typeof why === "string" && /^[a-z_]{1,40}$/.test(why))) return null;
   if (!count(returned) || !count(read) || !count(dropped.unusable) || !count(dropped.site) || !count(dropped.gate)) return null;
-  const { searches, opened } = value;
+  const { searches, opened, fallback_from, providers } = value;
+  // a note of before has no count of repeated pages or of pages past a site's share: none were dropped for that
+  const repeated = count(dropped.repeated) ? dropped.repeated : 0;
+  const per_site = count(dropped.per_site) ? dropped.per_site : 0;
+  const services = Array.isArray(providers) ? providers.filter(isService).slice(0, 2) : [];
   return {
-    search, why, returned, read, dropped: { unusable: dropped.unusable, site: dropped.site, gate: dropped.gate },
+    search, why, returned, read,
+    dropped: { unusable: dropped.unusable, site: dropped.site, gate: dropped.gate, repeated, per_site },
+    ...(isService(fallback_from) ? { fallback_from } : {}),
     ...(count(searches) ? { searches } : {}), ...(count(opened) ? { opened } : {}),
+    ...(services.length ? { providers: services } : {}),
   };
 }
+
+const isService = (v: unknown): v is WebService => v === "perplexity" || v === "tavily";
 
 const word = (v: unknown): v is string => typeof v === "string" && /^[a-z_]{1,40}$/.test(v);
 

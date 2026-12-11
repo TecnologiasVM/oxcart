@@ -613,19 +613,26 @@ function Timings({ evidence, t }: { evidence: AskAnswer; t: Labels }) {
   return <dl className="ev-kv">{rows.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{evidence.timings[key]} ms</dd></div>)}</dl>;
 }
 
+const SERVICE_NAMES: Record<string, string> = { perplexity: "Perplexity", tavily: "Tavily" };
+
 /**
  * What the web search did for this question (the web inside the answer): which search ran and how many pages
- * the model was given, or why none was; then the counts. When no page was read it says that what follows was
- * written from the catalogue and the literature alone.
+ * the model was given, or why none was; which service was asked first when it could not answer; then the
+ * counts. When no page was read it says that what follows was written from the catalogue and the literature
+ * alone.
  */
 function WebStep({ note, t, deep = false }: { note: WebSearchNote; t: Labels; deep?: boolean }) {
+  const services = (note.providers ?? []).map((name) => SERVICE_NAMES[name]).join(", ");
   return (
     <li data-testid="step-web">
       <h4>{t.stepWeb}</h4>
-      {/* a deep answer: several searches, with queries a model wrote, and pages opened whole */}
+      {/* a deep answer: several searches, with queries made from the question, and pages opened whole */}
       {note.search && (deep
-        ? <p data-testid="web-ran" data-search={note.search}>{t.webRanDeep(note.searches ?? 1)}</p>
+        ? <p data-testid="web-ran" data-search={note.search}>{t.webRanDeep(note.searches ?? 1, services)}</p>
         : <p data-testid="web-ran" data-search={note.search}>{t.webRan[note.search]}</p>)}
+      {!deep && note.fallback_from && (
+        <p data-testid="web-fallback" data-from={note.fallback_from}>{t.webFallback(SERVICE_NAMES[note.fallback_from])}</p>
+      )}
       {note.search && !note.why && <p data-testid="web-pages">{t.webPages(note.returned, note.read)}</p>}
       {deep && note.search && <p data-testid="web-opened">{t.webOpened(note.opened ?? 0)}</p>}
       {note.why && <p data-testid="web-none" data-why={note.why}>{t.webNone[note.why] ?? t.webNoneOther}</p>}
@@ -636,6 +643,8 @@ function WebStep({ note, t, deep = false }: { note: WebSearchNote; t: Labels; de
           <div><dt>{t.cWebRead}</dt><dd>{note.read}</dd></div>
           {note.dropped.site > 0 && <div><dt>{t.cWebSite}</dt><dd>{note.dropped.site}</dd></div>}
           {note.dropped.gate > 0 && <div><dt>{t.cWebGate}</dt><dd>{note.dropped.gate}</dd></div>}
+          {note.dropped.repeated > 0 && <div><dt>{t.cWebRepeated}</dt><dd>{note.dropped.repeated}</dd></div>}
+          {note.dropped.per_site > 0 && <div><dt>{t.cWebPerSite}</dt><dd>{note.dropped.per_site}</dd></div>}
           {note.dropped.unusable > 0 && <div><dt>{t.cWebUnusable}</dt><dd>{note.dropped.unusable}</dd></div>}
         </dl>
       )}
