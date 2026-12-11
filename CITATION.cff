@@ -6,16 +6,3 @@ authors:
 url: "https://oxcart.chat"
 repository-code: "https://github.com/TecnologiasVM/oxcart"
 license: MIT
-references:
-  - type: magazine-article
-    title: "Ask The Oxcart: oxcart.chat"
-    journal: "The Oxcart"
-    volume: 67
-    issue: 1
-    year: 2027
-    month: 1
-    issn: "0737-0945"
-    authors:
-      - name: "Society for Costa Rica Collectors (SOCORICO)"
-    publisher:
-      name: "Society for Costa Rica Collectors (SOCORICO)"
