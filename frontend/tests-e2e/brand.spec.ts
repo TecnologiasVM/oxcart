@@ -11,7 +11,7 @@ const FRONTEND = join(__dirname, "..");
 const REPO = join(FRONTEND, "..");
 const CARD = "https://oxcart.chat/oxcart-card-c-stamp.png";
 const PAGES = [
-  { path: "/", description: "Research demo: ask about any Costa Rican stamp issue and read an answer with its sources, written from the evidence of the catalogue graph and the philatelic literature." },
+  { path: "/", description: "Research service: ask about any Costa Rican stamp issue and read an answer with its sources, written from the evidence of the catalogue graph and the philatelic literature." },
   { path: "/how-it-works", description: "How Oxcart answers a question about Costa Rican stamps from a catalogue graph and the philatelic literature, and how its answers were measured." },
 ];
 

@@ -16,14 +16,19 @@
 Ask about Costa Rican stamps, in Spanish or English, and get an answer in which every sentence cites the
 catalogue card or the page of scanned literature it rests on, shown beside it.
 
-**Try it: [oxcart.chat](https://oxcart.chat).** The demo runs on free hosting tiers and sleeps when nobody
+**Try it: [oxcart.chat](https://oxcart.chat).** The service runs on free hosting tiers and sleeps when nobody
 uses it; waking it takes about half a minute. How it works and how it was measured:
 [oxcart.chat/how-it-works](https://oxcart.chat/how-it-works).
+
+**In print.** The January 2027 issue of *The Oxcart*, the journal of the Society for Costa Rica
+Collectors ([SOCORICO](https://socorico.org)), Vol. 67, No. 1, announces oxcart.chat on its cover as "Ask The
+Oxcart", and its page 3 calls it "now in production and open to all of our members"
+([Mentioned in](#mentioned-in)).
 
 **One measured finding.** In one run of the test questions, a page graded as answering is among the passages
 shown for 40 of 41 literature questions (98%), and the written answer agrees in full with its reference for
 16 of those 41 (39%). The grades are a model's and no person has checked them; the run's writer is not the
-demo's ([Results](#results)).
+service's ([Results](#results)).
 
 <p align="center">
   <img src="https://figures.oxcart.chat/readme/oxcart-1.6-stored-answer-evidence.png" width="100%" alt="A stored answer on a desktop with Evidence beside it: each sentence followed by the marks of its sources, and the graph of what the answer cites">
@@ -32,7 +37,7 @@ demo's ([Results](#results)).
 
 <p align="center">
   <img src="https://figures.oxcart.chat/readme/oxcart-1.6-first-screen.png" width="100%" alt="The first screen on a desktop: the question box, stored example questions, and a plate of stamps cropped from the scanned literature">
-  <br><em>The first screen: the question box, stored examples, and stamps from the literature the demo searches.</em>
+  <br><em>The first screen: the question box, stored examples, and stamps from the literature the service searches.</em>
 </p>
 
 <p align="center">
@@ -157,7 +162,7 @@ Not built. No order and no date.
 - **The hosted demo's writer, measured:** how its answers would score on the 151 questions is not known.
 - **A small redistributable fixture,** to run the whole path end to end from this repository.
 
-The pictures found by description, which the demo shows under an answer, were not measured. The whole list:
+The pictures found by description, which the service shows under an answer, were not measured. The whole list:
 [EVALUATION.md](EVALUATION.md#future-work).
 
 <a name="what-works-today"></a><a name="stack"></a><a name="repository-map"></a>
@@ -168,7 +173,7 @@ The pictures found by description, which the demo shows under an answer, were no
 | [backend/README.md](backend/README.md) | The API (FastAPI, Python): an answer's steps as a LangGraph graph, the settings |
 | [frontend/README.md](frontend/README.md) | The page (Next.js, React, TypeScript): the screen, the pictures, marks on an answer |
 | [EVALUATION.md](EVALUATION.md) | The test set (`eval/`), the runs, how far the numbers can be trusted |
-| [docs/OPERATIONS.md](docs/OPERATIONS.md) | The hosted demo: limits, spend, which provider receives what |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | The hosted service: limits, spend, which provider receives what |
 | [docs/EXPLORER.md](docs/EXPLORER.md) | The First Issue explorer, a local app that writes no answer |
 | [docs/REPOSITORY.md](docs/REPOSITORY.md) | The stack and every folder |
 
@@ -179,3 +184,15 @@ its affiliates): [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 <a name="acknowledgments"></a>Thanks to Dolphin for PDF structure extraction, to [Neo4j](https://neo4j.com/)
 and [Weaviate](https://weaviate.io/), and to the authors and editors of the philatelic literature this work
 indexes. *Built for stamp history, scholarship, and collectors.*
+
+### Mentioned in
+
+*The Oxcart*, Vol. 67, No. 1, serial number 261, January 2027, the journal of the Society for Costa Rica Collectors
+([SOCORICO](https://socorico.org)), ISSN 0737-0945: the cover (p. 1), "Editor Remarks" (p. 3) and a second
+announcement (p. 4).
+
+<p align="center">
+  <a href="https://figures.oxcart.chat/readme/the-oxcart-261-cover.png"><img src="https://figures.oxcart.chat/readme/the-oxcart-261-cover.png" width="49%" alt="The cover of The Oxcart, Vol. 67, No. 1, January 2027: the contents of the issue, and a box that announces oxcart.chat as Ask The Oxcart, open to all members"></a>
+  <a href="https://figures.oxcart.chat/readme/the-oxcart-261-page-3.png"><img src="https://figures.oxcart.chat/readme/the-oxcart-261-page-3.png" width="49%" alt="Page 3 of the same issue, Editor Remarks: oxcart.chat is in production and open to all members, with a picture of an answer and its Evidence"></a>
+  <br><em>The Oxcart, Vol. 67, No. 1 (January 2027): the cover and page 3, as printed.</em>
+</p>

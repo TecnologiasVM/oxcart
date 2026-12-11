@@ -666,7 +666,7 @@ test("the first screen's plate, from the list on the figures host", async ({ pag
   await expect(plate(page)).toBeVisible();
   await expect(plate(page).locator("img")).toHaveCount(20);
   expect(await shownCells(page)).toBe(20);
-  await expect(plate(page)).toContainText("Crops from the scanned philatelic literature the demo searches.");
+  await expect(plate(page)).toContainText("Crops from the scanned philatelic literature the service searches.");
   // decoration: no alt text, the list out of the reading order, the caption says what they are
   expect(await plate(page).locator("img").evaluateAll((all) => all.map((i) => i.getAttribute("alt")))).toEqual(Array(20).fill(""));
   await expect(plate(page).locator("ul")).toHaveAttribute("aria-hidden", "true");

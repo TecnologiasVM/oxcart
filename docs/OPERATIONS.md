@@ -1,12 +1,12 @@
-# Running the hosted demo
+# Running the hosted service
 
-How the demo at [oxcart.chat](https://oxcart.chat) is run: its hosts, its limits, the web search's outside service,
+How the service at [oxcart.chat](https://oxcart.chat) is run: its hosts, its limits, the web search's outside service,
 and what is in place for running it as a service. Every setting named here is listed in
 [backend/README.md](../backend/README.md#settings).
 
 ## Free hosting tiers, and their sleep
 
-The demo runs on free hosting tiers and sleeps when nobody uses it; waking it takes about half a minute, and the
+The service runs on free hosting tiers and sleeps when nobody uses it; waking it takes about half a minute, and the
 stored examples on the page work meanwhile.
 
 **The hosts are free tiers, and two of them stop when unused.** The backend's host puts it to sleep; it wakes in
@@ -198,7 +198,7 @@ longer answer from more sources
 ([backend/README.md](../backend/README.md#the-deep-mode-deep_mode-off-by-default)). The cards and passages a
 quick answer would be written from always reach the deep writer; the grader removes among the others only.
 **It is off unless two settings turn it on, so a deploy of this version changes nothing by itself.** The
-hosted demo has both.
+hosted service has both.
 
 For whoever runs the service:
 
@@ -343,7 +343,7 @@ question. Off unless the page is built with `NEXT_PUBLIC_FEEDBACK`.
 - A workflow runs what needs no database on every pull request: the Python tests, the frontend's build and the
   build of the hosted site, the browser tests, and the backend's image built and started with no settings.
 
-The hosted demo serves the question path only: a human check before the first question, limits per visitor and
+The hosted service serves the question path only: a human check before the first question, limits per visitor and
 for the whole service, and a subset of the index that fits a free hosting tier, chosen and measured in
 [EVALUATION.md](../EVALUATION.md). What it caches: the vectors of the last 256 texts it searched (a question and its
 translation are two), in memory, under a digest of each text and with no text, so a repeated question is not

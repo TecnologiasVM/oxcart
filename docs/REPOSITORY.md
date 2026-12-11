@@ -5,7 +5,7 @@ What the repository holds, what its code uses, and where each part is. The short
 
 ## What runs today
 
-What runs today is retrieval and, on top of it, a written answer whose every sentence quotes its source. The hosted demo is the
+What runs today is retrieval and, on top of it, a written answer whose every sentence quotes its source. The hosted service is the
 question page and the page on how it works; the explorer app for the 1863 First Issue runs locally and writes
 no answer.
 
@@ -21,7 +21,7 @@ no answer.
   indexes, links and ranks, and how it was checked: [docs/EXPLORER.md](EXPLORER.md).
 - **A question page and the path behind it** (the site root, `POST /api/ask`): ask about any Costa Rican issue
   in Spanish or English and read the evidence, the catalogue issue and the passages of the literature. The
-  conversation stays in the browser; there are no accounts. This is the page the hosted demo serves.
+  conversation stays in the browser; there are no accounts. This is the page the hosted service serves.
 - **A test set and a retrieval evaluation** (`eval/`, [EVALUATION.md](../EVALUATION.md)): 151 questions in Spanish
   and English, and a measured choice of a 41,126-passage subset of the literature index that answers more of them
   than the full index does. The gold for the literature questions is judged by a model, not yet by a person.
@@ -60,5 +60,5 @@ The corpus, the databases and the page images are **not in this repository**
 | `pipeline/` | Parsing, chunking, enrichment and indexing of the literature; catalogue parsing. `pipeline/first_issue_graph/` holds the First Issue graph build and linker; start with its [README](../pipeline/first_issue_graph/README.md); the audit of the First Issue evidence graph is its [EVALUATION.md](../pipeline/first_issue_graph/EVALUATION.md). |
 | `notebooks/` | Research notebooks, without outputs, including the earlier Gradio question-answering prototype. |
 | `third_party/dolphin/` | The Dolphin document parser (ByteDance, MIT). |
-| `docs/` | The explorer ([EXPLORER.md](EXPLORER.md)), how the hosted demo is run ([OPERATIONS.md](OPERATIONS.md)), the literature catalogue and working notes. |
+| `docs/` | The explorer ([EXPLORER.md](EXPLORER.md)), how the hosted service is run ([OPERATIONS.md](OPERATIONS.md)), the literature catalogue and working notes. |
 | `tests/` | Tests for the pipeline modules. |
