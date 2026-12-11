@@ -104,13 +104,23 @@ def test_the_sites_file_is_read_and_leaves_out_the_sites_that_were_left_out_befo
     # ending), and the ones the file has added since
     assert set(sites.left_out()) >= set(settings.WEB_DOMAINS_LEFT_OUT) and len(set(sites.left_out())) == len(sites.left_out())
     names = {domain.split(".")[0] for tier, domain, anywhere in sites.entries if anywhere}
-    assert names == set(settings.WEB_HOST_LABELS_LEFT_OUT)
+    assert names >= set(settings.WEB_HOST_LABELS_LEFT_OUT)
     assert len({domain for _, domain, _ in sites.entries}) == len(sites.entries)            # no site twice
     assert all(tier in web_search.NOT_READ for tier, _, anywhere in sites.entries if anywhere)
     assert any(tier == "specialist" for tier, _, _ in sites.entries) and any(tier == "listing" for tier, _, _ in sites.entries)
     # a dealer's shop is a market site: its pages are not read (it stood among the specialist sites until a
     # deep answer cited its asking price)
     assert sites.tier_of("estampillascr.com") == "market" and sites.not_read("www.estampillascr.com")
+
+
+def test_the_sites_the_live_tests_kept_are_not_read():
+    # a marketplace's pages under a country's ending, and a social site's, were kept by the live tests of
+    # Perplexity in the web search (2026-12-11); the file has named them since
+    sites = web_search.SITES
+    assert sites.tier_of("www.ubuy.cr") == "market" and sites.tier_of("ubuy.cr") == "market"         # ubuy.com, any ending
+    assert sites.tier_of("www.reddit.com") == "excluded" and sites.tier_of("reddit.com") == "excluded"
+    assert sites.not_read("www.ubuy.cr") and sites.not_read("www.reddit.com")
+    assert {"ubuy.com", "reddit.com"} <= set(sites.left_out())
 
 
 def test_a_host_has_the_tier_of_its_site():

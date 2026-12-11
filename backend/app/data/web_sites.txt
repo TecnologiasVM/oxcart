@@ -24,7 +24,11 @@
 # person: estampillascr.com, a dealer's shop, from specialist to market. Three lines were added on 2026-12-11,
 # when Perplexity became a search service of the web inside the answer, and the script was not run for them
 # (that work used no network): two marketplaces, todocoleccion.net and filateliakevorkian.com, and Perplexity's
-# own site. No person of the field reviewed them.
+# own site. No person of the field reviewed them. Eight lines were added later on 2026-12-11, from pages that
+# change's live tests kept or returned, proposed by a model, not reviewed by a person of the field, and each
+# answered the script that day: Reddit among the excluded sites, and seven marketplaces and dealers' shops
+# (ubuy.com and zazzle.com under any ending, blackmountaincoins.com, krasraritet.ru, picclick.com,
+# coinsandstamps.com, orbiscollectibles.com).
 # After an edit, run that script and the backend's tests: a line that cannot be read stops the backend from
 # starting.
 
@@ -68,6 +72,8 @@ market      etsy.com         any-ending
 market      amazon.com       any-ending
 market      mercadolibre.com any-ending
 market      catawiki.com     any-ending
+market      ubuy.com         any-ending
+market      zazzle.com       any-ending
 market      spink.com
 market      stampauctionnetwork.com
 market      corinphila.ch
@@ -77,6 +83,11 @@ market      wopa-plus.com
 market      estampillascr.com
 market      todocoleccion.net
 market      filateliakevorkian.com
+market      blackmountaincoins.com
+market      krasraritet.ru
+market      picclick.com
+market      coinsandstamps.com
+market      orbiscollectibles.com
 
 excluded    youtube.com      any-ending
 excluded    youtu.be
@@ -84,6 +95,7 @@ excluded    facebook.com     any-ending
 excluded    instagram.com    any-ending
 excluded    tiktok.com       any-ending
 excluded    pinterest.com    any-ending
+excluded    reddit.com       any-ending
 excluded    x.com
 excluded    twitter.com      any-ending
 excluded    tavily.com       any-ending
